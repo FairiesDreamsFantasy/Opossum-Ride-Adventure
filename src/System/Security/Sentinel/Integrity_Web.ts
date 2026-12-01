@@ -126,6 +126,17 @@ import * as Mobile_Portrait from "../../UI/Play_Area/Mobile_Portrait_4_Phone";
 import * as Mobile_Landscape from "../../UI/Play_Area/Mobile_Landscape_4_Phones";
 import * as Optimization from "../../Engine/Optimization";
 
+// ♿ Accessibility Engine + Flat Scientific Kernels
+import * as Accessibility_Engine from "../../Accessibility/Engine";
+import * as SensoryThresholds from "../../Accessibility/Engine/General/SensoryThresholds";
+import { AccessibilityInvariants } from "../../Accessibility/Engine/General";
+import { ResonanceHarmonicSolver, NeuralCadenceOscillator } from "../../Accessibility/Engine/Cognitive_Resonance";
+import { PolyglotNumericKernels, PolyglotDataStructures, AccessibilityRingBufferF32 } from "../../Accessibility/Engine/Languages";
+import { NumericalStabilityGuard } from "../../Accessibility/Engine/NumericalStabilityGuard";
+import { PerceptualColorOptics } from "../../Accessibility/Engine/PerceptualColorOptics";
+import { SpatialAcousticPsychoacoustics } from "../../Accessibility/Engine/SpatialAcousticPsychoacoustics";
+import { SpeechQueueScheduler } from "../../Accessibility/Engine/SpeechQueueScheduler";
+
 /**
  * System Integrity Sentinel (SIS)
  * Validates the presence and structural fidelity of the codebase under the 1,000,000,000,000% Standard.
@@ -228,7 +239,19 @@ export class IntegritySentinel {
       { name: "Tablet Portrait Engine", ref: Tablet_Portrait },
       { name: "Mobile Portrait Engine", ref: Mobile_Portrait },
       { name: "Mobile Landscape Engine", ref: Mobile_Landscape },
-      { name: "Anti-Spike Optimization Engine", ref: Optimization }
+      { name: "Anti-Spike Optimization Engine", ref: Optimization },
+      { name: "Accessibility Engine Master", ref: Accessibility_Engine },
+      { name: "Accessibility General Invariants", ref: AccessibilityInvariants },
+      { name: "Accessibility Sensory Thresholds", ref: SensoryThresholds },
+      { name: "Accessibility Resonance Harmonic Solver", ref: ResonanceHarmonicSolver },
+      { name: "Accessibility Neural Cadence Oscillator", ref: NeuralCadenceOscillator },
+      { name: "Accessibility Polyglot Numeric Kernels", ref: PolyglotNumericKernels },
+      { name: "Accessibility Polyglot Data Structures", ref: PolyglotDataStructures },
+      { name: "Accessibility RingBuffer F32", ref: AccessibilityRingBufferF32 },
+      { name: "Accessibility Numerical Stability Guard", ref: NumericalStabilityGuard },
+      { name: "Accessibility Perceptual Color Optics", ref: PerceptualColorOptics },
+      { name: "Accessibility Spatial Acoustic Psychoacoustics", ref: SpatialAcousticPsychoacoustics },
+      { name: "Accessibility Speech Queue Scheduler", ref: SpeechQueueScheduler }
     ];
 
     for (const system of criticalSystems) {
@@ -283,7 +306,16 @@ export class IntegritySentinel {
       { label: "CraftedOpossumRenderKernel.drawCraftedOpossumForeground3D", fn: CraftedOpossumRenderKernel.drawCraftedOpossumForeground3D },
       { label: "CraftedOpossumRenderKernel.resolveRiderMountLayout", fn: CraftedOpossumRenderKernel.resolveRiderMountLayout },
       { label: "CraftedOpossumRenderKernel.renderCraftedOpossumPOV", fn: CraftedOpossumRenderKernel.renderCraftedOpossumPOV },
-      { label: "CraftedOpossumRenderKernel.resolveOpossumVisualProfile", fn: CraftedOpossumRenderKernel.resolveOpossumVisualProfile }
+      { label: "CraftedOpossumRenderKernel.resolveOpossumVisualProfile", fn: CraftedOpossumRenderKernel.resolveOpossumVisualProfile },
+      { label: "AccessibilityInvariants.validateConfig", fn: AccessibilityInvariants.validateConfig },
+      { label: "ResonanceHarmonicSolver.computeShannonEntropyBits", fn: ResonanceHarmonicSolver.computeShannonEntropyBits },
+      { label: "NeuralCadenceOscillator.computeKuramotoOrder", fn: NeuralCadenceOscillator.computeKuramotoOrder },
+      { label: "PolyglotNumericKernels.computeWelfordVariance", fn: PolyglotNumericKernels.computeWelfordVariance },
+      { label: "PolyglotDataStructures.computeFnv1aHash32", fn: PolyglotDataStructures.computeFnv1aHash32 },
+      { label: "NumericalStabilityGuard.sanitizeFinite", fn: NumericalStabilityGuard.sanitizeFinite },
+      { label: "PerceptualColorOptics.computeApcaContrastLc", fn: PerceptualColorOptics.computeApcaContrastLc },
+      { label: "SpatialAcousticPsychoacoustics.computeWoodworthITD", fn: SpatialAcousticPsychoacoustics.computeWoodworthITD },
+      { label: "SpeechQueueScheduler.evaluateQueueStability", fn: SpeechQueueScheduler.evaluateQueueStability }
     ];
 
     for (const check of callableChecks) {

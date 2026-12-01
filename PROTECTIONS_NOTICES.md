@@ -351,3 +351,19 @@ To protect the standardization of the accessibility system, the following mandat
     *   Updated `renderOpossumPOV` callers (`renderStandardLevel`, `renderWorld2Courtyard3D`, `renderFoyer3D`) from `height + 10` to `height - 46` and refactored `renderCraftedOpossumPOV` to true behind-the-head forward-facing anatomy (no backward-staring eyeballs or back-shoulder medallion, outer-ear primary + front inner-ear crescent, temple-arm & outer-rim glasses peek, tapered forward muzzle + nose tip, cranial crest tiara, and collar band).
     *   Added opaque floor base and solid orange/violet perspective bands in `renderFoyer3D` to eliminate previous-frame canvas ghosting.
 
+---
+
+### 26. Mathematical & Scientific Stabilization Expansion for `System/Accessibility/Engine/` (`v0.1.0.8`)
+*   **10 Protected Flat Mathematical & Scientific Modules (`src/System/Accessibility/Engine/`, zero extra nested folders, zero shadow stems, shielded by `AGENTS.md`)**:
+    1.  **`NumericalStabilityGuard.ts` (`Engine/`)**: IEEE 754 `sanitizeFinite`, `clampFinite`, `clampUnit`, `clampSignedUnit`, `clampRgbChannel`, subnormal `flushDenormal`, zero-denominator `safeDivide`, and `guardMonotonicTimestampMs`.
+    2.  **`PerceptualColorOptics.ts` (`Engine/`)**: IEC 61966-2-1 sRGB transfer functions, signed APCA (`Lc`) perceptual lightness contrast, D65 CIE XYZ $\leftrightarrow$ CIE $L^*a^*b^*$, $\Delta E_{76}$ / $\Delta E_{94}$ color distance, Viénot-Brettel-Mollon dichromatic CVD simulation (`protanopia`, `deuteranopia`, `tritanopia`), and unified `auditPairAcrossOptics`.
+    3.  **`SpatialAcousticPsychoacoustics.ts` (`Engine/`)**: Woodworth-Schlosser spherical-head ITD (`computeWoodworthITD`), constant-power stereo panning (`L^2 + R^2 = 1`), Stevens' Power Law perceived loudness scaling (`ψ(I) = k I^a`), and safe inverse-square attenuation (`solveBinauralCue`).
+    4.  **`SpeechQueueScheduler.ts` (`Engine/`)**: Deterministic utterance duration estimation, M/M/1 & M/D/1 queuing stability equations ($\rho = \lambda / \mu < 1$), burst anti-saturation throttling, and priority-ordered bounded queuing (`CRITICAL`, `USER_COMMAND`, `GAMEPLAY_STATUS`, `AMBIENT_HINT`).
+    5.  **`General/SensoryThresholds.ts` (`Engine/General/`)**: Frozen physical and psychophysical reference constants (`SRGB_CONSTANTS`, `APCA_THRESHOLD_CONSTANTS`, `PSYCHOPHYSICS_CONSTANTS`, `BINAURAL_ACOUSTIC_CONSTANTS`, `SPEECH_QUEUE_CONSTANTS`).
+    6.  **`General/AccessibilityInvariants.ts` (`Engine/General/`)**: Runtime invariant validators for `AccessibilityEngineConfigModel` (`validateConfig`, `isTactileFrequencyNyquistSafe`, `clampSafeAudioFrequency`).
+    7.  **`Cognitive_Resonance/ResonanceHarmonicSolver.ts` (`Engine/Cognitive_Resonance/`)**: Shannon information entropy ($H = -\sum p_i \log_2 p_i$), normalized complexity, L1-normalized Golden-Ratio/harmonic series synthesis, and sub-stepped critically damped second-order filtering.
+    8.  **`Cognitive_Resonance/NeuralCadenceOscillator.ts` (`Engine/Cognitive_Resonance/`)**: Kuramoto coupled phase-coherence order-parameter solver ($r \in [0, 1]$) and raised-cosine stimulus envelope shaper.
+    9.  **`Languages/PolyglotNumericKernels.ts` (`Engine/Languages/`)**: Welford cancellation-free online mean/variance/stddev, overflow-safe matrix Frobenius norm, cubic Hermite spline evaluator, and `Float64Array` batch BT.709 luminance kernel.
+    10. **`Languages/PolyglotDataStructures.ts` (`Engine/Languages/`)**: Fixed-capacity `AccessibilityRingBufferF32` (`Float32Array`), 32-bit FNV-1a ARIA digest (`computeFnv1aHash32`), and deeply frozen compliance snapshots (`createImmutableComplianceSnapshot`).
+*   **End-to-End Wiring & Integrity Sentinel**: Re-exported cleanly from `Engine/index.tsx`, `General/index.tsx`, `Cognitive_Resonance/index.tsx`, and `Languages/index.ts`, with existence and callable signature checks registered in `System/Security/Sentinel/Integrity_Web.ts`.
+

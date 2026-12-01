@@ -88,3 +88,7 @@ export class AccessibilitySwiftBridge {
 export class AccessibilityJavaTree {
   public root: any = null;
 }
+
+export * from "./PolyglotNumericKernels";
+export * from "./PolyglotDataStructures";
+

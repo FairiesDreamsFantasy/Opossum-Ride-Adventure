@@ -3,13 +3,21 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { AccessibilityEngineGeneralConfig, AccessibilityEngineConfigModel } from "./General";
+import { AccessibilityEngineGeneralConfig, AccessibilityEngineConfigModel, AccessibilityInvariants } from "./General";
 import * as Languages from "./Languages";
 import { CognitiveResonanceBridge } from "./Cognitive_Resonance";
+import { NumericalStabilityGuard } from "./NumericalStabilityGuard";
+import { PerceptualColorOptics, RgbTriple } from "./PerceptualColorOptics";
+import { SpatialAcousticPsychoacoustics } from "./SpatialAcousticPsychoacoustics";
+import { SpeechQueueScheduler } from "./SpeechQueueScheduler";
 
 export * from "./General";
 export * from "./Languages";
 export * from "./Cognitive_Resonance";
+export * from "./NumericalStabilityGuard";
+export * from "./PerceptualColorOptics";
+export * from "./SpatialAcousticPsychoacoustics";
+export * from "./SpeechQueueScheduler";
 
 /**
  * System Accessibility Engine Controller
@@ -40,7 +48,10 @@ export class AccessibilityEngineController {
    * L = 0.2126 * R + 0.7152 * G + 0.0722 * B (where color channels are linear sRGB).
    */
   public calculateRelativeLuminance(r: number, g: number, b: number): number {
-    const sRGB = [r / 255, g / 255, b / 255].map((val) => {
+    const safeR = NumericalStabilityGuard.clampRgbChannel(r);
+    const safeG = NumericalStabilityGuard.clampRgbChannel(g);
+    const safeB = NumericalStabilityGuard.clampRgbChannel(b);
+    const sRGB = [safeR / 255, safeG / 255, safeB / 255].map((val) => {
       return val <= 0.03928 ? val / 12.92 : Math.pow((val + 0.055) / 1.055, 2.4);
     });
     return 0.2126 * sRGB[0] + 0.7152 * sRGB[1] + 0.0722 * sRGB[2];
@@ -54,7 +65,7 @@ export class AccessibilityEngineController {
     const lum2 = this.calculateRelativeLuminance(rgb2[0], rgb2[1], rgb2[2]);
     const lighter = Math.max(lum1, lum2);
     const darker = Math.min(lum1, lum2);
-    return (lighter + 0.05) / (darker + 0.05);
+    return NumericalStabilityGuard.safeDivide(lighter + 0.05, darker + 0.05, 1.0);
   }
 
   /**
@@ -65,22 +76,31 @@ export class AccessibilityEngineController {
     emitterPos: { x: number; y: number; z: number },
     listenerPos: { x: number; y: number; z: number }
   ): { panStereo: number; gainAttenuation: number; distance: number } {
-    const dx = emitterPos.x - listenerPos.x;
-    const dy = emitterPos.y - listenerPos.y;
-    const dz = emitterPos.z - listenerPos.z;
-    const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-
-    // Stereo panning (-1.0 full left to +1.0 full right)
-    const panStereo = distance > 0.001 ? Math.max(-1, Math.min(1, dx / Math.max(10, distance))) : 0;
-
-    // Mathematical acoustic attenuation (capped between 0.05 and 1.0)
-    const gainAttenuation = Math.max(0.05, Math.min(1.0, 1 / (1 + distance * 0.005)));
+    const cue = SpatialAcousticPsychoacoustics.solveBinauralCue(emitterPos, listenerPos, 0.005);
 
     return {
-      panStereo: Number(panStereo.toFixed(4)),
-      gainAttenuation: Number(gainAttenuation.toFixed(4)),
-      distance: Number(distance.toFixed(2))
+      panStereo: Number(cue.panStereo.toFixed(4)),
+      gainAttenuation: Number(cue.distanceAttenuation.toFixed(4)),
+      distance: Number(cue.distance.toFixed(2))
     };
+  }
+
+  /**
+   * Performs a comprehensive optical audit across WCAG 2.1, APCA Lc, and CVD color-vision modes.
+   */
+  public auditColorContrastOptics(fg: RgbTriple, bg: RgbTriple) {
+    return PerceptualColorOptics.auditPairAcrossOptics(
+      fg,
+      bg,
+      this.config.wcagAAMinimumContrastRatio
+    );
+  }
+
+  /**
+   * Validates current runtime configuration against Nyquist, spatial, and contrast invariants.
+   */
+  public validateConfigurationInvariants() {
+    return AccessibilityInvariants.validateConfig(this.config);
   }
 
   /**
@@ -177,6 +197,30 @@ export class HighPrecisionAccessibilityEngine {
     return {
       targetWpm: parseFloat(targetWpm.toFixed(2)),
       queueDelayMs: parseFloat(queueDelayMs.toFixed(2))
+    };
+  }
+
+  /**
+   * Evaluates M/D/1 queuing stability and signed APCA contrast together for unified telemetry.
+   */
+  public static evaluateQueueStabilityAndOptics(
+    arrivalRatePerSec: number,
+    sampleText: string,
+    fg: RgbTriple,
+    bg: RgbTriple,
+    wpm: number = 180
+  ) {
+    const utteranceDurationSec = SpeechQueueScheduler.estimateUtteranceDurationSec(sampleText, wpm);
+    const queueStability = SpeechQueueScheduler.evaluateQueueStability(
+      arrivalRatePerSec,
+      Math.max(0.25, utteranceDurationSec),
+      true
+    );
+    const opticsAudit = PerceptualColorOptics.auditPairAcrossOptics(fg, bg);
+    return {
+      utteranceDurationSec,
+      queueStability,
+      opticsAudit,
     };
   }
 }

@@ -545,3 +545,22 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - Updated all 3 `renderOpossumPOV` call sites to `py = height - 46` and refactored `renderCraftedOpossumPOV` to anatomically true behind-the-head POV optics (outer-ear back + thin front inner-ear crescent, furred cranium crest tiara, glasses temple arms + outer curved lens rims without backward-staring eyeballs, tapered forward snout/nose tip, and neck collar band).
   - Filled `renderFoyer3D` floor opaquely each frame (`INDIGO_SKY` + solid `#f97316` / `#7c3aed` bands) to prevent previous-frame sprite/tick afterimages.
 
+---
+
+## 28. `System/Accessibility/Engine/` Flat Mathematical & Scientific Stabilization Expansion (`v0.1.0.8`)
+- **`System/Accessibility/Engine/` (Root Flat Modules)**:
+  - `NumericalStabilityGuard.ts`: IEEE 754 `sanitizeFinite`, `clampFinite`, `clampUnit`, `clampSignedUnit`, `clampRgbChannel`, `flushDenormal`, `safeDivide`, and `guardMonotonicTimestampMs`.
+  - `PerceptualColorOptics.ts`: Signed APCA (`Lc`) contrast, IEC 61966-2-1 sRGB $\leftrightarrow$ D65 CIE XYZ / CIE $L^*a^*b^*$, $\Delta E_{76}$ / $\Delta E_{94}$, Viénot Protanopia/Deuteranopia/Tritanopia dichromatic simulation, and `auditPairAcrossOptics`.
+  - `SpatialAcousticPsychoacoustics.ts`: Woodworth-Schlosser spherical-head ITD, equal-power stereo panning, Stevens' Power Law loudness scaling, and `solveBinauralCue`.
+  - `SpeechQueueScheduler.ts`: M/M/1 & M/D/1 queuing stability evaluator, deterministic cadence/duration estimation, and burst-throttled priority utterance queue.
+- **`System/Accessibility/Engine/General/`**:
+  - `SensoryThresholds.ts` (ITU-R BT.709, APCA, Weber-Fechner, Stevens' Power Law, Woodworth-Schlosser, and queuing constants).
+  - `AccessibilityInvariants.ts` (Nyquist limit checks, WCAG contrast monotonicity, and spatial angle validators).
+- **`System/Accessibility/Engine/Cognitive_Resonance/`**:
+  - `ResonanceHarmonicSolver.ts` (Shannon entropy bits, normalized complexity, harmonic/Golden-Ratio series, and critically damped second-order filter).
+  - `NeuralCadenceOscillator.ts` (Kuramoto phase-coherence order-parameter solver and raised-cosine envelope).
+- **`System/Accessibility/Engine/Languages/`**:
+  - `PolyglotNumericKernels.ts` (Welford one-pass variance, overflow-safe Frobenius norm, cubic Hermite spline, `Float64Array` batch BT.709 luminance).
+  - `PolyglotDataStructures.ts` (`AccessibilityRingBufferF32`, FNV-1a 32-bit ARIA digest, immutable frozen compliance snapshots).
+- **Wiring & Sentinel**: Re-exported across all 4 subsystem `index` files, integrated into `AccessibilityEngineController`, `HighPrecisionAccessibilityEngine`, and `CognitiveResonanceBridge` without altering existing public signatures, and verified in `System/Security/Sentinel/Integrity_Web.ts`.
+
