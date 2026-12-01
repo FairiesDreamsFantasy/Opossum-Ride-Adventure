@@ -389,6 +389,15 @@ To protect the standardization of the accessibility system, the following mandat
 *   **`sync-build-assets.js` Legacy Stub Shield & Cache Busting**: Prevented legacy `public/Assets/` stubs (`index.js`, `vendor.js`, `registry.js`, `index.css`, `style.css`) from overwriting freshly compiled bundles, synced `dist/Assets/CSS/index.css` to `style.css`, and applied clean `?v=<version>-<timestamp>` query cache-busting on `dist/index.html` asset tags.
 *   **`.github/workflows/typecheck-and-build.yml`**: Aligned active CI branch triggers to `main`, `Stable`, and `development` (removing retired `WorkspaceSync` and `QualityControl`).
 
+---
+
+### 30. Predictable Build Config Protection (`CODEOWNERS`, CI Layout Guard, & `server-sentinel.js` Sync, `v0.1.0.8`)
+*   **`.github/CODEOWNERS`**: Protected `/vite.config.ts`, `/sync-build-assets.js`, `/package.json`, `/.cpanel.yml`, `/.github/CODEOWNERS`, `/.github/workflows/`, and `/scripts/server-sentinel.js` under `@FairiesDreamsFantasy`.
+*   **Deterministic Layout Gate (`typecheck-and-build.yml` & `build-and-deploy.yml`)**: Added `Verify Deterministic Build Layout` verification after `npm run build` requiring `dist/Assets/JS/{index,vendor,registry}.js`, `dist/Assets/CSS/{index,style}.css`, `dist/Assets/Images/Opossum_Ride_Illustration.png`, and `dist/index.html`, while rejecting stray hashed root bundle files in `dist/Assets/`.
+*   **`build-and-deploy.yml` Scope Narrowing**: Restricted `git-auto-commit-action` `file_pattern` strictly to `dist/**`.
+*   **`scripts/server-sentinel.js` Sync**: Updated the embedded self-healing `vite.config.ts` template to preserve React deduplication, full `optimizeDeps.include`, and unhashed deterministic `dist/Assets/` paths across container resets.
+
+
 
 
 

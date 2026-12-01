@@ -586,6 +586,15 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 - **`sync-build-assets.js`**: Protected compiled `index.js`, `vendor.js`, `registry.js`, `index.css`, and `style.css` from legacy stub overwrites, mirrored compiled `dist/Assets/CSS/index.css` to `style.css`, and normalized `?v=<version>-<timestamp>` query cache-busting on `dist/index.html`.
 - **`.github/workflows/typecheck-and-build.yml`**: Scoped `push` and `pull_request` triggers to active branches `main`, `Stable`, and `development`.
 
+---
+
+## 32. Predictable Build Config Protection (`CODEOWNERS`, CI Layout Gate, & `server-sentinel.js` Sync, `v0.1.0.8`)
+- **`.github/CODEOWNERS`**: Assigned `@FairiesDreamsFantasy` ownership over `/vite.config.ts`, `/sync-build-assets.js`, `/package.json`, `/.cpanel.yml`, `/.github/CODEOWNERS`, `/.github/workflows/`, and `/scripts/server-sentinel.js`.
+- **CI Output Guard (`typecheck-and-build.yml` & `build-and-deploy.yml`)**: Enforces presence of unhashed `dist/Assets/JS/{index,vendor,registry}.js`, `dist/Assets/CSS/{index,style}.css`, and `dist/Assets/Images/Opossum_Ride_Illustration.png` while blocking hashed files at `dist/Assets/` root.
+- **`build-and-deploy.yml`**: Restricted `git-auto-commit-action` `file_pattern` strictly to `dist/**`.
+- **`scripts/server-sentinel.js`**: Synchronized self-healing `vite.config.ts` template with React deduplication and deterministic unhashed `dist/Assets/` output paths.
+
+
 
 
 

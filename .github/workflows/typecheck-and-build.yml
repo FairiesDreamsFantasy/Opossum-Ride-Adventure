@@ -34,3 +34,27 @@ jobs:
 
       - name: ⚡ Vite Production Build Verification
         run: npm run build
+
+      - name: 🔒 Verify Deterministic Build Layout
+        run: |
+          node -e "
+            const fs = require('fs');
+            const required = [
+              'dist/index.html',
+              'dist/Assets/JS/index.js',
+              'dist/Assets/JS/vendor.js',
+              'dist/Assets/JS/registry.js',
+              'dist/Assets/CSS/index.css',
+              'dist/Assets/CSS/style.css',
+              'dist/Assets/Images/Opossum_Ride_Illustration.png'
+            ];
+            for (const f of required) {
+              if (!fs.existsSync(f)) throw new Error('Missing predictable build output: ' + f);
+            }
+            for (const entry of fs.readdirSync('dist/Assets')) {
+              if (/\.(js|css|png|jpg|jpeg|webp|svg)$/i.test(entry)) {
+                throw new Error('Unexpected root bundle file in dist/Assets: ' + entry);
+              }
+            }
+            console.log('Deterministic dist/Assets layout verified.');
+          "
