@@ -564,3 +564,10 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - `PolyglotDataStructures.ts` (`AccessibilityRingBufferF32`, FNV-1a 32-bit ARIA digest, immutable frozen compliance snapshots).
 - **Wiring & Sentinel**: Re-exported across all 4 subsystem `index` files, integrated into `AccessibilityEngineController`, `HighPrecisionAccessibilityEngine`, and `CognitiveResonanceBridge` without altering existing public signatures, and verified in `System/Security/Sentinel/Integrity_Web.ts`.
 
+---
+
+## 29. `Stable` Branch Automated cPanel Build Workflow (`.github/workflows/build-and-deploy.yml`)
+- **Target Branches**: Scoped `on.push.branches` in `.github/workflows/build-and-deploy.yml` strictly to `Stable` and `stable-cpanel-deployment` (plus `workflow_dispatch`), removing `main`, `WorkspaceSync`, and `QualityControl` so `main`'s `"Verify TypeScript & Build"` branch ruleset is never violated by `github-actions[bot]` `dist/` commits (`GH013`).
+- **Pre-Build TypeCheck**: Added `npx tsc --noEmit` prior to `npm run build` inside `build-job` to guarantee type-clean production bundles before `git-auto-commit-action` updates `dist/**`.
+
+

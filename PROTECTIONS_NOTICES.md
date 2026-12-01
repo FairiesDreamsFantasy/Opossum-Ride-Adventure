@@ -367,3 +367,10 @@ To protect the standardization of the accessibility system, the following mandat
     10. **`Languages/PolyglotDataStructures.ts` (`Engine/Languages/`)**: Fixed-capacity `AccessibilityRingBufferF32` (`Float32Array`), 32-bit FNV-1a ARIA digest (`computeFnv1aHash32`), and deeply frozen compliance snapshots (`createImmutableComplianceSnapshot`).
 *   **End-to-End Wiring & Integrity Sentinel**: Re-exported cleanly from `Engine/index.tsx`, `General/index.tsx`, `Cognitive_Resonance/index.tsx`, and `Languages/index.ts`, with existence and callable signature checks registered in `System/Security/Sentinel/Integrity_Web.ts`.
 
+---
+
+### 27. `Stable` Branch Automated cPanel Build Workflow Separation (`.github/workflows/build-and-deploy.yml`)
+*   **Ruleset-Safe Branch Separation**: Removed `main`, `WorkspaceSync`, and `QualityControl` from `build-and-deploy.yml`'s auto-commit push triggers so `main` stays exclusively guarded by `typecheck-and-build.yml` (`Verify TypeScript & Build`) without triggering `GH013` ruleset violations on bot commits.
+*   **Pre-Bundle Type Verification**: Added `npx tsc --noEmit` directly before `npm run build` in `build-and-deploy.yml`, targeting `Stable` and `stable-cpanel-deployment` (plus `workflow_dispatch`) for automated `dist/` compilation and `.cpanel.yml` deployment.
+
+
