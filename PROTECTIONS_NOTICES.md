@@ -382,5 +382,13 @@ To protect the standardization of the accessibility system, the following mandat
 *   **`vite.config.ts` Single-React Runtime Guarantee**:
     *   Added `resolve.dedupe: ["react", "react-dom"]` and pre-included `"react/jsx-runtime"`, `"react/jsx-dev-runtime"`, `"react-dom/client"`, and `"qrcode"` inside `optimizeDeps.include` to eliminate mid-startup dependency re-optimization reloads and `useSyncExternalStore` dispatcher mismatches.
 
+---
+
+### 29. Predictable Unhashed `dist/Assets/` Build Layout & Branch Alignment (`v0.1.0.8`)
+*   **`vite.config.ts` Deterministic Bundle Layout**: Removed random `[hash]` suffixes from Rollup chunk and asset filenames (`Assets/JS/[name].js`, `Assets/CSS/[name].[ext]`, `Assets/Images/[name].[ext]`, `Assets/Audio/[name].[ext]`, `Assets/Fonts/[name].[ext]`) so production builds preserve the clean `C/`, `CSS/`, `Images/`, `JS/`, `Python/`, `Web_Assembly/` hierarchy inside `dist/Assets/` alongside `public/Assets/`.
+*   **`sync-build-assets.js` Legacy Stub Shield & Cache Busting**: Prevented legacy `public/Assets/` stubs (`index.js`, `vendor.js`, `registry.js`, `index.css`, `style.css`) from overwriting freshly compiled bundles, synced `dist/Assets/CSS/index.css` to `style.css`, and applied clean `?v=<version>-<timestamp>` query cache-busting on `dist/index.html` asset tags.
+*   **`.github/workflows/typecheck-and-build.yml`**: Aligned active CI branch triggers to `main`, `Stable`, and `development` (removing retired `WorkspaceSync` and `QualityControl`).
+
+
 
 

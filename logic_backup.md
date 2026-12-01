@@ -579,5 +579,13 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 - **`vite.config.ts`**:
   - Configured `resolve.dedupe: ["react", "react-dom"]` and pre-bundled `"react/jsx-runtime"`, `"react/jsx-dev-runtime"`, `"react-dom/client"`, and `"qrcode"` in `optimizeDeps.include` to stop runtime dependency re-optimization reloads that triggered invalid hook dispatcher errors in `<LandingPage>`.
 
+---
+
+## 31. Deterministic Unhashed `dist/Assets/` Output & CI Branch Alignment (`v0.1.0.8`)
+- **`vite.config.ts`**: Replaced `[hash]` chunk/asset patterns with deterministic folder routing (`Assets/JS/[name].js`, `Assets/CSS/[name].[ext]`, `Assets/Images/[name].[ext]`, `Assets/Audio/[name].[ext]`, `Assets/Fonts/[name].[ext]`) matching the `C/`, `CSS/`, `Images/`, `JS/`, `Python/`, `Web_Assembly/` directory layout in `public/Assets/`.
+- **`sync-build-assets.js`**: Protected compiled `index.js`, `vendor.js`, `registry.js`, `index.css`, and `style.css` from legacy stub overwrites, mirrored compiled `dist/Assets/CSS/index.css` to `style.css`, and normalized `?v=<version>-<timestamp>` query cache-busting on `dist/index.html`.
+- **`.github/workflows/typecheck-and-build.yml`**: Scoped `push` and `pull_request` triggers to active branches `main`, `Stable`, and `development`.
+
+
 
 

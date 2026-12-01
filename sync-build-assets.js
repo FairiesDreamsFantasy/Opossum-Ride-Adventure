@@ -22,8 +22,14 @@ function copyDirectory(srcDir, destDir) {
       if (entry.name.endsWith('.zip')) {
         continue;
       }
-      // Prevent overwriting fresh builds with old stubs
-      if (entry.name === 'index.js' || entry.name === 'style.css') {
+      // Prevent overwriting fresh Vite builds with legacy stub files
+      if (
+        entry.name === 'index.js' ||
+        entry.name === 'vendor.js' ||
+        entry.name === 'registry.js' ||
+        entry.name === 'index.css' ||
+        entry.name === 'style.css'
+      ) {
         console.log(`Skipping legacy overwrite: ${srcPath}`);
         continue;
       }
@@ -48,13 +54,15 @@ if (fs.existsSync('dist')) {
     }
   }
 
-  // 3. Sync public/Assets into dist/Assets (excluding any zip files)
+  // 3. Sync public/Assets into dist/Assets (C/, Python/, Web_Assembly/, Images/, JS/, CSS/)
   if (fs.existsSync('public/Assets')) {
     copyDirectory('public/Assets', 'dist/Assets');
   }
 
-  // 4. Ensure CSS availability at Assets/CSS/style.css
-  if (fs.existsSync('dist/CSS/style.css')) {
+  // 4. Ensure CSS availability at Assets/CSS/style.css from fresh compiled stylesheet
+  if (fs.existsSync('dist/Assets/CSS/index.css')) {
+    copyFile('dist/Assets/CSS/index.css', 'dist/Assets/CSS/style.css');
+  } else if (fs.existsSync('dist/CSS/style.css')) {
     copyFile('dist/CSS/style.css', 'dist/Assets/CSS/style.css');
   }
 
@@ -62,31 +70,20 @@ if (fs.existsSync('dist')) {
   copyFile('public/.htaccess', 'dist/.htaccess');
   copyFile('public/VERSION.txt', 'dist/VERSION.txt');
 
-  // 6. Ensure index.html references the clean production assets with ROBUST CACHE BUSTING
+  // 6. Ensure index.html references predictable Assets/JS/* & Assets/CSS/* with clean cache busting
   const indexPath = 'dist/index.html';
   if (fs.existsSync(indexPath)) {
     let html = fs.readFileSync(indexPath, 'utf8');
 
     const buildTimestamp = Date.now();
-    const currentVersion = fs.existsSync('VERSION.txt') ? fs.readFileSync('VERSION.txt', 'utf8').trim() : '0.1.0.7.7';
+    const currentVersion = fs.existsSync('VERSION.txt') ? fs.readFileSync('VERSION.txt', 'utf8').trim() : '0.1.0.8';
     const versionParam = `v=${currentVersion}-${buildTimestamp}`;
     console.log(`Applying Cache Busting parameter: ${versionParam}`);
 
-    // Pre-normalize ALL possible path types to a clean standard
-    html = html.replace('href="./CSS/style.css"', 'href="Assets/CSS/style.css"');
-    html = html.replace('href="CSS/style.css"', 'href="Assets/CSS/style.css"');
-    html = html.replace('src="./Assets/JS/index.js"', 'src="Assets/JS/index.js"');
-    html = html.replace('src="Assets/JS/index.js"', 'src="Assets/JS/index.js"');
-
-    // Perform final query parameter injection on the normalized paths
-    html = html.split('src="Assets/JS/index.js"').join(`src="Assets/JS/index.js?${versionParam}"`);
-    html = html.split('href="Assets/CSS/style.css"').join(`href="Assets/CSS/style.css?${versionParam}"`);
-
-    // Fallback regex safety check in case Vite alters import quotes or formatting
-    if (!html.includes('?v=')) {
-      html = html.replace(/src=["']\.\/Assets\/JS\/index\.js["']/, `src="Assets/JS/index.js?${versionParam}"`);
-      html = html.replace(/href=["']\.\/CSS\/style\.css["']/, `href="Assets/CSS/style.css?${versionParam}"`);
-    }
+    html = html.replace(
+      /(["']\.\/Assets\/(?:JS|CSS)\/[^"'?]+)(?:\?[^"']*)?(["'])/g,
+      `$1?${versionParam}$2`
+    );
 
     fs.writeFileSync(indexPath, html);
     console.log('✅ Cleaned, normalized, and verified dist/index.html with cache busting!');

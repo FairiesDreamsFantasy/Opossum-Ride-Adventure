@@ -4,16 +4,12 @@ on:
   push:
     branches:
       - main
-      - WorkspaceSync
       - Stable
-      - QualityControl
       - development
   pull_request:
     branches:
       - main
-      - WorkspaceSync
       - Stable
-      - QualityControl
       - development
 
 jobs:
