@@ -570,4 +570,31 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 - **Target Branches**: Scoped `on.push.branches` in `.github/workflows/build-and-deploy.yml` strictly to `Stable` and `stable-cpanel-deployment` (plus `workflow_dispatch`), removing `main`, `WorkspaceSync`, and `QualityControl` so `main`'s `"Verify TypeScript & Build"` branch ruleset is never violated by `github-actions[bot]` `dist/` commits (`GH013`).
 - **Pre-Build TypeCheck**: Added `npx tsc --noEmit` prior to `npm run build` inside `build-job` to guarantee type-clean production bundles before `git-auto-commit-action` updates `dist/**`.
 
+---
+
+## 30. React Hook Invariant, `AppErrorBoundary`, & Vite Pre-Bundle Stability (`v0.1.0.8`)
+- **`src/App.tsx`**:
+  - Relocated `!copyleftResult.isCompliant` guard below all `useState`/`useEffect` hook declarations so every render executes the identical hook sequence without Rules-of-Hooks crashes upon Switch cartridge acknowledgment.
+  - Added `AppErrorBoundary` around the root render paths (`renderContent()` and `CopyleftEnforcementNotice`) to prevent uncaught component exceptions from blanking the viewport.
+- **`vite.config.ts`**:
+  - Configured `resolve.dedupe: ["react", "react-dom"]` and pre-bundled `"react/jsx-runtime"`, `"react/jsx-dev-runtime"`, `"react-dom/client"`, and `"qrcode"` in `optimizeDeps.include` to stop runtime dependency re-optimization reloads that triggered invalid hook dispatcher errors in `<LandingPage>`.
+
+---
+
+## 31. Deterministic Unhashed `dist/Assets/` Output & CI Branch Alignment (`v0.1.0.8`)
+- **`vite.config.ts`**: Replaced `[hash]` chunk/asset patterns with deterministic folder routing (`Assets/JS/[name].js`, `Assets/CSS/[name].[ext]`, `Assets/Images/[name].[ext]`, `Assets/Audio/[name].[ext]`, `Assets/Fonts/[name].[ext]`) matching the `C/`, `CSS/`, `Images/`, `JS/`, `Python/`, `Web_Assembly/` directory layout in `public/Assets/`.
+- **`sync-build-assets.js`**: Protected compiled `index.js`, `vendor.js`, `registry.js`, `index.css`, and `style.css` from legacy stub overwrites, mirrored compiled `dist/Assets/CSS/index.css` to `style.css`, and normalized `?v=<version>-<timestamp>` query cache-busting on `dist/index.html`.
+- **`.github/workflows/typecheck-and-build.yml`**: Scoped `push` and `pull_request` triggers to active branches `main`, `Stable`, and `development`.
+
+---
+
+## 32. Predictable Build Config Protection (`CODEOWNERS`, CI Layout Gate, & `server-sentinel.js` Sync, `v0.1.0.8`)
+- **`.github/CODEOWNERS`**: Assigned `@FairiesDreamsFantasy` ownership over `/vite.config.ts`, `/sync-build-assets.js`, `/package.json`, `/.cpanel.yml`, `/.github/CODEOWNERS`, `/.github/workflows/`, and `/scripts/server-sentinel.js`.
+- **CI Output Guard (`typecheck-and-build.yml` & `build-and-deploy.yml`)**: Enforces presence of unhashed `dist/Assets/JS/{index,vendor,registry}.js`, `dist/Assets/CSS/{index,style}.css`, and `dist/Assets/Images/Opossum_Ride_Illustration.png` while blocking hashed files at `dist/Assets/` root.
+- **`build-and-deploy.yml`**: Restricted `git-auto-commit-action` `file_pattern` strictly to `dist/**`.
+- **`scripts/server-sentinel.js`**: Synchronized self-healing `vite.config.ts` template with React deduplication and deterministic unhashed `dist/Assets/` output paths.
+
+
+
+
 

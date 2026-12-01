@@ -373,4 +373,31 @@ To protect the standardization of the accessibility system, the following mandat
 *   **Ruleset-Safe Branch Separation**: Removed `main`, `WorkspaceSync`, and `QualityControl` from `build-and-deploy.yml`'s auto-commit push triggers so `main` stays exclusively guarded by `typecheck-and-build.yml` (`Verify TypeScript & Build`) without triggering `GH013` ruleset violations on bot commits.
 *   **Pre-Bundle Type Verification**: Added `npx tsc --noEmit` directly before `npm run build` in `build-and-deploy.yml`, targeting `Stable` and `stable-cpanel-deployment` (plus `workflow_dispatch`) for automated `dist/` compilation and `.cpanel.yml` deployment.
 
+---
+
+### 28. React Hook Order Invariant, Root `AppErrorBoundary`, & Vite React Deduplication (`v0.1.0.8`)
+*   **`src/App.tsx` Rules-of-Hooks & Recovery Hardening**:
+    *   Moved all `useState` and `useEffect` hook calls strictly before the `!copyleftResult.isCompliant` early-return guard so acknowledging Switch cartridge copyleft notices never alters hook call counts across renders.
+    *   Added `AppErrorBoundary` wrapping all root game routes (`LandingPage`, `BootingScreen`, `LearnGameSounds`, `RiderSelection`, `OpossumSelection`, `InterstitialAd`, `PlayArea`, and `CopyleftEnforcementNotice`) with accessible Retry/Reload recovery actions.
+*   **`vite.config.ts` Single-React Runtime Guarantee**:
+    *   Added `resolve.dedupe: ["react", "react-dom"]` and pre-included `"react/jsx-runtime"`, `"react/jsx-dev-runtime"`, `"react-dom/client"`, and `"qrcode"` inside `optimizeDeps.include` to eliminate mid-startup dependency re-optimization reloads and `useSyncExternalStore` dispatcher mismatches.
+
+---
+
+### 29. Predictable Unhashed `dist/Assets/` Build Layout & Branch Alignment (`v0.1.0.8`)
+*   **`vite.config.ts` Deterministic Bundle Layout**: Removed random `[hash]` suffixes from Rollup chunk and asset filenames (`Assets/JS/[name].js`, `Assets/CSS/[name].[ext]`, `Assets/Images/[name].[ext]`, `Assets/Audio/[name].[ext]`, `Assets/Fonts/[name].[ext]`) so production builds preserve the clean `C/`, `CSS/`, `Images/`, `JS/`, `Python/`, `Web_Assembly/` hierarchy inside `dist/Assets/` alongside `public/Assets/`.
+*   **`sync-build-assets.js` Legacy Stub Shield & Cache Busting**: Prevented legacy `public/Assets/` stubs (`index.js`, `vendor.js`, `registry.js`, `index.css`, `style.css`) from overwriting freshly compiled bundles, synced `dist/Assets/CSS/index.css` to `style.css`, and applied clean `?v=<version>-<timestamp>` query cache-busting on `dist/index.html` asset tags.
+*   **`.github/workflows/typecheck-and-build.yml`**: Aligned active CI branch triggers to `main`, `Stable`, and `development` (removing retired `WorkspaceSync` and `QualityControl`).
+
+---
+
+### 30. Predictable Build Config Protection (`CODEOWNERS`, CI Layout Guard, & `server-sentinel.js` Sync, `v0.1.0.8`)
+*   **`.github/CODEOWNERS`**: Protected `/vite.config.ts`, `/sync-build-assets.js`, `/package.json`, `/.cpanel.yml`, `/.github/CODEOWNERS`, `/.github/workflows/`, and `/scripts/server-sentinel.js` under `@FairiesDreamsFantasy`.
+*   **Deterministic Layout Gate (`typecheck-and-build.yml` & `build-and-deploy.yml`)**: Added `Verify Deterministic Build Layout` verification after `npm run build` requiring `dist/Assets/JS/{index,vendor,registry}.js`, `dist/Assets/CSS/{index,style}.css`, `dist/Assets/Images/Opossum_Ride_Illustration.png`, and `dist/index.html`, while rejecting stray hashed root bundle files in `dist/Assets/`.
+*   **`build-and-deploy.yml` Scope Narrowing**: Restricted `git-auto-commit-action` `file_pattern` strictly to `dist/**`.
+*   **`scripts/server-sentinel.js` Sync**: Updated the embedded self-healing `vite.config.ts` template to preserve React deduplication, full `optimizeDeps.include`, and unhashed deterministic `dist/Assets/` paths across container resets.
+
+
+
+
 

@@ -27,23 +27,79 @@ import {
 } from "./System/UI";
 import { evaluateCopyleftCompliance, CopyleftEnforcementNotice } from "./System/Security/Copyleft_Enforcement";
 
+interface AppErrorBoundaryProps {
+  children: React.ReactNode;
+}
+
+interface AppErrorBoundaryState {
+  hasError: boolean;
+  errorMessage: string;
+}
+
+class AppErrorBoundary extends React.Component<AppErrorBoundaryProps, AppErrorBoundaryState> {
+  constructor(props: AppErrorBoundaryProps) {
+    super(props);
+    this.state = { hasError: false, errorMessage: "" };
+  }
+
+  public static getDerivedStateFromError(error: Error): AppErrorBoundaryState {
+    return {
+      hasError: true,
+      errorMessage: error?.message || "Unexpected rendering error"
+    };
+  }
+
+  public componentDidCatch(error: Error, errorInfo: React.ErrorInfo): void {
+    console.error("[AppErrorBoundary] Caught rendering exception:", error, errorInfo);
+  }
+
+  public render(): React.ReactNode {
+    if (this.state.hasError) {
+      return (
+        <div
+          role="alert"
+          className="min-h-screen bg-black text-amber-200 flex flex-col items-center justify-center p-6 text-center font-mono"
+        >
+          <div className="max-w-md w-full border border-amber-500/70 bg-zinc-950 p-6 rounded-lg space-y-4">
+            <h1 className="text-lg font-bold uppercase text-amber-400">
+              Display Recovery Required
+            </h1>
+            <p className="text-xs text-zinc-300 break-words">
+              {this.state.errorMessage}
+            </p>
+            <div className="flex items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => this.setState({ hasError: false, errorMessage: "" })}
+                className="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-black font-bold uppercase rounded cursor-pointer text-xs"
+              >
+                Retry Render
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (typeof window !== "undefined") {
+                    window.location.reload();
+                  }
+                }}
+                className="px-4 py-2 border border-amber-500/60 hover:bg-zinc-900 text-amber-300 font-bold uppercase rounded cursor-pointer text-xs"
+              >
+                Reload Game
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+
 export const App: React.FC = () => {
   // Hard Copyleft Platform Verification (Anti-Tivoization & DRM Lockout Guard)
   const [copyleftResult] = useState(() => evaluateCopyleftCompliance());
   const [switchCartAcknowledged, setSwitchCartAcknowledged] = useState(false);
-
-  if (!copyleftResult.isCompliant) {
-    if (copyleftResult.platformType === "NINTENDO_SWITCH_DRM_CARTRIDGE" && !switchCartAcknowledged) {
-      return (
-        <CopyleftEnforcementNotice 
-          result={copyleftResult} 
-          onAcknowledge={() => setSwitchCartAcknowledged(true)}
-        />
-      );
-    } else if (copyleftResult.platformType !== "NINTENDO_SWITCH_DRM_CARTRIDGE") {
-      return <CopyleftEnforcementNotice result={copyleftResult} />;
-    }
-  }
 
   // Navigation & Flow State
   const [gameState, setGameState] = useState<GameState>(GameState.LANDING);
@@ -227,10 +283,30 @@ export const App: React.FC = () => {
     }
   };
 
+  if (!copyleftResult.isCompliant) {
+    if (copyleftResult.platformType === "NINTENDO_SWITCH_DRM_CARTRIDGE" && !switchCartAcknowledged) {
+      return (
+        <AppErrorBoundary>
+          <CopyleftEnforcementNotice
+            result={copyleftResult}
+            onAcknowledge={() => setSwitchCartAcknowledged(true)}
+          />
+        </AppErrorBoundary>
+      );
+    }
+    if (copyleftResult.platformType !== "NINTENDO_SWITCH_DRM_CARTRIDGE") {
+      return (
+        <AppErrorBoundary>
+          <CopyleftEnforcementNotice result={copyleftResult} />
+        </AppErrorBoundary>
+      );
+    }
+  }
+
   return (
-    <>
+    <AppErrorBoundary>
       {renderContent()}
-    </>
+    </AppErrorBoundary>
   );
 };
 
