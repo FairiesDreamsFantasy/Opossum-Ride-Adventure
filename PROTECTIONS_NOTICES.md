@@ -373,4 +373,14 @@ To protect the standardization of the accessibility system, the following mandat
 *   **Ruleset-Safe Branch Separation**: Removed `main`, `WorkspaceSync`, and `QualityControl` from `build-and-deploy.yml`'s auto-commit push triggers so `main` stays exclusively guarded by `typecheck-and-build.yml` (`Verify TypeScript & Build`) without triggering `GH013` ruleset violations on bot commits.
 *   **Pre-Bundle Type Verification**: Added `npx tsc --noEmit` directly before `npm run build` in `build-and-deploy.yml`, targeting `Stable` and `stable-cpanel-deployment` (plus `workflow_dispatch`) for automated `dist/` compilation and `.cpanel.yml` deployment.
 
+---
+
+### 28. React Hook Order Invariant, Root `AppErrorBoundary`, & Vite React Deduplication (`v0.1.0.8`)
+*   **`src/App.tsx` Rules-of-Hooks & Recovery Hardening**:
+    *   Moved all `useState` and `useEffect` hook calls strictly before the `!copyleftResult.isCompliant` early-return guard so acknowledging Switch cartridge copyleft notices never alters hook call counts across renders.
+    *   Added `AppErrorBoundary` wrapping all root game routes (`LandingPage`, `BootingScreen`, `LearnGameSounds`, `RiderSelection`, `OpossumSelection`, `InterstitialAd`, `PlayArea`, and `CopyleftEnforcementNotice`) with accessible Retry/Reload recovery actions.
+*   **`vite.config.ts` Single-React Runtime Guarantee**:
+    *   Added `resolve.dedupe: ["react", "react-dom"]` and pre-included `"react/jsx-runtime"`, `"react/jsx-dev-runtime"`, `"react-dom/client"`, and `"qrcode"` inside `optimizeDeps.include` to eliminate mid-startup dependency re-optimization reloads and `useSyncExternalStore` dispatcher mismatches.
+
+
 

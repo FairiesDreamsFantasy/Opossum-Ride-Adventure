@@ -570,4 +570,14 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 - **Target Branches**: Scoped `on.push.branches` in `.github/workflows/build-and-deploy.yml` strictly to `Stable` and `stable-cpanel-deployment` (plus `workflow_dispatch`), removing `main`, `WorkspaceSync`, and `QualityControl` so `main`'s `"Verify TypeScript & Build"` branch ruleset is never violated by `github-actions[bot]` `dist/` commits (`GH013`).
 - **Pre-Build TypeCheck**: Added `npx tsc --noEmit` prior to `npm run build` inside `build-job` to guarantee type-clean production bundles before `git-auto-commit-action` updates `dist/**`.
 
+---
+
+## 30. React Hook Invariant, `AppErrorBoundary`, & Vite Pre-Bundle Stability (`v0.1.0.8`)
+- **`src/App.tsx`**:
+  - Relocated `!copyleftResult.isCompliant` guard below all `useState`/`useEffect` hook declarations so every render executes the identical hook sequence without Rules-of-Hooks crashes upon Switch cartridge acknowledgment.
+  - Added `AppErrorBoundary` around the root render paths (`renderContent()` and `CopyleftEnforcementNotice`) to prevent uncaught component exceptions from blanking the viewport.
+- **`vite.config.ts`**:
+  - Configured `resolve.dedupe: ["react", "react-dom"]` and pre-bundled `"react/jsx-runtime"`, `"react/jsx-dev-runtime"`, `"react-dom/client"`, and `"qrcode"` in `optimizeDeps.include` to stop runtime dependency re-optimization reloads that triggered invalid hook dispatcher errors in `<LandingPage>`.
+
+
 

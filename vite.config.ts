@@ -12,6 +12,9 @@ export default defineConfig({
   base: "./",
   publicDir: "public",
   plugins: [react(), tailwindcss()],
+  resolve: {
+    dedupe: ["react", "react-dom"]
+  },
   server: {
     port: 3000,
     host: "0.0.0.0",
@@ -19,7 +22,17 @@ export default defineConfig({
     hmr: false
   },
   optimizeDeps: {
-    include: ["react", "react-dom", "motion", "lucide-react", "@google/genai"],
+    include: [
+      "react",
+      "react/jsx-runtime",
+      "react/jsx-dev-runtime",
+      "react-dom",
+      "react-dom/client",
+      "motion",
+      "lucide-react",
+      "@google/genai",
+      "qrcode"
+    ],
     holdUntilCrawlEnd: true
   },
   build: {
