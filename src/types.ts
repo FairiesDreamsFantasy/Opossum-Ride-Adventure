@@ -101,6 +101,8 @@ export enum GameState {
 
 export interface GameLevel {
   id: number;
+  worldId?: number;
+  isExploration?: boolean;
   name: string;
   placeId: string;
   targetDistance: number; // in meters (e.g. 500 meters)
@@ -157,7 +159,7 @@ export interface TickItem {
 
 export interface ObstacleItem {
   id: number;
-  type: "fence" | "rock" | "garden_plant" | "stone_platform";
+  type: "fence" | "rock" | "garden_plant" | "stone_platform" | "triangular_stone_fence";
   z: number;
   lane: number;
   width: number;
@@ -167,15 +169,44 @@ export interface ObstacleItem {
 
 export interface AnimalItem {
   id: number;
-  species: "owl" | "frog" | "feral_pig" | "monkey";
+  species: "owl" | "frog" | "feral_pig" | "monkey" | "goat";
   gender?: "Boar" | "Sow";
+  goatGender?: "Male" | "Female";
+  goatId?: string;
+  name?: string;
+  isKid?: boolean;
+  hornColor?: string;
+  eyeColor?: string;
+  sizeClass?: "kid" | "small" | "large" | "largest";
+  herdId?: number;
+  herdSide?: "left" | "right";
+  pastureHomeX?: number;
+  pastureHomeZ?: number;
+  grazePhase?: number;
+  headDip?: number;
+  onRamp?: boolean;
+  goatBehaviorState?: "grazing" | "socializing" | "trotting" | "perched" | "idle";
   coatColor?: string;
   secondaryColor?: string;
   z: number;
   lane: number;
-  xOffset?: number; // For non-track positioning (e.g. perched in trees, foraging on verge)
-  heightOffset?: number; // For flying or perched height
+  targetLane?: number;
+  xOffset?: number; // For non-track positioning (e.g. perched in trees, foraging on verge, pasture herds)
+  heightOffset?: number; // For flying, perched, or ramp height
   state: string;
+  behaviorState?: "rooting" | "patrolling" | "alert" | "charging" | "evading" | "stunned" | "smashed";
+  stateElapsedMs?: number;
+  stunnedUntil?: number;
+  nextLaneSwitchTime?: number;
+  speed?: number;
+  vx?: number;
+  vz?: number;
+  patrolOriginZ?: number;
+  patrolDirection?: 1 | -1;
+  gaitPhase?: number;
+  lastStepDistance?: number;
+  gaitMode?: "walk" | "trot" | "gallop" | "charge";
+  isWildernessRoamer?: boolean;
   nextVocalTime: number;
   smashedTime?: number;
 }

@@ -9,6 +9,9 @@ import { GardenArenaNarration } from "./Garden";
 import { CellarArenaNarration } from "./Cellar";
 import { PorchArenaNarration } from "./Porch";
 import { ManorsvilleArenaNarration } from "./Manorsville";
+import { CropFieldArenaNarration, isCropFieldPlaceId } from "./Crop_Field";
+import { VegetableFieldArenaNarration, isVegetableFieldPlaceId } from "./Vegetable_Field";
+import { WildernessArenaNarration, isWildernessPlaceId } from "./Wilderness";
 import { PlaceResolver } from "../../../../../../Engine/Resolver";
 
 /**
@@ -22,6 +25,11 @@ export const ArenaNarrationRegistry = {
    * Compiles scene description for any given place, routing to its modular arena handler.
    */
   compileScene: (ctx: SceneNarrationContext): string => {
+    if (ctx.placeId === "temple_courtyard") {
+      const title = ctx.levelName || "Temple Courtyard";
+      return `${title}: A 4000 by 3000 foot outdoor stone temple courtyard with 25-foot stone walls, a north flower garden on grass, a south 20-foot canopy tile tea garden with spaced tea tables, and carved double sliding stone doors east into the 3000 by 3000 foot 40-foot-tall checkered tile Temple Foyer.`;
+    }
+
     if (ctx.isFoyer || ctx.placeId === "floor_foyer") {
       return FoyerArenaNarration.compileScene(ctx);
     }
@@ -38,7 +46,19 @@ export const ArenaNarrationRegistry = {
       return ManorsvilleArenaNarration.compileScene(ctx);
     }
 
-    // Default to Garden arena engine for natural terrain, groves, orchards, farms, and outdoor arenas
+    if (isCropFieldPlaceId(ctx.placeId)) {
+      return CropFieldArenaNarration.compileScene(ctx);
+    }
+
+    if (isVegetableFieldPlaceId(ctx.placeId)) {
+      return VegetableFieldArenaNarration.compileScene(ctx);
+    }
+
+    if (isWildernessPlaceId(ctx.placeId)) {
+      return WildernessArenaNarration.compileScene(ctx);
+    }
+
+    // Default to Garden arena engine for natural terrain, groves, orchards, and farms
     return GardenArenaNarration.compileScene(ctx);
   },
 
@@ -56,6 +76,17 @@ export const ArenaNarrationRegistry = {
     formattedDistance: string,
     segmentDirection: string
   ): string => {
+    if (placeId === "temple_courtyard") {
+      const zoneLabel = foyerX > 4000
+        ? `Temple Foyer (${Math.round(foyerX - 4000)} feet east, ${Math.round(foyerY)} feet north)`
+        : foyerY > 3000
+          ? `North Flower Garden (${Math.round(foyerX)} feet east, ${Math.round(foyerY)} feet north)`
+          : foyerY < 0
+            ? `South Outdoor Tea Area (${Math.round(foyerX)} feet east, ${Math.round(foyerY)} feet)`
+            : `Temple Courtyard (${Math.round(foyerX)} feet east, ${Math.round(foyerY)} feet north)`;
+      return `Position inside ${zoneLabel}, facing ${foyerDirection}.`;
+    }
+
     if (levelId === 0 || placeId === "floor_foyer") {
       return FoyerArenaNarration.compilePosition(foyerX, foyerY, foyerDirection);
     }
@@ -73,6 +104,18 @@ export const ArenaNarrationRegistry = {
 
     if (placeId === "manorsville" || placeId.includes("dalesville") || placeId.includes("tea_room")) {
       return ManorsvilleArenaNarration.compilePosition(formattedDistance, activeName, segmentDirection);
+    }
+
+    if (isCropFieldPlaceId(placeId)) {
+      return CropFieldArenaNarration.compilePosition(formattedDistance, activeName, segmentDirection);
+    }
+
+    if (isVegetableFieldPlaceId(placeId)) {
+      return VegetableFieldArenaNarration.compilePosition(formattedDistance, activeName, segmentDirection);
+    }
+
+    if (isWildernessPlaceId(placeId)) {
+      return WildernessArenaNarration.compilePosition(formattedDistance, activeName, segmentDirection);
     }
 
     return GardenArenaNarration.compilePosition(formattedDistance, activeName, segmentDirection);

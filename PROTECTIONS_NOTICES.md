@@ -164,7 +164,213 @@ To protect the standardization of the accessibility system, the following mandat
 *   **Fleet Equilibrium**: 24 Large Crafted Jills + 8 Compact Crafted Jacks = 32 Total Crafted Opossums; 8 Packed Riders.
 *   **Shield Matrix**: All character folders fortified with dedicated `AGENTS.md` shields under the 75,000,000,000% Ultra-Broad Protection Standard.
 
+---
 
+### 12. Crop Fields (`Arena/Crop_Field/`), Vegetable Fields (`Arena/Vegetable_Field/`), & World 1 Alignment (`Level_0`–`Level_40`)
+*   **Arena Directories & Sub-Arenas**:
+    *   `src/Arena/Crop_Field/`: 12 functional grain & heritage crop sub-arenas (`Wheat_Field/`, `Corn_Field/`, `Barley_Field/`, `Rice_Field/`, `Oats_Field/`, `Sorghum_Field/`, `Rye_Field/`, `Millet_Field/`, `Buckwheat_Field/`, `Quinoa_Field/`, `Amaranth_Field/`, `Spelt_Field/`) positioned at **World 1 Levels 20–31** immediately after the Farms block (`Level_18: horse_farm` slotted before `Level_19: cattle_farm`).
+    *   `src/Arena/Vegetable_Field/`: 9 functional horticultural sub-arenas (`Carrot_Field/`, `Potato_Field/`, `Tomato_Field/`, `Cabbage_Field/`, `Onion_Field/`, `Broccoli_Field/`, `Squash_Field/`, `Spinach_Field/`, `Bell_Pepper_Field/`) positioned at **World 1 Levels 32–40**.
+*   **Path Geometry & 36-Color Slate Mosaic**: Ground-oriented (`pathPattern: "ground"`) path paved with flat triangular **Slate** stone blocks (`System/Building_Blocks/Triangular_Stone_Path/`) cycling through 36 distinct colors (spelling verified as **`"Caramel"`**, never `"Carmel"`), bordered on both sides by **12-inch (`0.3048 m`) triangular divider stones** in **Red (`#DC2626`), Gold (`#FACC15`), and Green (`#16A34A`)**.
+*   **Slate Acoustic Priority**: `slate` (`1650 Hz`, `Q = 4.8`, `gain = 1.18`, `thudFreq = 105`) ordered ahead of `stone` in `SURFACE_PROFILES` and `FLOORING_SURFACE_PROFILES_64BIT` so triangular slate footsteps synthesize with 100% physical accuracy.
+*   **Triangular Stone Fence Obstacle (`System/Building_Blocks/Triangular_Stone_Fence/`)**: Stacked triangular slate fence (`1.4 m` height, comfortable `> 0.8 m` opossum jump clearance, spaced **`500 m` min to `2,000 m` max**), exclusively replacing rocks, garden plants, and wooden fences in Crop & Vegetable Fields, paired with dedicated impact SFX (`System/Sound/SFX/Category/Movement/Collision/Triangular_Stone_Fence/`).
+*   **Crop-Rustling Wind Ambience**: Procedural multi-band wind & rustling stalk synthesis (`System/Sound/BGM/Category/Ambience/Crop_Field/`), mapped via `ambientType: "crop_rustle"`.
+*   **In-Game Accessibility Narrations**: Dedicated `System/AI/In-Game/Category/Accessibility/Narration/Arena/Crop_Field/` (12 sub-arena modules) and `Vegetable_Field/` (9 sub-arena modules) integrated into `Narration/Arena/Registry.tsx`.
+*   **Ethical Robotics & Wildlife**: Depicts autonomous solar agricultural rovers, harvesters, and irrigation booms alongside dignified human stewardship (zero slavery or plantation depictions). Supports monkeys riding moose, unmounted wild moose, feral pigs, and loose roaming monkeys (`radar` + `physics` + `Graphical_Renderer`).
+*   **Sky Preservation Invariant**: Existing sky and star rendering in `src/System/Engine/Science/Graphical_Renderer/index.tsx` remains 100% unaltered.
+*   **World 1 Level Alignment**: `src/World/1/` ("Gardens, Orchards, and Farms") strictly bounded to **`Level_0` through `Level_40`** (`0`: Floor Foyer, `1–6`: Gardens, `7–12`: Orchards, `13–19`: Farms with `horse_farm` at 18 before `cattle_farm` at 19, `20–31`: Crop Fields, `32–40`: Vegetable Fields; Mines belong in `World/3/` and Wilderness/Mountains belong in `World/4/`).
 
+---
+
+### 13. Wilderness Suite (`Arena/Wilderness/`), World 4 (`Level_1`–`Level_40`), & World 2/3 Synchronization
+*   **Wilderness Organization (`src/Arena/Wilderness/`)**: Consolidates `Desert/` (8), `Forest/` (8), `Plain/` (8), `Mountains/` (8), and natural `Cave/` (8 — distinct from `src/Arena/Cave/` reserved for simulated caves) into 40 unique Wilderness sub-arenas.
+*   **Wilderness Gameplay & Physics Rules**: Zero artificial fences, zero garden plants, zero triangular stone fences, and zero blocking rocks; spawns elevated `"stone_platform"` structures (`width: 6.0 m`, `height: 1.1 m`) that players can jump onto and ride over with matched stone footsteps (`basalt`, `limestone`, `slate`, `granite`, `marble`).
+*   **Wilderness Ambience & Surface Profiles**: Dedicated procedural synthesizers (`System/Sound/BGM/Category/Ambience/Wilderness/`) and expanded surface profiles (`basalt`, `limestone`, `moss`, `peat`, `silt`, `ice`, `sand`, `gravel`, `slate`, `granite`, `marble`) in `SURFACE_PROFILES` and `FLOORING_SURFACE_PROFILES_64BIT`.
+*   **World 4 ("The Great Outdoors, Wilderness and Mountains")**: `src/World/4/Levels/` contains strictly **`Level_1` through `Level_40`** (**no `Level_0`**, **no `Level_N`/`Level_*`**) arranged in 8 assorted 5-biome rounds (`[Desert, Forest, Plain, Mountains, Cave] × 8`).
+*   **World 2 & World 3 Sync**: `src/World/2/Levels/` decluttered to `Level_0`–`Level_7` (Temple Courtyard + 7 unique Temple arenas, removing obsolete Redwood Canopy / Silent Thicket references); `src/World/3/` Index & Levels metadata synchronized to Simulated & Natural Mines (`Level_0`–`Level_30`).
+
+---
+
+### 14. Ivan Opossum (`ivan_opossum`) & Isaac Opossum (`isaac_opossum`) Complete Fallback-Elimination Wiring
+*   **Compact Crafted Registry (`System/Registry/Characters/Opossums/Compact/Crafted/`)**: Registered `IvanOpossum` (`ivan_opossum`) and `IsaacOpossum` (`isaac_opossum`) in `COMPACT_CRAFTED_OPOSSUMS_REGISTRY` and `COMPACT_CRAFTED_OPOSSUMS_LIST`, ensuring `convertCompactToCharacter()` preserves authentic dimensions, descriptions, `"Standard"` real-opossum head posture, and dedicated bark synthesizers (`playIvanOpossumBark` / `playIsaacOpossumBark`) instead of falling back to generic `3 feet` defaults or `"snuffle"` SFX.
+*   **Master Design Attribute Lookup Maps (`System/Registry/Characters/Opossums/Attributes/Design/`)**: Added full `ivan_opossum` and `isaac_opossum` entries across all 39 biometric, coat pattern, ear, paw, eye, tail, furry face (`100%`), and vocal/gait lookup maps (`Has_Elegant_Chatter` & `Has_Elegant_Trot` strictly `false`).
+*   **Real-Opossum Ear Orientation Narration (`Base_Narration.tsx`)**: Mapped `"Standard for real opossums"` and `"Same as real opossums"` to `"standard real-opossum"` rather than falling back to `"upright"`.
+*   **2D / 3D / Polygon / POV Rendering (`Ivan_Opossum/Animations/`, `Isaac_Opossum/Animations/`, `Graphical_Renderer/`)**: Implemented and wired `drawIvan2D`/`drawIvan3D`/`drawIvanPolygons` (pink coat with 48 vertical brown stripes, black outer ears, dark-brown inner ears, red nose & tail, 100% furry face) and `drawIsaac2D`/`drawIsaac3D`/`drawIsaacPolygons` (light-gray coat with 8 evenly spaced dark-brown stripes, natural dark outer ears, natural pink inner ears & tail, pinkish-red nose, 100% furry face), plus POV & 2D Blueprint/World dispatch without diluting the 24 Sacred Jills in `OPOSSUM_CHARACTERS`.
+*   **Compact Selection UI, Preview Configs & `'r'` Hotkey Narration**: Added dedicated `AI/In-Game/Category/UI/Opossum_Selection_Screen/Compact/Crafted/{Ivan_Opossum,Isaac_Opossum}/` preview configs with `AGENTS.md` shields, wired compact selection cards & canvas previews to render authentic stripe counts and trigger `playIvanOpossumBark`/`playIsaacOpossumBark`, and routed the `'r'` key on the `COMPACT` tab to announce the active compact steed profile.
+
+---
+
+### 15. Feral Pig AI Lane-Switching & Compact Jack Jump-Impact Stun Calibration
+*   **Unpredictable Path-Based Lane Switching (`FeralPigAIController.updateCoursePigAI`)**: Wired the feral pig AI subsystem into `updateStandardPhysics`, enabling feral pigs on path-based arenas to randomly switch between ANY lane (`-1` Left, `0` Center, `1` Right) with smooth lateral interpolation, Boar charge speed scaling (`1.45×`), and Sow lateral agility (`1.25×`), scaled continuously from Level 1 (easiest) to Level 40+ (hardest).
+*   **Typical Pig Grunts on Lane Switch**: Triggered spatial `playPigLaneSwitchGrunt(gender, distance)` using `GenericBoarSynthesizer.playBoarGrunt` and `GenericSowSynthesizer.playSowGrunt` whenever a feral pig changes lanes within audible range.
+*   **No Stomp Mechanics**: Preserved the existing jump-impact collision system (`playerY > 0.8`) across both feral pigs and unmounted moose without adding stomp mechanics.
+*   **Compact Jack Jump Calibration & Realistic Stun SFX (`calculateMountedJumpProfile` / `evaluateCompactPigImpact`)**: Calibrated compact Jack jump arcs (`Shoulder_Height`, `Leg_Length`) and impact momentum (opossum + rider mass vs. Boar `220 lbs` / Sow `175 lbs`). Insufficient impact impulse stuns active feral pigs (`state: "stunned"`, `3200 ms` duration, dazed visual wobble, ground bypass, follow-up jump impact smashes cleanly) accompanied by a realistic winded/dazed vocalization (`FeralPigVocalSound.playStunned`) with **zero TTS stunned description** added at this stage.
+
+---
+
+### 16. World 1 Level 40 -> World 2 Level 0 Transition, Temple Courtyard Suite, Temple Foyer (40 ft Ceiling), & Crafted Carved Stone Sliding Door Subsystem
+*   **Multi-World Progression Routing (`src/Levels/index.ts`, `src/System/Utilities/persistence.ts`, `src/System/Engine/Science/Physics/index.tsx`)**:
+    *   Passing **World 1 Level 40** (`bell_pepper_field`) unlocks and transitions directly to **World 2 Level 0** (`temple_courtyard`).
+    *   Exiting East through the **Temple Foyer Exit Archway** (`X = 7000, Y ∈ [1490, 1510], 20 ft × 20 ft`) transitions into **World 2 Level 1** (`temple_grand_fairy` — *The Ancient Relic Temple*).
+    *   World 2 supports optional open exploratory areas (`isExploration: true`) without forcing every arena onto a 3-lane track; existing World 1 **Floor Foyer** (`placeId === "floor_foyer"`) stays 100% isolated from World 2 `Level_0` (`placeId === "temple_courtyard"`).
+*   **World 2 `Level_0` Central Temple Courtyard (`4000 ft × 3000 ft`, `X ∈ [0, 4000]`, `Y ∈ [0, 3000]`)**:
+    *   **Spawn**: `(X = 0, Y = 1500)` oriented East.
+    *   **Surface & Obstacles**: **`stone`** surface footsteps, `25 ft` large stone-block walls, **ZERO** feral pigs, **ZERO** monkeys riding moose, **ZERO** unmounted moose, and **ZERO** edible treats.
+    *   **West Wall (`X = 0`)**: Closed & locked door (`Y ∈ [1490, 1510]`) overlooking a long road and distant World 1 crop field horizon.
+    *   **East Wall (`X = 4000`)**: Temple facade with large 007/N64-inspired open windows and `20 ft × 20 ft` pocket double sliding stone doors centered at `Y ∈ [1490, 1510]`.
+*   **North Flower Garden (`src/World/2/Levels/Level_0/North_Garden/`, `4000 ft × 2000 ft`, `X ∈ [0, 4000]`, `Y ∈ [3000, 5000]`)**:
+    *   **`grass`** surface footsteps; North gate at `Y = 3000, X ∈ [2990, 3010]`; `10 ft` South/North walls; `36` deterministically spaced large flowers; West crop-field overlook opening; East Temple wall window opening; North overlooks green horizon under the game sky.
+*   **South Outdoor Tea Area (`src/World/2/Levels/Level_0/South_Tea_Area/`, `4000 ft × 2000 ft`, `X ∈ [0, 4000]`, `Y ∈ [-2000, 0]`)**:
+    *   **`tile`** surface footsteps; South gate at `Y = 0, X ∈ [2990, 3010]`; `20 ft` high canopy with 3 skylights; 8 spaced outdoor tea tables with tea and pastries; West crop-field overlook opening; East Temple wall; South overlooks green horizon under the sky.
+*   **Temple Entrance Foyer (`src/World/2/Levels/Level_0/Temple_Foyer/`, `3000 ft × 3000 ft`, `X ∈ [4000, 7000]`, `Y ∈ [0, 3000]`)**:
+    *   Enclosed indoor exploratory buffer with **`40 ft` high ceiling** and **`tile`** surface footsteps across a **`24" × 24"` (`2 ft × 2 ft`) Black & Green checkerboard** floor pattern.
+    *   Wall carvings leave **`1490–1510 ft`** markers clear on all four walls: East/West/South feature light-blue sky, white clouds, and gold-painted pyramids; North features light-blue sky and a green horizon. East wall archway (`X = 7000, Y ∈ [1490, 1510]`, `20 ft × 20 ft`) leads to World 2 Level 1.
+*   **Crafted Carved Stone Sliding Door Building Block, SFX, & AI**:
+    *   `src/System/Building_Blocks/Doors/Sliding_Doors/Crafted/Flowers_Stars_Diamonds_and_Rainbow_Stone_Door_With_Carvings/`: Double pocket stone doors with carved flowers, painted rainbows, diamonds, and 5-point stars that slide into walls (`screenReaderAnnouncement: false` default).
+    *   `src/System/Sound/SFX/Door/Sliding_Door/Crafted/Flowers_Stars_Diamonds_and_Rainbow_Stone_Door_With_Carvings/`: Audible heavy stone sliding sweeps on open & close with **NO post-close latching click**.
+    *   `src/System/AI/In-Game/Category/Building_Blocks/Doors/Flowers_Stars_Diamonds_and_Rainbow_Stone_Door_With_Carvings/`: Proximity opening/closing AI controller.
+
+---
+
+### 17. Caprine Cameo Roster (16 Core Goats + Juvenile Kids) & `Goat_Farm` Off-Path Herd Integration
+*   **Modular Character Packages (`src/Characters/Goats/`)**:
+    *   Preserves native `General/` (`GoatCharacter`) and `Generic/` (`GenericGoatCharacter`) synthesizers untouched.
+    *   Documents the roster in root `src/Characters/Goats/README.md` alongside standardized per-goat modular folders for all **16 Core Goats** (`Snowy`, `Thunder`, `Shadow`, `Bella`, `Goliath`, `Freckles`, `Obsidian`, `Ginger`, `Quicksilver`, `Patches`, `Dusty`, `Luna`, `Aurum`, `Alpine`, `Willow`, `Ruby`) and **`Kids/`** (`Pip`, `Clover`, `Pebble`, `Bramble`, `Sprout`, `Sunny`), each containing flat standardized files (`Description.ts`, `Dimensions.ts`, `Animations.ts`, `Movements.ts`, `index.ts`, `README.md`, `AGENTS.md`).
+    *   Preserves 100% authentic biometrics (`length`, `height`, `chest`, `width`, `size`), `AUDIO_PARAMS`, `GAIT_FREQUENCIES`, coat colors/patterns, eye colors, and horn morphologies (including hornless `Shadow`, curved black ram horns on `Thunder` & `Alpine`, budding horns on `Willow`, ivory giant scale on `Goliath`, and kid nubs).
+*   **Dedicated Soft Caprine Audio Subsystem (`src/System/Sound/SFX/Category/Goat/`)**:
+    *   Ports multi-harmonic FM vocal-cord bleats (`GoatVocalSound`) and dual-clop hooves + graze rustles (`GoatMovementSound`), strictly calibrated at soft pasture gains (`~0.048–0.056` base gain with smooth distance attenuation) so bleats enrich pasture serenity without overpowering `Goat_Farm` ambience or BGM.
+*   **Dedicated Goat Herd & Grazing AI (`src/System/AI/In-Game/Category/Animal/Goat/`)**:
+    *   `GoatHerdAIEngine` groups adults and juvenile kids into 6 social hillside herds exclusively on **`goat_farm` (`World 1, Level 14`)**, strictly **off-path** (`|xOffset| ∈ [8.2 m, 17.4 m]`, never entering playable track lanes), cycling cleanly through `grazing` (animated head-dip & chew bob), `socializing` (gentle call-and-response bleats), `trotting`, `perched` (wooden pasture ramps & grassy knolls), and `idle` with zero player damage/collision.
+
+---
+
+### 18. Multi-Horizon Opponent Radar (`o` / `Shift+O`) & Kinematic Moving Feral Pigs + Gait Audio
+*   **Dynamic Spatial Radar (`System/AI/In-Game/Category/Accessibility/Radar/`)**:
+    *   `InGameRadarScanner.executeDynamicScan` replaces hardcoded nearest-only UI scanning across both **Cedella** and **Arden Denis** keyboard layouts, indexing Moose/Monkey opponents, active Feral Pigs, and loose Monkeys by 3D Euclidean separation (`close <= 50 m`, `mid <= 180 m`, `far > 180 m`) with kinematic closing ETA (`projectTrajectory`). Cameo NPC goats remain strictly excluded from paths and threat scans.
+    *   **Controls (`o` / `Shift+O`)**: Single `o` (`scan_opponents`) reports nearest threat + dynamic mid/far horizon summary ending with `"Press Shift-O to toggle."` when multiple targets are ahead; `Shift+O` (`cycle_opponents`) toggles sequentially through `2nd -> 3rd -> ... -> farthest -> 1st` targets via `scannedOpponentId` without a timed window.
+*   **Continuous SI Kinematics & Wilderness Off-Path Roaming (`FeralPigAIController` / `FeralPigNavigator` / `FeralPigBehaviorEngine`)**:
+    *   Eliminates static `z` freeze, immediate `xOffset -> 0` collapse, magic `+200` distance offsets, and `deltaSec * 60` framerate pseudoscience. Feral pigs move actively in both longitudinal course $Z$ and continuous lateral $X$ (`[-5.6 m, +5.6 m]` across lanes on course arenas; `[-11.8 m, +11.8 m]` extending outside the path system in World 4 Wilderness arenas), with gait-phase leg animation in 2D/3D renderers.
+*   **Audible Cloven-Hoof Gaits & Bio-Acoustic Vocals (`FeralPigMovementSound` & `FeralPigVocalSound`)**:
+    *   Synthesizes distance-attenuated, stereo-panned, surface-tuned (`soil`, `grass`, `dirt`, `stone`, `wood`) **`walk`**, **`trot`**, **`gallop`**, and **`charge`** cloven-hoof strikes locked to real stride displacement alongside **`forage_snuffle`** and **`alert_chuff`** vocals (plus previews in `Learn_Game_Sounds/Feral_Pigs/`).
+
+---
+
+### 19. Modular Physical Acoustics Architecture (`System/Engine/Science/Acoustics/`) & Polyglot Stabilization (v0.1.0.8)
+*   **6 Protected Flat Scientific Acoustics Modules (`src/System/Engine/Science/Acoustics/`, shielded by `AGENTS.md`)**:
+    1. **`AcousticStabilizer.ts`**: Pre-allocated lock-free `AcousticRingBuffer` (`Float64Array`, RMS energy), IEEE 754 denormal flushing (`flushDenormal`), Nyquist cutoff clamping (`clampNyquistFrequency`), finite sanitization (`sanitizeFinite`/`clampFinite`), soft-knee peak limiter (`applySoftKneeLimiter`), polyphonic energy normalizer (`normalizePolyphonicGain`), exponential parameter slew smoothing (`smoothParameter`), and biquad pole unit-circle stability verification (`areBiquadPolesStable`).
+    2. **`WavePropagationPhysics.ts`**: Temperature-and-humidity speed of sound (`speedOfSoundAir`), Mach-clamped Doppler shift & pitch ratios (`calculateDopplerShift`, `calculateDopplerRatio`), ISO 9613-1 atmospheric absorption (`calculateAbsorptionCoeffDbPerM`), inverse-square attenuation (`soundAttenuation`), and multi-band attenuation solving (`solveMultiBandAttenuation`).
+    3. **`RoomReverbAcoustics.ts`**: Eyring-Norris RT60 reverberation (`calculateEyringRT60`), Helmholtz cavity resonance (`helmholtzResonance`), axial chamber eigenmodes (`computeChamberEigenmode`), 4x4 unitary Householder FDN diffusion matrix (`stepHouseholderFDN`), and architectural presets (`ARENA_ACOUSTIC_SPECS`, `resolveArenaSpec`).
+    4. **`SpatialBinauralSolver.ts`**: Constant-power stereophonic panning (`computeEqualPowerPan`), Woodworth-Schlosser spherical-head ITD (`computeWoodworthITD`), and slew-smoothed 3D spatial acoustic vector calculation (`calculate3DSpatialAcoustics`).
+    5. **`SurfaceImpactResonance.ts`**: 26-surface acoustic resonance lookup (`getProfile` covering `ceramic`, `tile`, `deck`, `wood`, `hardwood`, `carpet`, `asphalt`, `slate`, `basalt`, `limestone`, `stone`, `granite`, `marble`, `slab`, `moss`, `peat`, `silt`, `soil`, `dirt`, `grass`, `mulch`, `gravel`, `salt`, `snow`, `sand`, `ice`) and kinetic mass-velocity impact scaling (`computeKineticImpactAcoustics`).
+    6. **`BioAcousticFormants.ts`**: Closed-open vocal tract tube formant predictor (`predictVocalFormants`), allometric mass-to-pitch scaling (`computeAllometricFundamentalHz`), and pole-verified RBJ bandpass biquad filter synthesis (`designBandpassBiquad`).
+*   **Polyglot Computer-Science Stabilization Kernels**:
+    *   **C (`System/Engine/Assembly/C/index.tsx`)**: `NativeCEngine.sanitizeFloat64Bounds` and deterministic Fletcher-16 `computeTelemetryChecksum16`.
+    *   **C++ (`System/Engine/C_Plus_Plus/index.ts`)**: `EngineKinematicsKernelCPP.stabilizeDampedVerlet` energy-bounded damped Verlet integration.
+    *   **C# (`System/Registry/C_Sharp/index.ts`)**: `SystemRegistryContractCSharp.validateFrameAndAcousticInvariants` immutable delta/position/gain invariant guard and `v0.1.0.8` stamp.
+    *   **WebAssembly (`System/Engine/Web_Assembly/index.tsx`)**: `WebAssemblyCoreEngine.stabilizeFloat64` and `computeDspSafetyGain`.
+    *   **Python (`System/Engine/Python/index.tsx`)**: `ScientificPythonEngine.stabilizeDeltaSeries` trimmed-mean frame jitter outlier filter.
+*   **End-to-End Runtime Wiring & Version Bump (`0.1.0.8`)**:
+    *   Wired across `Sound/Engine/index.tsx`, `Sound/index.tsx`, `Sound/SFX/index.ts`, `Feral_Pig/Spatial/General/index.tsx`, `Engine/Optimization/index.ts`, `UI/Play_Area/index.tsx`, and `Security/Sentinel/Integrity_Web.ts`.
+    *   Version updated to **`0.1.0.8`** across `System/Registry/Version/index.tsx`, `System/Registry/C_Sharp/index.ts`, `VERSION.txt`, `public/VERSION.txt`, and `package.json`.
+
+---
+
+### 20. Modular Computer-Science Expansion Across Mathematics, Sound Engine, Visuals, Color Palettes, & In-Game Visuals AI (`v0.1.0.8`)
+*   **`System/Engine/Mathematics/` (6 Flat Computational Kernels + `AGENTS.md` Rule 7)**: `NumericalStabilizer.ts`, `QuaternionKinematics.ts`, `MatrixTransformSolver.ts` (`Float64Array`), `NumericalIntegrators.ts` (RK4, Symplectic Euler, Simpson 1/3), `InterpolationSplines.ts`, and `StatisticalRobustness.ts`, wired into `MathematicsEngine`.
+*   **`System/Sound/Engine/` (6 Flat DSP & Voice Kernels + `AGENTS.md` Rule 7)**: `AudioGraphStabilizer.ts`, `EnvelopeDynamicsProcessor.ts`, `BiquadFilterDesigner.ts`, `HarmonicOscillatorBank.ts`, `SpectralMeteringAnalyzer.ts`, and `PolyphonicVoiceScheduler.ts`, wired into `SoundEngine`, `HighPrecisionSoundEngine`, and `DedicatedSFXSynthesizer`.
+*   **`System/Visuals/Animations/` & `System/Visuals/Pixelations/`**:
+    *   `2-D/`: `TwoDTransformKernel.ts`, `TwoDSpriteSequencer.ts`, `TwoDEasingCurves.ts` wired into `TwoDAnimationSystem`.
+    *   `3-D/`: `SpatialStabilizer3D.ts` (`VertexFloat64Pool`), `QuaternionKinematics3D.ts`, `PerspectiveFrustumProjection.ts`, `SkeletalGaitKinematics3D.ts`, `SurfaceNormalLighting3D.ts`, `BoundingVolumeCulling3D.ts` wired into `ThreeDAnimationSystem`, `VisualEngine`, and `VisualRenderingFilterEngine`.
+    *   `Polygons/`: `PolygonTessellationKernel.ts`, `PolygonTransformPipeline.ts`, `PolygonDeformationSolver.ts` wired into `PolygonSystem` and `PolygonRenderer`.
+    *   `Pixelations/`: `PixelGridQuantizer.ts`, `BayerDitherMatrix.ts`, `DownsampleBlockSolver.ts` wired into `PixelationSystem` and `VisualRenderingFilterEngine`.
+    *   `Geometry/`: `GeometryVectorMath2D.ts`, `GeometryCurveEvaluator.ts`, `GeometryCollisionShapes.ts` wired into `GeometrySystem`.
+    *   `Color_Palette/`: `ColorSpaceMath.ts`, `Monochrome/` (`LuminanceWeightsKernel.ts`, `OrderedHalftoneSolver.ts`), `Monochrome/Grayscale/` (`GrayscaleHistogramSolver.ts`, `GrayscaleToneMapper.ts`, wired into `MonochromeSystem` & `GrayscaleSystem`), `Pattern_Palette/` (`ProceduralPatternSampler.ts`, `TilingFrequencyStabilizer.ts`), `Texture_Palette/` (`ProceduralNoiseFields.ts`, `SurfaceBRDFCalculator.ts`).
+*   **`System/AI/In-Game/Category/Visuals/Animations/`**: `KeyframePredictorAI.ts`, `FrameBudgetGovernorAI.ts`, `ProceduralGaitBlenderAI.ts`, `PaletteMoodClassifierAI.ts` wired into `VisualAnimationsAI`, `VisualAnimationsEngine`, `VisualEngine`, `AI/In-Game/index.tsx`, and `Integrity_Web.ts` (including callable function checks).
+
+---
+
+### 21. Mobile Portrait Pause/Resume, Pause Input Hardening, Ambience-First BGM & Wii WebHID Fix (`v0.1.0.8`)
+*   **Mobile Portrait Pause/Resume & Real-Time Telemetry (`Play_Area/Mobile_Portrait_4_Phone/`)**: Added an accessible 44-pixel Pause/Resume control in `MobileMenuBar`, a touch-blocking `"Game Paused"` overlay with direct `Resume Riding` button, and replaced placeholder telemetry (`20 + (score % 15)` and static `LIVITY: 100%`) with real-time `Measured_Speed_Value(Math.abs(speed))` and live `SCORE`.
+*   **Unified Pause & Input Leakage Guards (`Play_Area/index.tsx` & `Portrait_Orientation_4_Tablets/`)**: Centralized `handleTogglePlayPause` (clearing held movement flags, resetting `lastTime`, and announcing pause/resume once) and gated `onMoveLeft`, `onMoveRight`, `onJump`, and controller steering with `stateRef.current.isPlaying && !stateRef.current.isGameOver`.
+*   **Ambience-Only Default & Pause Audio Split (`System/Sound/index.tsx`, `Crafted/index.tsx`, `Play_Area/index.tsx`)**: Preserved `"Ambience Only (Default)"` (`musicEnabled = false`) until a player explicitly chooses music (fixing `"Play Each Track Via Arena"` activation in `Menu_Bar/Crafted`), and decoupled BGM tracks (`playOnlyBGMTracks` / `stopOnlyBGMTracks`) so arena ambience continues seamlessly while musical BGM tracks stop during pause and resume on unpause.
+*   **Wii Remote Plus WebHID Fix (`Controller/Wii/index.tsx`)**: Corrected the second Bluetooth pairing filter from `PRODUCT_ID_STANDARD` to `WiiGeneralConfig.bluetooth.VENDOR_ID` (`0x057e`).
+
+---
+
+### 22. Canvas Text Purity, 3D Immersion Hygiene & `Graphical_Renderer` Flat Architecture (`v0.1.0.8`)
+*   **Removed Unnecessary Static Canvas Clutter (`Graphical_Renderer/index.tsx` & `World_2/Temple_Courtyard/index.tsx`)**:
+    *   Removed the four overlapping static wall coordinate markers (`SOUTH WALL Marker: Y = 0 FT`, `NORTH WALL Marker: Y = 2000 FT`, `WEST WALL Marker: X = 0 FT`, `EAST WALL Marker: X = 2000 FT`) from `renderFoyer3D` so Level 0 `POV` and `RIDER` views remain pure and free of visual noise.
+    *   Removed the unconditional static `// HUD Overlay Label` (`zoneTitle`) from `renderWorld2Courtyard3D`.
+    *   Gated `"CHARGED!"` opponent alerts (`Graphical_Renderer/index.tsx`) and 3D Goat cameo nameplates (`Characters/Goats/CameoRenderer.ts`) behind `showOpponentIndicators` (`Visual HUD Tags: ON`).
+*   **Preserved Valid Canvas Textual Effects**:
+    *   Kept dynamic arcade scoring popups (`floatingTextPool` when smashing feral pigs, unmounted moose, or collecting items).
+    *   Kept arena doorway/archway/gate signage (`"ARCHWAY -> WORLD 2 LEVEL 1"`, `"TEMPLE FOYER ENTRANCE"`, `"LOCKED WEST GATE -> WORLD 1 ROAD"`).
+    *   Kept copyleft pirated cartridge static overlays (`isPiratedSwitchCartridge()`).
+    *   Added meaningful dynamic Chalkboard blueprint telemetry (`CanvasTextPurityPolicy.formatChalkboardDynamicLine`) rendered strictly when `activeVisualPref === "Chalkboard Only"`.
+*   **Added 9 Flat Modules in `System/Engine/Science/Graphical_Renderer/` (Zero Extra Folders)**:
+    *   Root: `CanvasTextPurityPolicy.ts`, `DepthSortViewportKernel.ts`
+    *   `General/`: `ViewportTransformStabilizer.ts`
+    *   `Configurater/` & `Configurater/General/`: `RenderPipelineValidator.ts`, `VisualPresetMatrix.ts`
+    *   `Items/`, `Items/General/`, `Items/Objects/`: `EdibleItemTelemetryKernel.ts`, `ItemColorContrastSolver.ts`, `ObjectGeometryTessellator.ts`
+    *   `World_2/Temple_Courtyard/`: `CourtyardPerspectiveKernel.ts`
+    *   Wired all 9 into their respective modules and registered both existence and callable checks in `System/Security/Sentinel/Integrity_Web.ts`.
+
+---
+
+### 23. Temple Courtyard Copyleft Parade, Tea Area Dynamic Picture Frame, Blueprint Chalkboard & ANY-Key Screenshot Unlock (`v0.1.0.8`)
+*   **Doorway & Arena Signage Policy (`CanvasTextPurityPolicy.ts`)**: `doorway_signage` always renders in **Chalkboard Only**, **2D Blueprint**, and **Pirated Switch Cartridge** modes, while DRM-free 3D `POV` / `RIDER` views remain clean of unrequested static text overlays.
+*   **Architectural Blueprint Chalkboard Overlay (`CourtyardCopyleftScene.renderChalkboardBlueprintOverlay` & `Play_Area/index.tsx`)**: Enhances `Chalkboard Only` mode with an architectural drafting grid, outer frame & edge ruler ticks, live directional N/E/S/W compass rose, `0–500 ft` calibration bar, and live dynamic position/speed telemetry.
+*   **Temple Courtyard 4-Goat Parade (`CourtyardCopyleftScene.renderCourtyardGoatParade3D`)**: On pirated Switch cartridges (`isPiratedSwitchCartridge()`), 4 authentic goats (`alpine`, `aurum`, `bella`, `snowy`) march in parade formation carrying a green banner with crisp black text sharing the official open-source, privacy/zero-data-harvesting, and free premium content message from Fairies Dreams & Fantasy Staff.
+*   **South Tea Area Dynamic Picture Frame (`CourtyardCopyleftScene.renderTeaAreaDynamicPictureFrame3D`)**: Animated picture frame in the South Tea Area depicting riders riding opossums on the left panel and an employed person (wearing a visible work ID badge/lanyard) on a laptop running a legitimate open-source copy alongside warm steaming tea and pastries on the right panel.
+*   **ANY-Key (Priority `"A"` Key) Screenshot Unlock (`Play_Area/index.tsx` & `Menu_Bar/Crafted/index.tsx`)**: On pirated cartridges, screenshots start locked (`allowScreenshotsAfterAnyKey: true`, `priorityUnlockKey: "A"` in `Copyleft_Enforcement/General/index.tsx`), and pressing ANY key via capture-phase `keydown` listener (with priority recognition for `"A"`/`"a"` before multi-tap or menu focus interception) immediately unlocks `"Take Screenshot"` in `Toolbox` for community sharing.
+
+---
+
+### 24. Crafted Building Block Signs Subsystem & Grand Tea Room Wall Sign (`System/Building_Blocks/Signs/`, `v0.1.0.8`)
+*   **Architectural Signs Hierarchy (`src/System/Building_Blocks/Signs/`)**:
+    *   Created `Signs/`, `Signs/Crafted/`, and `Signs/Crafted/Grand_Tea_Room_Sign/`, each fortified with local `AGENTS.md` protection rules and re-exported from `System/Building_Blocks/index.tsx` and `Graphical_Renderer/index.tsx`.
+    *   Registered `GrandTeaRoomSign` and `drawGrandTeaRoomSign` in `System/Security/Sentinel/Integrity_Web.ts` (`criticalSystems` and `callableChecks`).
+*   **Grand Tea Room Wall Sign (`GRAND_TEA_ROOM_SIGN_SPEC` & `drawGrandTeaRoomSign`)**:
+    *   Exact dimensions: **`48 inches × 48 inches`** (`4 ft × 4 ft`) with **`1 cm` gold border** (`#D4AF37`), black background (`#000000`), rainbow-spectrum teacup inside a saucer artwork with steam, and `"Grand Tea Room"` inscription.
+    *   Mounted on the **Floor Foyer West Wall (`X = 0`)** at **`984 ft` to `988 ft`** from the south wall (leaving `24 inches` to the left of the `990–1,010 ft` Grand Red Frame Doorway) and elevated **`12 ft` from the floor** (`12–16 ft`).
+*   **Diegetic Screenshot Support (`CanvasTextPurityPolicy` `"physical_world_sign"`)**: Physical wall/post sign objects render cleanly in **3-D normal visuals**, **Chalkboard Only**, **2-D Blueprint**, and **Pirated Cartridge** modes so in-world architectural signs appear naturally inside screenshots while screen-space debug clutter stays disabled.
+
+---
+
+### 25. Zero-Fallback 32-Opossum Render Wiring, Attribute Design Normalization & Foyer Compass Tick Alignment (`v0.1.0.8`)
+*   **`CraftedOpossumRenderKernel` (`System/Engine/Science/Graphical_Renderer/CraftedOpossumRenderKernel.ts`)**:
+    *   Maps **all 32 crafted `OpossumId` members** in `CRAFTED_OPOSSUM_VISUAL_PROFILES` to their exact handcrafted `Color_Palette`, `Description`, `profile.ts`, and `3-D` geometry specs (fur/skin/furry-face %, nose/eye/paw colors, ear orientations `upright`/`forward_leaning`/`side_down`/`downward_dog`, ear patterns, tail geometry/spirals, coat patterns, tiaras, necklaces, earrings, and Callie Rose's circular white-gold/brass reading glasses).
+    *   Replaces all former `MelissaOpossum` and `#9ca3af` gray render fallbacks across `render2DView` (Level 0 Foyer + Standard Course + dynamic 2D tail stroke), `renderOpossumRider` (3D wireframe, 3D model, and fused rider leg/boot colors), `renderOpossumPOV` (POV rider legs, ears, shoulders, head, face, nose, glasses, and tiara), and `World_2/Temple_Courtyard` (`resolveOpossumPrimaryColorHex` in `drawPlayerOpossum2D`).
+    *   Exported from `Graphical_Renderer/index.tsx` and verified in `System/Security/Sentinel/Integrity_Web.ts` (`criticalSystems` + `callableChecks`).
+*   **Full 32-Opossum Attribute Registry (`System/Registry/Characters/Opossums/Attributes/Design/index.tsx`)**:
+    *   Added `resolveDesignKey(id)` (`"arden_rosie"` <-> `"arden_rosie_kone_reynolds"`) across attribute maps 1–38 and `resolveVisualMappingKey(id)` in Map 39 (`Visual_Mapping`) so lookups never silently miss `arden_rosie`.
+    *   Populated all 32 crafted opossums across Maps `5`, `27`, `29`, `31–38`, synced `Skin_Color.Peach_Apricot.apricot.opossums` (`daisy_rose`, `arnold_rose`), and added all 6 compact Jacks (`drake_kone_reynolds`, `rudy_kone_reynolds`, `eugene_rose`, `arnold_rose`, `melvin_qin`, `safford_chin`) to Map `39. Visual_Mapping`.
+*   **Foyer 3D Compass Tick Alignment (`Graphical_Renderer/index.tsx` `renderFoyer3D`)**:
+    *   Rotates `localTicks` world deltas `(tick.x - foyerX, tick.y - foyerY)` into camera-right/camera-forward space for `"North"`, `"East"`, `"South"`, and `"West"` (`camForward > -900`) so collectible floor items stay aligned with walls, doors, and the Grand Tea Room sign in all four compass directions.
+*   **3rd-Person Rider Clearance & POV Bottom Framing (`CraftedOpossumRenderKernel.ts` & `Graphical_Renderer/index.tsx`)**:
+    *   Added `resolveRiderMountLayout` and `drawCraftedOpossumForeground3D` so procedural crafted opossums seat the rider higher on the back (`riderYOffset = -14`) with flank-hugging legs while rendering head, ears, eyes, circular glasses, tiara (with contrast halo), and diamond/charm necklace unobstructed in the foreground respecting `headOrientation` (`perched on top of her neck` vs `forward_leaning`).
+    *   Updated `renderOpossumPOV` callers (`renderStandardLevel`, `renderWorld2Courtyard3D`, `renderFoyer3D`) from `height + 10` to `height - 46` and refactored `renderCraftedOpossumPOV` to true behind-the-head forward-facing anatomy (no backward-staring eyeballs or back-shoulder medallion, outer-ear primary + front inner-ear crescent, temple-arm & outer-rim glasses peek, tapered forward muzzle + nose tip, cranial crest tiara, and collar band).
+    *   Added opaque floor base and solid orange/violet perspective bands in `renderFoyer3D` to eliminate previous-frame canvas ghosting.
+
+---
+
+### 26. Mathematical & Scientific Stabilization Expansion for `System/Accessibility/Engine/` (`v0.1.0.8`)
+*   **10 Protected Flat Mathematical & Scientific Modules (`src/System/Accessibility/Engine/`, zero extra nested folders, zero shadow stems, shielded by `AGENTS.md`)**:
+    1.  **`NumericalStabilityGuard.ts` (`Engine/`)**: IEEE 754 `sanitizeFinite`, `clampFinite`, `clampUnit`, `clampSignedUnit`, `clampRgbChannel`, subnormal `flushDenormal`, zero-denominator `safeDivide`, and `guardMonotonicTimestampMs`.
+    2.  **`PerceptualColorOptics.ts` (`Engine/`)**: IEC 61966-2-1 sRGB transfer functions, signed APCA (`Lc`) perceptual lightness contrast, D65 CIE XYZ $\leftrightarrow$ CIE $L^*a^*b^*$, $\Delta E_{76}$ / $\Delta E_{94}$ color distance, Viénot-Brettel-Mollon dichromatic CVD simulation (`protanopia`, `deuteranopia`, `tritanopia`), and unified `auditPairAcrossOptics`.
+    3.  **`SpatialAcousticPsychoacoustics.ts` (`Engine/`)**: Woodworth-Schlosser spherical-head ITD (`computeWoodworthITD`), constant-power stereo panning (`L^2 + R^2 = 1`), Stevens' Power Law perceived loudness scaling (`ψ(I) = k I^a`), and safe inverse-square attenuation (`solveBinauralCue`).
+    4.  **`SpeechQueueScheduler.ts` (`Engine/`)**: Deterministic utterance duration estimation, M/M/1 & M/D/1 queuing stability equations ($\rho = \lambda / \mu < 1$), burst anti-saturation throttling, and priority-ordered bounded queuing (`CRITICAL`, `USER_COMMAND`, `GAMEPLAY_STATUS`, `AMBIENT_HINT`).
+    5.  **`General/SensoryThresholds.ts` (`Engine/General/`)**: Frozen physical and psychophysical reference constants (`SRGB_CONSTANTS`, `APCA_THRESHOLD_CONSTANTS`, `PSYCHOPHYSICS_CONSTANTS`, `BINAURAL_ACOUSTIC_CONSTANTS`, `SPEECH_QUEUE_CONSTANTS`).
+    6.  **`General/AccessibilityInvariants.ts` (`Engine/General/`)**: Runtime invariant validators for `AccessibilityEngineConfigModel` (`validateConfig`, `isTactileFrequencyNyquistSafe`, `clampSafeAudioFrequency`).
+    7.  **`Cognitive_Resonance/ResonanceHarmonicSolver.ts` (`Engine/Cognitive_Resonance/`)**: Shannon information entropy ($H = -\sum p_i \log_2 p_i$), normalized complexity, L1-normalized Golden-Ratio/harmonic series synthesis, and sub-stepped critically damped second-order filtering.
+    8.  **`Cognitive_Resonance/NeuralCadenceOscillator.ts` (`Engine/Cognitive_Resonance/`)**: Kuramoto coupled phase-coherence order-parameter solver ($r \in [0, 1]$) and raised-cosine stimulus envelope shaper.
+    9.  **`Languages/PolyglotNumericKernels.ts` (`Engine/Languages/`)**: Welford cancellation-free online mean/variance/stddev, overflow-safe matrix Frobenius norm, cubic Hermite spline evaluator, and `Float64Array` batch BT.709 luminance kernel.
+    10. **`Languages/PolyglotDataStructures.ts` (`Engine/Languages/`)**: Fixed-capacity `AccessibilityRingBufferF32` (`Float32Array`), 32-bit FNV-1a ARIA digest (`computeFnv1aHash32`), and deeply frozen compliance snapshots (`createImmutableComplianceSnapshot`).
+*   **End-to-End Wiring & Integrity Sentinel**: Re-exported cleanly from `Engine/index.tsx`, `General/index.tsx`, `Cognitive_Resonance/index.tsx`, and `Languages/index.ts`, with existence and callable signature checks registered in `System/Security/Sentinel/Integrity_Web.ts`.
+
+---
+
+### 27. `Stable` Branch Automated cPanel Build Workflow Separation (`.github/workflows/build-and-deploy.yml`)
+*   **Ruleset-Safe Branch Separation**: Removed `main`, `WorkspaceSync`, and `QualityControl` from `build-and-deploy.yml`'s auto-commit push triggers so `main` stays exclusively guarded by `typecheck-and-build.yml` (`Verify TypeScript & Build`) without triggering `GH013` ruleset violations on bot commits.
+*   **Pre-Bundle Type Verification**: Added `npx tsc --noEmit` directly before `npm run build` in `build-and-deploy.yml`, targeting `Stable` and `stable-cpanel-deployment` (plus `workflow_dispatch`) for automated `dist/` compilation and `.cpanel.yml` deployment.
 
 

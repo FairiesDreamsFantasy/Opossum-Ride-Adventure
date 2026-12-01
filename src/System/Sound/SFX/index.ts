@@ -5,7 +5,7 @@
 
 import { getSharedAudioContext } from "../TTS";
 import { SURFACE_PROFILES, RHYTHM_PROFILES } from "../General";
-import { playFenceCollision as synthFenceCollision, playGardenPlantCollision as synthGardenPlantCollision, playRockCollision as synthRockCollision } from "./Category/Movement/Collision";
+import { playFenceCollision as synthFenceCollision, playGardenPlantCollision as synthGardenPlantCollision, playRockCollision as synthRockCollision, playTriangularStoneFenceCollision as synthTriangularStoneFenceCollision } from "./Category/Movement/Collision";
 import {
   playMonkeyJump as synthMonkeyJump,
   playMonkeyScreech as synthMonkeyScreech,
@@ -25,6 +25,13 @@ import { GenericBoarSynthesizer } from "./Synthesizer/Special_Effects/Animal/Gen
 import { GenericSowSynthesizer } from "./Synthesizer/Special_Effects/Animal/Generic/Pig/Sow";
 import { AIOpossumAcousticEngine } from "./Category/Opossum/AI-Generated";
 import { FeralPigSmashSound } from "./Category/Feral_Pig/Smash";
+import { FeralPigVocalSound } from "./Category/Feral_Pig/Vocals";
+import { FeralPigMovementSound, FeralPigSurfaceAcoustic } from "./Category/Feral_Pig/Movements";
+import { GoatVocalSound, GoatMovementSound } from "./Category/Goat";
+import { FlowersStarsDiamondsRainbowStoneDoorSound } from "./Door/Sliding_Door/Crafted/Flowers_Stars_Diamonds_and_Rainbow_Stone_Door_With_Carvings";
+import { AcousticStabilizer, SurfaceImpactResonance } from "../../Engine/Science/Acoustics";
+import { VoiceBudgetScheduler } from "../Engine/PolyphonicVoiceScheduler";
+import { SoundEngineStabilizer } from "../Engine/AudioGraphStabilizer";
 
 /**
  * Standard Sound Effects (SFX) Volume and Frequency Configuration profiles.
@@ -119,16 +126,21 @@ export class DedicatedSFXSynthesizer {
     const now = ctx.currentTime;
     this.pruneActiveVoices(now);
     if (this.activeSFXVoices.length >= 128) {
-      const oldest = this.activeSFXVoices.shift();
-      if (oldest) {
+      const victimIndex = VoiceBudgetScheduler.selectStealCandidateIndex(
+        this.activeSFXVoices.map((v) => ({ endTimeSec: v.endTime, priority: 1 }))
+      );
+      const removed = victimIndex >= 0
+        ? this.activeSFXVoices.splice(victimIndex, 1)[0]
+        : this.activeSFXVoices.shift();
+      if (removed) {
         try {
-          if ('stop' in oldest.source) {
-            oldest.source.stop();
+          if ("stop" in removed.source) {
+            removed.source.stop();
           }
         } catch (e) {}
-        try { oldest.source.disconnect(); } catch (e) {}
-        try { oldest.gainNode.disconnect(); } catch (e) {}
-        try { oldest.filterNode?.disconnect(); } catch (e) {}
+        try { removed.source.disconnect(); } catch (e) {}
+        try { removed.gainNode.disconnect(); } catch (e) {}
+        try { removed.filterNode?.disconnect(); } catch (e) {}
       }
     }
   }
@@ -146,11 +158,13 @@ export class DedicatedSFXSynthesizer {
     gain.connect(destination);
 
     osc.type = "sine";
-    // Standard high-def frequencies with double-precision schedule curves
-    osc.frequency.setValueAtTime(SFX_CONFIG.frequencies.tickStart, now);
-    osc.frequency.exponentialRampToValueAtTime(SFX_CONFIG.frequencies.tickEnd, now + 0.08);
+    // Standard high-def frequencies with double-precision schedule curves + Nyquist stabilization
+    const tickStartHz = SoundEngineStabilizer.clampFrequencyHz(SFX_CONFIG.frequencies.tickStart, ctx.sampleRate);
+    const tickEndHz = SoundEngineStabilizer.clampFrequencyHz(SFX_CONFIG.frequencies.tickEnd, ctx.sampleRate);
+    osc.frequency.setValueAtTime(tickStartHz, now);
+    osc.frequency.exponentialRampToValueAtTime(tickEndHz, now + 0.08);
 
-    gain.gain.setValueAtTime(SFX_CONFIG.volumes.tickChime, now);
+    gain.gain.setValueAtTime(SoundEngineStabilizer.clampAudioGain(SFX_CONFIG.volumes.tickChime), now);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
 
     const endTime = now + 0.15;
@@ -276,6 +290,23 @@ export class DedicatedSFXSynthesizer {
   }
 
   /**
+   * Play high-fidelity Triangular Stone Fence (stacked Slate) collision sound
+   */
+  public playTriangularStoneFenceCollision(ctx: AudioContext, destination: AudioNode) {
+    this.enforceVoiceLimit(ctx);
+    const { nodes, endTime } = synthTriangularStoneFenceCollision(ctx, destination);
+    nodes.forEach(node => {
+      if (node instanceof OscillatorNode || node instanceof AudioBufferSourceNode) {
+        this.activeSFXVoices.push({
+          source: node,
+          gainNode: (nodes.find(n => n instanceof GainNode) as GainNode) || ctx.createGain(),
+          endTime
+        });
+      }
+    });
+  }
+
+  /**
    * Play sliding door friction and click!
    */
   public playSlidingDoors(ctx: AudioContext, destination: AudioNode, open: boolean) {
@@ -342,6 +373,18 @@ export class DedicatedSFXSynthesizer {
   }
 
   /**
+   * Play heavy carved stone double sliding door sound (no click after close, audible by design).
+   */
+  public playStoneCarvedSlidingDoors(ctx: AudioContext, destination: AudioNode, open: boolean) {
+    this.enforceVoiceLimit(ctx);
+    if (open) {
+      FlowersStarsDiamondsRainbowStoneDoorSound.playOpen(ctx, destination);
+    } else {
+      FlowersStarsDiamondsRainbowStoneDoorSound.playClose(ctx, destination);
+    }
+  }
+
+  /**
    * Play procedural surface footstep synthesis
    * Emulates "terrain crunch" using high-frequency noise bands and low-frequency thuds.
    * Dynamically resolved via SURFACE_PROFILES registry.
@@ -350,10 +393,17 @@ export class DedicatedSFXSynthesizer {
     this.enforceVoiceLimit(ctx);
     const now = ctx.currentTime;
     
-    // Resolve profile from registry
-    const lowerType = surfaceType.toLowerCase();
+    // Resolve profile from registry & SurfaceImpactResonance scientific baseline
+    const lowerType = (surfaceType || "soil").toLowerCase();
     const profileKey = Object.keys(SURFACE_PROFILES).find(key => lowerType.includes(key)) || "default";
     const profile = SURFACE_PROFILES[profileKey];
+    const scientificResonance = SurfaceImpactResonance.getProfile(surfaceType);
+    const thudFreq = AcousticStabilizer.clampNyquistFrequency(profile.thudFreq || scientificResonance.fundamentalFreqHz, ctx.sampleRate);
+    const crunchFreq = AcousticStabilizer.clampNyquistFrequency(profile.freq || scientificResonance.transientFreqHz, ctx.sampleRate);
+    const filterQ = AcousticStabilizer.clampFinite(profile.q || scientificResonance.qFactor, 0.25, 24.0, 2.0);
+    const activeVoices = Math.max(1, this.activeSFXVoices.length);
+    const thudGain = AcousticStabilizer.normalizePolyphonicGain(SFX_CONFIG.volumes.footstepSoil * profile.gain, activeVoices);
+    const crunchGainVal = AcousticStabilizer.normalizePolyphonicGain(SFX_CONFIG.volumes.footstepGravel * profile.gain, activeVoices);
 
     // Bass thud
     const drumOsc = ctx.createOscillator();
@@ -362,10 +412,10 @@ export class DedicatedSFXSynthesizer {
     drumGain.connect(destination);
 
     drumOsc.type = "triangle";
-    drumOsc.frequency.setValueAtTime(profile.thudFreq, now);
-    drumOsc.frequency.exponentialRampToValueAtTime(profile.thudFreq * 0.125, now + 0.12);
+    drumOsc.frequency.setValueAtTime(thudFreq, now);
+    drumOsc.frequency.exponentialRampToValueAtTime(Math.max(20, thudFreq * 0.125), now + 0.12);
 
-    drumGain.gain.setValueAtTime(SFX_CONFIG.volumes.footstepSoil * profile.gain, now);
+    drumGain.gain.setValueAtTime(thudGain, now);
     drumGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
 
     const drumEndTime = now + 0.13;
@@ -392,11 +442,11 @@ export class DedicatedSFXSynthesizer {
 
     const filter = ctx.createBiquadFilter();
     filter.type = "bandpass";
-    filter.frequency.setValueAtTime(profile.freq, now);
-    filter.Q.setValueAtTime(profile.q, now);
+    filter.frequency.setValueAtTime(crunchFreq, now);
+    filter.Q.setValueAtTime(filterQ, now);
 
     const crunchGain = ctx.createGain();
-    crunchGain.gain.setValueAtTime(SFX_CONFIG.volumes.footstepGravel * profile.gain, now);
+    crunchGain.gain.setValueAtTime(crunchGainVal, now);
     crunchGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
 
     noise.connect(filter);
@@ -1045,6 +1095,119 @@ export class DedicatedSFXSynthesizer {
   }
 
   /**
+   * Play typical pig grunt when a feral pig switches lanes on path-based arenas
+   */
+  public playPigLaneSwitchGrunt(ctx: AudioContext, destination: AudioNode, gender: "Boar" | "Sow" = "Boar", distance: number = 0) {
+    this.enforceVoiceLimit(ctx);
+    const volumeFalloff = Math.max(0.001, 1 - distance / 120);
+    const subGain = ctx.createGain();
+    subGain.gain.setValueAtTime(volumeFalloff, ctx.currentTime);
+    subGain.connect(destination);
+
+    const pitch = 0.94 + Math.random() * 0.12;
+    if (gender === "Sow") {
+      GenericSowSynthesizer.playSowGrunt(ctx, subGain, pitch);
+    } else {
+      GenericBoarSynthesizer.playBoarGrunt(ctx, subGain, pitch);
+    }
+  }
+
+  /**
+   * Play realistic dazed vocalization when a feral pig is stunned by a compact jack jump impact
+   */
+  public playPigStunnedVocal(ctx: AudioContext, destination: AudioNode, gender: "Boar" | "Sow" = "Boar", distance: number = 0) {
+    this.enforceVoiceLimit(ctx);
+    const volumeFalloff = Math.max(0.001, 1 - distance / 120);
+    const subGain = ctx.createGain();
+    subGain.gain.setValueAtTime(volumeFalloff, ctx.currentTime);
+    subGain.connect(destination);
+
+    FeralPigVocalSound.playStunned(ctx, subGain, gender, 0.96 + Math.random() * 0.08);
+  }
+
+  /**
+   * Play stereo-panned, distance-attenuated feral pig locomotion gait (walk, trot, gallop, charge).
+   */
+  public playPigGaitStep(
+    ctx: AudioContext,
+    destination: AudioNode,
+    gait: "walk" | "trot" | "gallop" | "charge",
+    gender: "Boar" | "Sow" = "Boar",
+    distance: number = 0,
+    surface: FeralPigSurfaceAcoustic = "soil",
+    lateralOffsetMeters: number = 0
+  ) {
+    this.enforceVoiceLimit(ctx);
+    const audibleRadius = gait === "charge" ? 125 : 105;
+    const volumeFalloff = Math.max(0.001, 1 - distance / audibleRadius);
+    if (volumeFalloff <= 0.01) return;
+
+    const subGain = ctx.createGain();
+    subGain.gain.setValueAtTime(volumeFalloff, ctx.currentTime);
+    if (typeof ctx.createStereoPanner === "function") {
+      const panner = ctx.createStereoPanner();
+      panner.pan.setValueAtTime(Math.max(-0.95, Math.min(0.95, lateralOffsetMeters / 12)), ctx.currentTime);
+      subGain.connect(panner);
+      panner.connect(destination);
+    } else {
+      subGain.connect(destination);
+    }
+
+    const pitch = (gender === "Sow" ? 1.1 : 0.94) + (Math.random() * 0.08 - 0.04);
+    if (gait === "walk") {
+      FeralPigMovementSound.playWalk(ctx, subGain, pitch, surface);
+    } else if (gait === "trot") {
+      FeralPigMovementSound.playTrot(ctx, subGain, pitch, surface);
+    } else if (gait === "gallop") {
+      FeralPigMovementSound.playGallop(ctx, subGain, pitch, surface);
+    } else {
+      FeralPigMovementSound.playCharge(ctx, subGain, pitch, surface, gender);
+    }
+  }
+
+  /**
+   * Play rhythmic feral pig forage snuffle or territorial alert chuff with stereo placement.
+   */
+  public playPigBehaviorVocal(
+    ctx: AudioContext,
+    destination: AudioNode,
+    kind: "forage_snuffle" | "alert_chuff" | "snort" | "squeal" | "grunt",
+    gender: "Boar" | "Sow" = "Boar",
+    distance: number = 0,
+    lateralOffsetMeters: number = 0
+  ) {
+    this.enforceVoiceLimit(ctx);
+    const volumeFalloff = Math.max(0.001, 1 - distance / 115);
+    if (volumeFalloff <= 0.01) return;
+
+    const subGain = ctx.createGain();
+    subGain.gain.setValueAtTime(volumeFalloff, ctx.currentTime);
+    if (typeof ctx.createStereoPanner === "function") {
+      const panner = ctx.createStereoPanner();
+      panner.pan.setValueAtTime(Math.max(-0.95, Math.min(0.95, lateralOffsetMeters / 12)), ctx.currentTime);
+      subGain.connect(panner);
+      panner.connect(destination);
+    } else {
+      subGain.connect(destination);
+    }
+
+    const pitch = (gender === "Sow" ? 1.08 : 0.96) + (Math.random() * 0.08 - 0.04);
+    if (kind === "forage_snuffle") {
+      FeralPigVocalSound.playForageSnuffle(ctx, subGain, gender, pitch);
+    } else if (kind === "alert_chuff") {
+      FeralPigVocalSound.playAlertChuff(ctx, subGain, gender, pitch);
+    } else if (kind === "snort") {
+      GenericBoarSynthesizer.playBoarSnort(ctx, subGain, pitch);
+    } else if (kind === "squeal") {
+      GenericSowSynthesizer.playSowSqueal(ctx, subGain, pitch);
+    } else if (gender === "Sow") {
+      GenericSowSynthesizer.playSowGrunt(ctx, subGain, pitch);
+    } else {
+      GenericBoarSynthesizer.playBoarGrunt(ctx, subGain, pitch);
+    }
+  }
+
+  /**
    * Play distressed/squealing moose vocalization when flat-smashed
    */
   public playMooseSmashedVocal(ctx: AudioContext, destination: AudioNode, name: string, type: "Bull" | "Cow") {
@@ -1168,5 +1331,29 @@ export class DedicatedSFXSynthesizer {
   public playMooseCautionaryGrunt(ctx: AudioContext, destination: AudioNode) {
     this.enforceVoiceLimit(ctx);
     synthCautionaryDoubleGrunt(ctx, destination, ctx.currentTime);
+  }
+
+  /**
+   * Soft caprine cameo vocalization (faithful Goat Ride Adventure FM synthesis, softly blended)
+   */
+  public playGoatBleat(ctx: AudioContext, destination: AudioNode, goatId: string, distance: number = 0, isKid: boolean = false) {
+    this.enforceVoiceLimit(ctx);
+    GoatVocalSound.playCameoBleat(ctx, destination, goatId, distance, isKid);
+  }
+
+  /**
+   * Soft caprine hoof clop across rocky farm pasture or wooden climbing ramps
+   */
+  public playGoatHoofClop(ctx: AudioContext, destination: AudioNode, distance: number = 0, isKid: boolean = false, onWoodRamp: boolean = false) {
+    this.enforceVoiceLimit(ctx);
+    GoatMovementSound.playHoofClop(ctx, destination, distance, isKid, onWoodRamp);
+  }
+
+  /**
+   * Soft grass nibble graze rustle
+   */
+  public playGoatGrazeRustle(ctx: AudioContext, destination: AudioNode, distance: number = 0) {
+    this.enforceVoiceLimit(ctx);
+    GoatMovementSound.playGrazeRustle(ctx, destination, distance);
   }
 }

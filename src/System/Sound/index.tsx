@@ -18,11 +18,13 @@ import {
   globalGardenAmbience,
   globalMountainsAmbience,
   globalCaveAmbience,
+  globalCropFieldAmbience,
+  globalWildernessAmbience,
   globalFanfare
 } from "./BGM";
 import { OpossumSynthesizer } from "./Synthesizer";
 import { PlaceResolver } from "../Engine/Resolver";
-import { FeralPigMovementSound } from "./SFX/Category/Feral_Pig/Movements";
+import { FeralPigMovementSound, FeralPigSurfaceAcoustic } from "./SFX/Category/Feral_Pig/Movements";
 import {
   playProceduralWindChimes,
   playProceduralFountain,
@@ -59,6 +61,12 @@ import { TTS_DSP_Logic } from "./TTS/DSP";
 import { TTS_Master_Volume_Control_Logic } from "./TTS/Master_Volume_Control";
 import { GeminiSoundCPPDSP } from "./C_Plus_Plus";
 import { GeminiSoundRustBuffer } from "./Rust";
+import {
+  AcousticsEngine,
+  AcousticStabilizer,
+  RoomReverbAcoustics,
+  ArenaRoomAcousticSpec
+} from "../Engine/Science/Acoustics";
 
 /**
  * Master Procedural Sound System v4.0
@@ -100,6 +108,8 @@ export class ProceduralSoundSystem {
   // Subsystems
   public sfx = new DedicatedSFXSynthesizer();
   public synth = new OpossumSynthesizer();
+  public acoustics = AcousticsEngine;
+  private currentArenaAcousticSpec: ArenaRoomAcousticSpec = RoomReverbAcoustics.resolveArenaSpec("garden");
   
   // Audio Graph Nodes
   private masterGain: GainNode | null = null;
@@ -138,28 +148,28 @@ export class ProceduralSoundSystem {
    * Dynamic Volume Control Setters
    */
   public setMasterVolume(vol: number) {
-    this.currentMasterVolume = Math.max(0, Math.min(2, vol));
+    this.currentMasterVolume = AcousticStabilizer.clampFinite(vol, 0, 2, this.currentMasterVolume);
     if (this.ctx && this.masterGain) {
       this.masterGain.gain.setTargetAtTime(1.6698 * this.currentMasterVolume, this.ctx.currentTime, 0.05);
     }
   }
 
   public setBGMVolume(vol: number) {
-    this.currentBGMVolume = Math.max(0, Math.min(2, vol));
+    this.currentBGMVolume = AcousticStabilizer.clampFinite(vol, 0, 2, this.currentBGMVolume);
     if (this.ctx && this.bgmGain) {
       this.bgmGain.gain.setTargetAtTime(this.currentBGMVolume, this.ctx.currentTime, 0.05);
     }
   }
 
   public setSFXVolume(vol: number) {
-    this.currentSFXVolume = Math.max(0, Math.min(2, vol));
+    this.currentSFXVolume = AcousticStabilizer.clampFinite(vol, 0, 2, this.currentSFXVolume);
     if (this.ctx && this.sfxGain) {
       this.sfxGain.gain.setTargetAtTime(this.currentSFXVolume, this.ctx.currentTime, 0.05);
     }
   }
 
   public setAmbientVolume(vol: number) {
-    this.currentAmbientVolume = Math.max(0, Math.min(2, vol));
+    this.currentAmbientVolume = AcousticStabilizer.clampFinite(vol, 0, 2, this.currentAmbientVolume);
     if (this.ctx && this.ambientGain) {
       this.ambientGain.gain.setTargetAtTime(this.currentAmbientVolume, this.ctx.currentTime, 0.05);
     }
@@ -172,9 +182,14 @@ export class ProceduralSoundSystem {
    */
   public updateMovementAmbient(speedRatio: number, isMoving: boolean = true) {
     if (!this.ctx || !this.ambientGain) return;
-    const boost = isMoving ? 1.0 + Math.min(0.35, Math.abs(speedRatio) * 0.25) : 1.0;
-    const targetVol = this.currentAmbientVolume * boost;
+    const safeRatio = AcousticStabilizer.sanitizeFinite(speedRatio, 0);
+    const boost = isMoving ? 1.0 + Math.min(0.35, Math.abs(safeRatio) * 0.25) : 1.0;
+    const targetVol = AcousticStabilizer.clampFinite(this.currentAmbientVolume * boost, 0, 2.75, this.currentAmbientVolume);
     this.ambientGain.gain.setTargetAtTime(targetVol, this.ctx.currentTime, 0.1);
+  }
+
+  public getActiveAcousticSpec(): ArenaRoomAcousticSpec {
+    return this.currentArenaAcousticSpec;
   }
 
   public getVolumeSettings() {
@@ -292,9 +307,9 @@ export class ProceduralSoundSystem {
     else if (id.includes("cave")) profileKey = "cave";
     else if (id.includes("mountain")) profileKey = "mountains";
     else if (id.includes("corridor")) profileKey = "stone_corridor";
-    else if (id.includes("forest") || id.includes("jungle")) profileKey = "forest";
+    else if (id.includes("forest") || id.includes("jungle") || id.includes("rainforest") || id.includes("taiga") || id.includes("redwood") || id.includes("bayou") || id.includes("bamboo_mist")) profileKey = "forest";
     else if (id.includes("city")) profileKey = "city";
-    else if (id.includes("quarry")) profileKey = "quarry";
+    else if (id.includes("quarry") || id.includes("arroyo") || id.includes("badlands")) profileKey = "quarry";
     else if (id.includes("temple")) profileKey = "temple";
     else if (id.includes("arena")) profileKey = "arena";
     else if (id.includes("carpet")) profileKey = "carpeted_hallway";
@@ -327,10 +342,11 @@ export class ProceduralSoundSystem {
    */
   public getSharedDestination(ctx: AudioContext, wetness: number = 0.3675): AudioNode {
     this.initAudioGraph(ctx);
+    const safeWetness = AcousticStabilizer.clampFinite(wetness, 0.0, 1.0, 0.3675);
     
     if (this.drySubmix && this.wetSubmix && this.sharedSubmixInput) {
-      this.drySubmix.gain.setTargetAtTime(1.0 - wetness, ctx.currentTime, 0.05);
-      this.wetSubmix.gain.setTargetAtTime(wetness, ctx.currentTime, 0.05);
+      this.drySubmix.gain.setTargetAtTime(1.0 - safeWetness, ctx.currentTime, 0.05);
+      this.wetSubmix.gain.setTargetAtTime(safeWetness, ctx.currentTime, 0.05);
       return this.sharedSubmixInput;
     }
     
@@ -342,6 +358,7 @@ export class ProceduralSoundSystem {
     if (this.placeId === id && this.isAIGenerated === autoAIGen) return;
     this.placeId = id;
     this.isAIGenerated = autoAIGen;
+    this.currentArenaAcousticSpec = RoomReverbAcoustics.resolveArenaSpec(id);
     console.log(`Sound System: Environment Shift to ${id}${autoAIGen ? " (AI Generated)" : ""}.`);
 
     const bgmProfile = PlaceResolver.getBGMProfile(id);
@@ -449,7 +466,17 @@ export class ProceduralSoundSystem {
     if (ambientDest) {
       if (profile.ambientType === "cavern") {
         globalCaveAmbience.startCaveAmbience(ctx, ambientDest);
-      } else if (id.includes("mountain")) {
+      } else if (profile.ambientType === "wilderness_cavern") {
+        globalWildernessAmbience.startWildernessCaveAmbience(ctx, ambientDest, id);
+      } else if (profile.ambientType === "desert_wind") {
+        globalWildernessAmbience.startDesertWind(ctx, ambientDest, id);
+      } else if (profile.ambientType === "grassland_wind") {
+        globalWildernessAmbience.startPlainWind(ctx, ambientDest, id);
+      } else if (profile.ambientType === "forest_canopy") {
+        globalWildernessAmbience.startForestWildernessAmbience(ctx, ambientDest, id);
+      } else if (profile.ambientType === "crop_rustle") {
+        globalCropFieldAmbience.startCropFieldAmbience(ctx, ambientDest);
+      } else if (profile.ambientType === "alpine_wind" || id.includes("mountain")) {
         globalMountainsAmbience.startMountainsWind(ctx, ambientDest);
       } else if (profile.ambientType === "breeze" || profile.ambientType === "greenhouse" || profile.ambientType === "rural") {
         globalGardenAmbience.startGardenBreeze(ctx, ambientDest);
@@ -461,10 +488,44 @@ export class ProceduralSoundSystem {
       }
     }
 
-    // Select BGM track based on PlaceResolver profile
+    // Select BGM track based on PlaceResolver profile (skipped when Ambience Only / musicEnabled is false)
     if (!this.musicEnabled) {
       return;
     }
+
+    this.playOnlyBGMTracks();
+  }
+
+  /**
+   * Starts only the musical BGM composition without restarting active environmental ambience.
+   * Safe for resuming from pause or enabling music mid-level while preserving continuous ambience.
+   */
+  public playOnlyBGMTracks() {
+    const ctx = this.getContext();
+    if (!ctx || ctx.state === "suspended") return;
+
+    this.initAudioGraph(ctx);
+    const dest = this.bgmPanner || this.bgmGain || this.masterGain;
+    if (!dest) return;
+
+    this.stopOnlyBGMTracks();
+
+    if (!this.musicEnabled) {
+      return;
+    }
+
+    const id = this.placeId.toLowerCase();
+    if (id === "floor_foyer" || id.includes("foyer")) {
+      // Background music must strictly NEVER play inside the Level 0 Manor Foyer
+      return;
+    }
+
+    const isAIGen = this.isAIGenerated || id.startsWith("ai_gen_");
+    if (isAIGen) {
+      return;
+    }
+
+    const profile = PlaceResolver.getBGMProfile(id);
 
     if (this.customTrackId) {
       const track = this.customTrackId.toLowerCase();
@@ -533,6 +594,8 @@ export class ProceduralSoundSystem {
     globalMountainsAmbience.stopMountainsWind();
     globalGardenAmbience.stopGardenBreeze();
     globalCaveAmbience.stopCaveAmbience();
+    globalCropFieldAmbience.stopCropFieldAmbience();
+    globalWildernessAmbience.stopWildernessAmbience();
     
     if (this.dropletTimeout) {
       clearTimeout(this.dropletTimeout);
@@ -554,19 +617,19 @@ export class ProceduralSoundSystem {
   public setMusicEnabled(enabled: boolean) {
     this.musicEnabled = enabled;
     if (enabled) {
-      this.playBGM();
+      this.playOnlyBGMTracks();
     } else {
       this.stopOnlyBGMTracks();
     }
   }
 
-  public setCustomTrack(trackId: string | null) {
+  public setCustomTrack(trackId: string | null, enableMusic: boolean = true) {
     this.customTrackId = trackId;
+    this.musicEnabled = enableMusic;
     this.stopOnlyBGMTracks();
-    if (trackId !== null) {
-      this.musicEnabled = true;
+    if (enableMusic) {
+      this.playOnlyBGMTracks();
     }
-    this.playBGM();
   }
 
   /**
@@ -672,6 +735,13 @@ export class ProceduralSoundSystem {
     this.sfx.playRockCollision(ctx, dest);
   }
 
+  public playTriangularStoneFenceCollision() {
+    const ctx = this.getContext();
+    if (!ctx || ctx.state === "suspended") return;
+    const dest = this.getSharedDestination(ctx, 0.4);
+    this.sfx.playTriangularStoneFenceCollision(ctx, dest);
+  }
+
   public playMonkeyVocalForOpponent(opponent: any, distance: number) {
     const ctx = this.getContext();
     if (!ctx || ctx.state === "suspended") return;
@@ -754,6 +824,13 @@ export class ProceduralSoundSystem {
     this.sfx.playSlidingDoors(ctx, dest, open);
   }
 
+  public playStoneCarvedSlidingDoors(open: boolean) {
+    const ctx = this.getContext();
+    if (!ctx || ctx.state === "suspended") return;
+    const dest = this.getSharedDestination(ctx, 0.56);
+    this.sfx.playStoneCarvedSlidingDoors(ctx, dest, open);
+  }
+
   public playLevelCompleteFanfare() {
     const ctx = this.getContext();
     if (!ctx || ctx.state === "suspended") return;
@@ -789,11 +866,71 @@ export class ProceduralSoundSystem {
     this.sfx.playPigSmashedExplosion(ctx, dest, gender, distance);
   }
 
-  public playPigTrot(pitch: number = 1.0) {
+  public playPigLaneSwitchGrunt(gender: "Boar" | "Sow" = "Boar", distance: number = 0) {
     const ctx = this.getContext();
     if (!ctx || ctx.state === "suspended") return;
-    const dest = this.getSharedDestination(ctx, 0.4);
-    FeralPigMovementSound.playTrot(ctx, dest, pitch);
+    const dest = this.getSharedDestination(ctx, 0.42);
+    this.sfx.playPigLaneSwitchGrunt(ctx, dest, gender, distance);
+  }
+
+  public playPigStunnedVocal(gender: "Boar" | "Sow" = "Boar", distance: number = 0) {
+    const ctx = this.getContext();
+    if (!ctx || ctx.state === "suspended") return;
+    const dest = this.getSharedDestination(ctx, 0.48);
+    this.sfx.playPigStunnedVocal(ctx, dest, gender, distance);
+  }
+
+  public playPigTrot(pitch: number = 1.0, surface: FeralPigSurfaceAcoustic = "soil") {
+    const ctx = this.getContext();
+    if (!ctx || ctx.state === "suspended") return;
+    const dest = this.getSharedDestination(ctx, 0.45);
+    FeralPigMovementSound.playTrot(ctx, dest, pitch, surface);
+  }
+
+  public playPigWalk(pitch: number = 1.0, surface: FeralPigSurfaceAcoustic = "soil") {
+    const ctx = this.getContext();
+    if (!ctx || ctx.state === "suspended") return;
+    const dest = this.getSharedDestination(ctx, 0.44);
+    FeralPigMovementSound.playWalk(ctx, dest, pitch, surface);
+  }
+
+  public playPigGallop(pitch: number = 1.0, surface: FeralPigSurfaceAcoustic = "dirt") {
+    const ctx = this.getContext();
+    if (!ctx || ctx.state === "suspended") return;
+    const dest = this.getSharedDestination(ctx, 0.46);
+    FeralPigMovementSound.playGallop(ctx, dest, pitch, surface);
+  }
+
+  public playPigCharge(pitch: number = 1.0, surface: FeralPigSurfaceAcoustic = "dirt", gender: "Boar" | "Sow" = "Boar") {
+    const ctx = this.getContext();
+    if (!ctx || ctx.state === "suspended") return;
+    const dest = this.getSharedDestination(ctx, 0.5);
+    FeralPigMovementSound.playCharge(ctx, dest, pitch, surface, gender);
+  }
+
+  public playPigGaitStep(
+    gait: "walk" | "trot" | "gallop" | "charge",
+    gender: "Boar" | "Sow" = "Boar",
+    distance: number = 0,
+    surface: FeralPigSurfaceAcoustic = "soil",
+    lateralOffsetMeters: number = 0
+  ) {
+    const ctx = this.getContext();
+    if (!ctx || ctx.state === "suspended") return;
+    const dest = this.getSharedDestination(ctx, gait === "charge" ? 0.52 : 0.48);
+    this.sfx.playPigGaitStep(ctx, dest, gait, gender, distance, surface, lateralOffsetMeters);
+  }
+
+  public playPigBehaviorVocal(
+    kind: "forage_snuffle" | "alert_chuff" | "snort" | "squeal" | "grunt",
+    gender: "Boar" | "Sow" = "Boar",
+    distance: number = 0,
+    lateralOffsetMeters: number = 0
+  ) {
+    const ctx = this.getContext();
+    if (!ctx || ctx.state === "suspended") return;
+    const dest = this.getSharedDestination(ctx, 0.44);
+    this.sfx.playPigBehaviorVocal(ctx, dest, kind, gender, distance, lateralOffsetMeters);
   }
 
   public synthesizeMooseSmashedVocal(name: string, type: "Bull" | "Cow") {
@@ -822,6 +959,27 @@ export class ProceduralSoundSystem {
     if (!ctx || ctx.state === "suspended") return;
     const dest = this.getSharedDestination(ctx, 0.6);
     playProceduralWindmill(ctx, dest);
+  }
+
+  public playGoatBleat(goatId: string, distance: number = 0, isKid: boolean = false) {
+    const ctx = this.getContext();
+    if (!ctx || ctx.state === "suspended") return;
+    const dest = this.getSharedDestination(ctx, 0.32);
+    this.sfx.playGoatBleat(ctx, dest, goatId, distance, isKid);
+  }
+
+  public playGoatHoofClop(distance: number = 0, isKid: boolean = false, onWoodRamp: boolean = false) {
+    const ctx = this.getContext();
+    if (!ctx || ctx.state === "suspended") return;
+    const dest = this.getSharedDestination(ctx, 0.25);
+    this.sfx.playGoatHoofClop(ctx, dest, distance, isKid, onWoodRamp);
+  }
+
+  public playGoatGrazeRustle(distance: number = 0) {
+    const ctx = this.getContext();
+    if (!ctx || ctx.state === "suspended") return;
+    const dest = this.getSharedDestination(ctx, 0.22);
+    this.sfx.playGoatGrazeRustle(ctx, dest, distance);
   }
 }
 

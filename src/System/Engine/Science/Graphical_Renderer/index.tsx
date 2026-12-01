@@ -5,28 +5,34 @@
 
 import { OpossumCharacter, RiderCharacter, GameViewMode, GameLevel, TickItem, Opponent, ObstacleItem, AnimalItem } from "../../../../types";
 import { VISUAL_CONSTANTS } from "../../../Visuals";
-import { 
-  MelissaOpossum, 
-  AshleyOpossum, 
-  AmaraQinOpossum, 
-  SaffronRoseOpossum, 
-  JalissaChinOpossum, 
-  ArdenRosieOpossum, 
-  JahmellaRoseOpossum, 
-  DagmarKoneReynoldsOpossum,
-  AgapeRoseOpossum,
-  RoxanneKoneReynoldsOpossum,
-  TianaQinOpossum
-} from "../../../../Characters/Opossums";
-import { AIGeneratedOpossum } from "../../../../Characters/Opossums/AI-Generated/Drawing";
+import {
+  CraftedOpossumRenderKernel,
+  drawCraftedOpossum2D,
+  drawCraftedOpossum3D,
+  drawCraftedOpossumForeground3D,
+  drawCraftedOpossumPolygons,
+  renderCraftedOpossumPOV,
+  resolveOpossumVisualProfile,
+  resolveRiderLegColors,
+  resolveRiderMountLayout
+} from "./CraftedOpossumRenderKernel";
 import { MonkeyCharacterModel } from "../../../../Characters/Monkeys";
 import { MooseCharacterModel } from "../../../../Characters/Moose";
+import { drawGoatCameo2D, drawGoatCameo3D } from "../../../../Characters/Goats";
 
 import { drawEdibleItem, getEdibleItemName } from "./Items";
 import { IntegrityShadow } from "../../../Security/Phantom/Integrity_Shadow";
 import { INITIAL_PLACES, PlaceDefinition } from "../../../../Arena";
 import { isPiratedSwitchCartridge } from "../../../Security/Copyleft_Enforcement";
-export { drawEdibleItem, getEdibleItemName };
+import { isCropFieldPlaceId } from "../../../AI/In-Game/Category/Accessibility/Narration/Arena/Crop_Field";
+import { isVegetableFieldPlaceId } from "../../../AI/In-Game/Category/Accessibility/Narration/Arena/Vegetable_Field";
+import { isWildernessPlaceId } from "../../../AI/In-Game/Category/Accessibility/Narration/Arena/Wilderness";
+import { CROP_FIELD_BORDER_TRIANGLE_COLORS, CROP_FIELD_PATH_36_BLOCK_COLORS } from "../../../Building_Blocks/Triangular_Stone_Path";
+import { GrandTeaRoomSign, GRAND_TEA_ROOM_SIGN_SPEC, drawGrandTeaRoomSign } from "../../../Building_Blocks/Signs";
+import { renderWorld2Courtyard2D, renderWorld2Courtyard3D as renderWorld2Courtyard3DCore, CourtyardCopyleftScene } from "./World_2/Temple_Courtyard";
+import { CanvasTextPurityPolicy } from "./CanvasTextPurityPolicy";
+import { DepthSortViewportKernel } from "./DepthSortViewportKernel";
+export { drawEdibleItem, getEdibleItemName, CanvasTextPurityPolicy, DepthSortViewportKernel, CourtyardCopyleftScene, GrandTeaRoomSign, CraftedOpossumRenderKernel };
 
 /**
  * Renders the 2D Top-Down Blueprint or World view.
@@ -55,6 +61,10 @@ export function render2DView(
 ) {
   // --- 🛡️ Distributed Security Heartbeat (Phantom Tier) ---
   IntegrityShadow.performShadowAudit();
+  if (currentLevel.placeId === "temple_courtyard") {
+    renderWorld2Courtyard2D(ctx, width, height, state, selectedOpossum, defaultRider, wireframe);
+    return;
+  }
   if (currentLevel.id === 0) {
     // ==================== LEVEL 0 FOYER 2D BLUEPRINT VIEW ====================
     const sideMargin = Math.min(width, height) * 0.08;
@@ -172,6 +182,24 @@ export function render2DView(
     ctx.fillStyle = "#fb923c";
     ctx.fillText("EXPANDED PORCH (ALWAYS OPEN NORTH)", startX + 15, porY2200 + 15);
 
+    // West Wall (X = 0): Grand Red Frame Doorway (990..1010 ft) & Grand Tea Room Sign (984..988 ft)
+    const westDoorTopY = mapY(1010);
+    const westDoorBottomY = mapY(990);
+    ctx.strokeStyle = "#dc2626";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(startX, westDoorTopY);
+    ctx.lineTo(startX, westDoorBottomY);
+    ctx.stroke();
+
+    const signTop2D = mapY(GRAND_TEA_ROOM_SIGN_SPEC.endFromSouthFeet);
+    const signBottom2D = mapY(GRAND_TEA_ROOM_SIGN_SPEC.startFromSouthFeet);
+    const signH2D = Math.max(6, signBottom2D - signTop2D);
+    drawGrandTeaRoomSign(ctx, startX + 3, signTop2D, signH2D, signH2D, wireframe, false);
+    ctx.fillStyle = "#fde047";
+    ctx.font = "bold 8px monospace";
+    ctx.fillText("GRAND TEA ROOM SIGN (984-988ft)", startX + 14, signBottom2D + 8);
+
     ctx.fillStyle = "#9ca3af";
     ctx.font = "8px monospace";
     for (let val = 0; val <= 2000; val += 200) {
@@ -200,39 +228,7 @@ export function render2DView(
     else if (state.foyerDirection === "West") ctx.lineTo(pScaleX - 20, pScaleY);
     ctx.stroke();
 
-    const isAshley = selectedOpossum.id === "ashley";
-    const isAmara = selectedOpossum.id === "amara_qin";
-    const isSaffron = selectedOpossum.id === "saffron_rose";
-    const isJalissa = selectedOpossum.id === "jalissa_chin";
-    const isJahmella = selectedOpossum.id === "jahmella_rose";
-    const isDagmar = selectedOpossum.id === "dagmar_kone_reynolds";
-    const isAgape = selectedOpossum.id === "agape_rose";
-    const isRoxanne = selectedOpossum.id === "roxanne_kone_reynolds";
-    const isTiana = selectedOpossum.id === "tiana_qin";
-
-    if (selectedOpossum.isAI) {
-      AIGeneratedOpossum.draw2D(ctx, pScaleX, pScaleY, selectedOpossum);
-    } else if (isAshley) {
-      AshleyOpossum.draw2D(ctx, pScaleX, pScaleY, selectedOpossum);
-    } else if (isAmara) {
-      AmaraQinOpossum.draw2D(ctx, pScaleX, pScaleY, selectedOpossum);
-    } else if (isSaffron) {
-      SaffronRoseOpossum.draw2D(ctx, pScaleX, pScaleY, selectedOpossum);
-    } else if (isJalissa) {
-      JalissaChinOpossum.draw2D(ctx, pScaleX, pScaleY, selectedOpossum);
-    } else if (isJahmella) {
-      JahmellaRoseOpossum.draw2D(ctx, pScaleX, pScaleY, selectedOpossum);
-    } else if (isDagmar) {
-      DagmarKoneReynoldsOpossum.draw2D(ctx, pScaleX, pScaleY, selectedOpossum);
-    } else if (isAgape) {
-      AgapeRoseOpossum.draw2D(ctx, pScaleX, pScaleY, selectedOpossum);
-    } else if (isRoxanne) {
-      RoxanneKoneReynoldsOpossum.draw2D(ctx, pScaleX, pScaleY, selectedOpossum);
-    } else if (isTiana) {
-      TianaQinOpossum.draw2D(ctx, pScaleX, pScaleY, selectedOpossum);
-    } else {
-      MelissaOpossum.draw2D(ctx, pScaleX, pScaleY, selectedOpossum);
-    }
+    drawCraftedOpossum2D(ctx, pScaleX, pScaleY, selectedOpossum);
 
     ctx.fillStyle = defaultRider.skinColor;
     ctx.beginPath();
@@ -243,8 +239,97 @@ export function render2DView(
     // ==================== COURSE/STANDARD LEVEL 2D WORLD VIEW ====================
     const roadWidth = 180;
     const roadCenter = width / 2;
+    const isCropField2D = isCropFieldPlaceId(currentLevel.placeId || "") || isVegetableFieldPlaceId(currentLevel.placeId || "");
 
-    ctx.strokeStyle = wireframe ? "#22c55e" : "#1e3a1e";
+    if (isCropField2D && !wireframe) {
+      // Spread-out crop plots on left & right shoulders
+      const cropPalette: Record<string, string> = {
+        wheat_field: "#a16207",
+        corn_field: "#166534",
+        barley_field: "#b45309",
+        rice_field: "#0f766e",
+        oats_field: "#4d7c0f",
+        sorghum_field: "#7c2d12",
+        rye_field: "#65a30d",
+        millet_field: "#ca8a04",
+        buckwheat_field: "#9f1239",
+        quinoa_field: "#b45309",
+        amaranth_field: "#881337",
+        spelt_field: "#854d0e",
+        vegetable_field: "#15803d",
+        carrot_field: "#15803d",
+        potato_field: "#14532d",
+        tomato_field: "#166534",
+        cabbage_field: "#0d9488",
+        onion_field: "#3f6212",
+        broccoli_field: "#047857",
+        squash_field: "#4d7c0f",
+        spinach_field: "#065f46",
+        bell_pepper_field: "#15803d"
+      };
+      const pid = (currentLevel.placeId || "").toLowerCase();
+      const fieldTint = cropPalette[pid] || "#3f6212";
+      ctx.fillStyle = fieldTint;
+      ctx.fillRect(0, 0, roadCenter - roadWidth / 2, height);
+      ctx.fillRect(roadCenter + roadWidth / 2, 0, width - (roadCenter + roadWidth / 2), height);
+
+      // 36-color flat triangular slate blocks on the 2D ground path
+      const stepPx = 24;
+      const numCols = 3;
+      const colW = roadWidth / numCols;
+      const startRow = Math.floor(state.playerZ / 3);
+      const scrollPx = (state.playerZ * 8) % stepPx;
+      for (let row = -1; row * stepPx < height + stepPx; row++) {
+        const yTop = height - (row * stepPx - scrollPx + 100);
+        const yBot = yTop + stepPx;
+        const worldRowIdx = startRow + row;
+        for (let col = 0; col < numCols; col++) {
+          const xL = roadCenter - roadWidth / 2 + col * colW;
+          const xR = xL + colW;
+          const idx1 = Math.abs((worldRowIdx * 7 + col * 3) % CROP_FIELD_PATH_36_BLOCK_COLORS.length);
+          const idx2 = Math.abs((worldRowIdx * 7 + col * 3 + 17) % CROP_FIELD_PATH_36_BLOCK_COLORS.length);
+          const c1 = CROP_FIELD_PATH_36_BLOCK_COLORS[idx1];
+          const c2 = CROP_FIELD_PATH_36_BLOCK_COLORS[idx2];
+
+          ctx.fillStyle = c1.hex;
+          ctx.beginPath();
+          ctx.moveTo(xL, yTop);
+          ctx.lineTo(xR, yTop);
+          ctx.lineTo(xL, yBot);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = c2.hex;
+          ctx.beginPath();
+          ctx.moveTo(xR, yTop);
+          ctx.lineTo(xR, yBot);
+          ctx.lineTo(xL, yBot);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // 12-inch Red, Gold, Green triangular edge divider stones on both sides
+        const edgeColor = CROP_FIELD_BORDER_TRIANGLE_COLORS[Math.abs(worldRowIdx) % 3];
+        ctx.fillStyle = edgeColor.hex;
+        const triSize = 9;
+        // Left shoulder triangle
+        ctx.beginPath();
+        ctx.moveTo(roadCenter - roadWidth / 2 - triSize, yTop + stepPx * 0.5);
+        ctx.lineTo(roadCenter - roadWidth / 2, yTop + stepPx * 0.5 - triSize * 0.6);
+        ctx.lineTo(roadCenter - roadWidth / 2, yTop + stepPx * 0.5 + triSize * 0.6);
+        ctx.closePath();
+        ctx.fill();
+        // Right shoulder triangle
+        ctx.beginPath();
+        ctx.moveTo(roadCenter + roadWidth / 2 + triSize, yTop + stepPx * 0.5);
+        ctx.lineTo(roadCenter + roadWidth / 2, yTop + stepPx * 0.5 - triSize * 0.6);
+        ctx.lineTo(roadCenter + roadWidth / 2, yTop + stepPx * 0.5 + triSize * 0.6);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    ctx.strokeStyle = wireframe ? "#22c55e" : (isCropField2D ? "#475569" : "#1e3a1e");
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(roadCenter - roadWidth / 2, 0);
@@ -253,7 +338,7 @@ export function render2DView(
     ctx.lineTo(roadCenter + roadWidth / 2, height);
     ctx.stroke();
 
-    ctx.strokeStyle = wireframe ? "rgba(34, 197, 94, 0.4)" : "#15803d";
+    ctx.strokeStyle = wireframe ? "rgba(34, 197, 94, 0.4)" : (isCropField2D ? "rgba(148, 163, 184, 0.55)" : "#15803d");
     ctx.lineWidth = 1;
     ctx.setLineDash([10, 12]);
     ctx.beginPath();
@@ -289,6 +374,28 @@ export function render2DView(
       if (wireframe) {
         ctx.strokeStyle = "#4ade80";
         ctx.strokeRect(screenX - 10, screenY - 5, 20, 10);
+      } else if (obs.type === "triangular_stone_fence") {
+        // 3 stacked triangular slate blocks in 2D view
+        ctx.fillStyle = "#64748b";
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1;
+        for (let t = 0; t < 3; t++) {
+          const tx = screenX - 10 + t * 10;
+          ctx.beginPath();
+          ctx.moveTo(tx, screenY - 6);
+          ctx.lineTo(tx - 6, screenY + 5);
+          ctx.lineTo(tx + 6, screenY + 5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else if (obs.type === "stone_platform") {
+        const preset = (obs as any).colorPreset || { fill: "#64748b", stroke: "#334155" };
+        ctx.fillStyle = preset.fill;
+        ctx.strokeStyle = preset.stroke;
+        ctx.lineWidth = 2;
+        ctx.fillRect(screenX - 18, screenY - 12, 36, 24);
+        ctx.strokeRect(screenX - 18, screenY - 12, 36, 24);
       } else {
         ctx.fillStyle = obs.type === "fence" ? "#d97706" : (obs.type === "rock" ? "#6b7280" : "#16a34a");
         ctx.fillRect(screenX - 12, screenY - 6, 24, 12);
@@ -328,44 +435,72 @@ export function render2DView(
           const baseCol = animal.coatColor || "#5C3A21";
           const secCol = animal.secondaryColor || "#3E2715";
           const isSmashed = animal.state === "smashed";
+          const isStunned = animal.state === "stunned";
 
           ctx.save();
           if (isSmashed) {
             ctx.translate(screenX, screenY);
             ctx.scale(1.3, 0.25);
             ctx.translate(-screenX, -screenY);
+          } else if (isStunned) {
+            const dazeWobble = Math.sin(Date.now() * 0.018 + animal.id) * 0.14;
+            ctx.translate(screenX, screenY);
+            ctx.rotate(dazeWobble);
+            ctx.translate(-screenX, -screenY);
           }
           
+          const strideWave = animal.gaitPhase !== undefined ? Math.sin(animal.gaitPhase) : 0;
+          const isMoving = !isSmashed && !isStunned && (animal.speed || 0) > 0.3;
+          const bobX = isMoving ? strideWave * 1.4 : 0;
+          const facingX = Math.sign(animal.vx || 0) * 1.6;
+
           ctx.fillStyle = baseCol;
           ctx.beginPath();
-          ctx.ellipse(screenX, screenY, 11, 7, 0, 0, Math.PI * 2);
+          ctx.ellipse(screenX + bobX * 0.5, screenY, 11, 7, 0, 0, Math.PI * 2);
           ctx.fill();
 
           // Head & Snout
           ctx.fillStyle = secCol;
           ctx.beginPath();
-          ctx.arc(screenX, screenY - 6, 5, 0, Math.PI * 2);
+          ctx.arc(screenX + facingX, screenY - 6 + (isMoving ? Math.cos(animal.gaitPhase || 0) * 0.8 : 0), 5, 0, Math.PI * 2);
           ctx.fill();
           
           ctx.fillStyle = "#D48888"; // Pig snout pink
           ctx.beginPath();
-          ctx.ellipse(screenX, screenY - 9, 3, 2, 0, 0, Math.PI * 2);
+          ctx.ellipse(screenX + facingX * 1.2, screenY - 9, 3, 2, 0, 0, Math.PI * 2);
           ctx.fill();
 
           // Ivory tusks for Boar
           if (animal.gender === "Boar") {
             ctx.fillStyle = "#FFFBF0";
             ctx.beginPath();
-            ctx.moveTo(screenX - 4, screenY - 8);
-            ctx.lineTo(screenX - 7, screenY - 11);
-            ctx.lineTo(screenX - 3, screenY - 9);
-            ctx.moveTo(screenX + 4, screenY - 8);
-            ctx.lineTo(screenX + 7, screenY - 11);
-            ctx.lineTo(screenX + 3, screenY - 9);
+            ctx.moveTo(screenX - 4 + facingX, screenY - 8);
+            ctx.lineTo(screenX - 7 + facingX, screenY - 11);
+            ctx.lineTo(screenX - 3 + facingX, screenY - 9);
+            ctx.moveTo(screenX + 4 + facingX, screenY - 8);
+            ctx.lineTo(screenX + 7 + facingX, screenY - 11);
+            ctx.lineTo(screenX + 3 + facingX, screenY - 9);
             ctx.fill();
           }
 
           ctx.restore();
+        } else if (animal.species === "monkey") {
+          ctx.fillStyle = "#78350f";
+          ctx.beginPath();
+          ctx.arc(screenX, screenY, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#fde68a";
+          ctx.beginPath();
+          ctx.arc(screenX, screenY - 1, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#78350f";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(screenX, screenY + 6);
+          ctx.quadraticCurveTo(screenX + 8, screenY + 12, screenX + 5, screenY + 16);
+          ctx.stroke();
+        } else if (animal.species === "goat") {
+          drawGoatCameo2D(ctx, screenX, screenY, animal);
         } else {
           ctx.fillStyle = animal.species === "owl" ? "#451a03" : "#22c55e";
           ctx.beginPath();
@@ -385,50 +520,19 @@ export function render2DView(
     const plX = roadCenter + state.visualLaneX * (roadWidth / 12);
     const plY = height - 100 - state.playerY * 4;
 
-    const isAshley = selectedOpossum.id === "ashley";
-    const isAmara = selectedOpossum.id === "amara_qin";
-    const isSaffron = selectedOpossum.id === "saffron_rose";
-    const isJalissa = selectedOpossum.id === "jalissa_chin";
-    const isJahmella = selectedOpossum.id === "jahmella_rose";
-    const isDagmar = selectedOpossum.id === "dagmar_kone_reynolds";
-    const isAgape = selectedOpossum.id === "agape_rose";
-    const isRoxanne = selectedOpossum.id === "roxanne_kone_reynolds";
-    const isTiana = selectedOpossum.id === "tiana_qin";
-
-    if (selectedOpossum.isAI) {
-      AIGeneratedOpossum.draw2D(ctx, plX, plY, selectedOpossum);
-    } else if (isAshley) {
-      AshleyOpossum.draw2D(ctx, plX, plY, selectedOpossum);
-    } else if (isAmara) {
-      AmaraQinOpossum.draw2D(ctx, plX, plY, selectedOpossum);
-    } else if (isSaffron) {
-      SaffronRoseOpossum.draw2D(ctx, plX, plY, selectedOpossum);
-    } else if (isJalissa) {
-      JalissaChinOpossum.draw2D(ctx, plX, plY, selectedOpossum);
-    } else if (isJahmella) {
-      JahmellaRoseOpossum.draw2D(ctx, plX, plY, selectedOpossum);
-    } else if (isDagmar) {
-      DagmarKoneReynoldsOpossum.draw2D(ctx, plX, plY, selectedOpossum);
-    } else if (isAgape) {
-      AgapeRoseOpossum.draw2D(ctx, plX, plY, selectedOpossum);
-    } else if (isRoxanne) {
-      RoxanneKoneReynoldsOpossum.draw2D(ctx, plX, plY, selectedOpossum);
-    } else if (isTiana) {
-      TianaQinOpossum.draw2D(ctx, plX, plY, selectedOpossum);
-    } else {
-      MelissaOpossum.draw2D(ctx, plX, plY, selectedOpossum);
-    }
+    drawCraftedOpossum2D(ctx, plX, plY, selectedOpossum);
 
     ctx.fillStyle = defaultRider.skinColor;
     ctx.beginPath();
     ctx.arc(plX, plY, 7, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = "#ffb6c1";
-    ctx.lineWidth = 2;
+    const opossumProfile2D = resolveOpossumVisualProfile(selectedOpossum);
+    ctx.strokeStyle = opossumProfile2D.tailColor;
+    ctx.lineWidth = Math.max(2, opossumProfile2D.tailWidth * 0.55);
     ctx.beginPath();
     ctx.moveTo(plX, plY + 25);
-    ctx.quadraticCurveTo(plX - 15, plY + 40, plX - 5, plY + 45);
+    ctx.quadraticCurveTo(plX - 15 * opossumProfile2D.tailLengthScale, plY + 40, plX - 5, plY + 45 * opossumProfile2D.tailLengthScale);
     ctx.stroke();
   }
 }
@@ -570,6 +674,8 @@ export function renderStandardLevel(
   // 2. Custom Ground & Wall Renderers
   const leftLimitX = -6;
   const rightLimitX = 6;
+  const isCropField = isCropFieldPlaceId(currentLevel.placeId || "") || isVegetableFieldPlaceId(currentLevel.placeId || "");
+  const isWilderness = isWildernessPlaceId(currentLevel.placeId || "");
 
   if (currentLevel.placeId === "the_grand_orchard") {
     // Draw lush orchard ground
@@ -578,6 +684,215 @@ export function renderStandardLevel(
     groundGrad.addColorStop(1, "#1a2e05");
     ctx.fillStyle = groundGrad;
     ctx.fillRect(0, horizonY, width, height - horizonY);
+  } else if (isCropField && !wireframe) {
+    const pid = (currentLevel.placeId || "").toLowerCase();
+    // Spread-out agricultural field ground backdrop
+    const groundGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+    groundGrad.addColorStop(0, pid === "rice_field" ? "#064e3b" : "#365314");
+    groundGrad.addColorStop(1, pid === "rice_field" ? "#022c22" : "#1a2e05");
+    ctx.fillStyle = groundGrad;
+    ctx.fillRect(0, horizonY, width, height - horizonY);
+
+    // Ground-oriented 36-color flat triangular slate stone path + 12-inch Red/Gold/Green border triangles + functional crop rows + autonomous solar robotics
+    const segDist = 6;
+    const laneXs = [-6, -2, 2, 6];
+    for (let zVal = Math.floor((cameraZ + 144) / segDist) * segDist; zVal >= Math.floor(cameraZ / segDist) * segDist; zVal -= segDist) {
+      const relZStart = zVal - cameraZ;
+      if (relZStart <= 0.1) continue;
+
+      const pOuterL = project3D(-19, 0, zVal, cameraX, cameraY, cameraZ, focalLength, width, height, horizonY);
+      const pOuterR = project3D(19, 0, zVal, cameraX, cameraY, cameraZ, focalLength, width, height, horizonY);
+      const pLNext = project3D(-19, 0, zVal + segDist, cameraX, cameraY, cameraZ, focalLength, width, height, horizonY);
+      const pRNext = project3D(19, 0, zVal + segDist, cameraX, cameraY, cameraZ, focalLength, width, height, horizonY);
+
+      if (!pOuterL.visible || !pLNext.visible) continue;
+
+      // Spread-out Crop Fields on left & right shoulders of the path
+      const segIdx = Math.floor(zVal / segDist);
+      const drawCropSide = (sideSign: -1 | 1) => {
+        const innerX = sideSign * 6.5;
+        const outerX = sideSign * 18.5;
+        const pInStart = project3D(innerX, 0, zVal, cameraX, cameraY, cameraZ, focalLength, width, height, horizonY);
+        const pOutStart = project3D(outerX, 0, zVal, cameraX, cameraY, cameraZ, focalLength, width, height, horizonY);
+        const pInEnd = project3D(innerX, 0, zVal + segDist, cameraX, cameraY, cameraZ, focalLength, width, height, horizonY);
+        const pOutEnd = project3D(outerX, 0, zVal + segDist, cameraX, cameraY, cameraZ, focalLength, width, height, horizonY);
+        if (!pInStart.visible || !pOutStart.visible || !pInEnd.visible || !pOutEnd.visible) return;
+
+        // Soil / paddy plot base
+        ctx.fillStyle = pid === "rice_field"
+          ? (segIdx % 2 === 0 ? "#0f766e" : "#115e59")
+          : (segIdx % 2 === 0 ? "#3f2e18" : "#4a371e");
+        ctx.beginPath();
+        ctx.moveTo(pInStart.x, pInStart.y);
+        ctx.lineTo(pOutStart.x, pOutStart.y);
+        ctx.lineTo(pOutEnd.x, pOutEnd.y);
+        ctx.lineTo(pInEnd.x, pInEnd.y);
+        ctx.closePath();
+        ctx.fill();
+
+        // Crop & Vegetable stalks differentiated per subarena
+        const isVeg = isVegetableFieldPlaceId(pid);
+        const stalkH = (
+          pid === "corn_field" ? 1.85 :
+          pid === "sorghum_field" || pid === "amaranth_field" ? 1.55 :
+          pid === "tomato_field" ? 1.35 :
+          pid === "rye_field" || pid === "quinoa_field" || pid === "spelt_field" ? 1.25 :
+          pid === "rice_field" || pid === "spinach_field" || pid === "cabbage_field" ? 0.65 :
+          isVeg ? 0.85 : 1.05
+        );
+        const rows = [7.6, 10.2, 13.0, 16.0];
+        rows.forEach((rx, rIdx) => {
+          const worldX = sideSign * rx;
+          const stalkZ = zVal + segDist * 0.5;
+          const pBase = project3D(worldX, 0, stalkZ, cameraX, cameraY, cameraZ, focalLength, width, height, horizonY);
+          const pTop = project3D(worldX + Math.sin((stalkZ + rIdx) * 0.4) * 0.15, stalkH, stalkZ, cameraX, cameraY, cameraZ, focalLength, width, height, horizonY);
+          if (!pBase.visible || !pTop.visible) return;
+          const sc = pBase.scale * 0.15;
+
+          ctx.strokeStyle = pid === "wheat_field" ? "#ca8a04"
+            : pid === "corn_field" ? "#15803d"
+            : pid === "barley_field" ? "#d97706"
+            : pid === "rice_field" ? "#22c55e"
+            : pid === "oats_field" ? "#65a30d"
+            : pid === "rye_field" ? "#65a30d"
+            : pid === "millet_field" ? "#eab308"
+            : pid === "buckwheat_field" ? "#9f1239"
+            : pid === "quinoa_field" ? "#b45309"
+            : pid === "amaranth_field" ? "#be123c"
+            : pid === "spelt_field" ? "#a16207"
+            : isVeg ? "#15803d"
+            : "#84cc16";
+          ctx.lineWidth = Math.max(1.2, (isVeg ? 5.2 : 4.5) * sc);
+          ctx.beginPath();
+          ctx.moveTo(pBase.x, pBase.y);
+          ctx.lineTo(pTop.x, pTop.y);
+          ctx.stroke();
+
+          // Grain head / panicle / vegetable produce crown
+          ctx.fillStyle = pid === "wheat_field" ? "#facc15"
+            : pid === "corn_field" ? "#fde047"
+            : pid === "barley_field" ? "#fbbf24"
+            : pid === "rice_field" ? "#bef264"
+            : pid === "oats_field" ? "#fde68a"
+            : pid === "rye_field" ? "#d9f99d"
+            : pid === "millet_field" ? "#fde047"
+            : pid === "buckwheat_field" ? "#fce7f3"
+            : pid === "quinoa_field" ? "#fb7185"
+            : pid === "amaranth_field" ? "#e11d48"
+            : pid === "spelt_field" ? "#f59e0b"
+            : pid === "carrot_field" ? "#f97316"
+            : pid === "potato_field" ? "#fde68a"
+            : pid === "tomato_field" ? "#ef4444"
+            : pid === "cabbage_field" ? "#2dd4bf"
+            : pid === "onion_field" ? "#e9d5ff"
+            : pid === "broccoli_field" ? "#059669"
+            : pid === "squash_field" ? "#f59e0b"
+            : pid === "spinach_field" ? "#10b981"
+            : pid === "bell_pepper_field" ? (rIdx % 3 === 0 ? "#ef4444" : rIdx % 3 === 1 ? "#facc15" : "#22c55e")
+            : "#dc2626";
+          ctx.beginPath();
+          ctx.ellipse(pTop.x, pTop.y, Math.max(1.5, (isVeg ? 5.2 : 4) * sc), Math.max(2, (isVeg ? 5.2 : 6) * sc), 0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Ethical Autonomous Solar Farm Rover every 48 meters (alternating sides)
+        if (segIdx % 8 === 0 && ((segIdx / 8) % 2 === 0 ? sideSign === -1 : sideSign === 1)) {
+          const roverProj = project3D(sideSign * 10.5, 0, zVal + segDist * 0.5, cameraX, cameraY, cameraZ, focalLength, width, height, horizonY);
+          if (roverProj.visible) {
+            const rs = roverProj.scale * 0.15;
+            // Chassis
+            ctx.fillStyle = "#e2e8f0";
+            ctx.fillRect(roverProj.x - 22 * rs, roverProj.y - 16 * rs, 44 * rs, 12 * rs);
+            // Solar panel array on top
+            ctx.fillStyle = "#1d4ed8";
+            ctx.fillRect(roverProj.x - 24 * rs, roverProj.y - 24 * rs, 48 * rs, 7 * rs);
+            ctx.strokeStyle = "#93c5fd";
+            ctx.lineWidth = Math.max(1, rs);
+            ctx.strokeRect(roverProj.x - 24 * rs, roverProj.y - 24 * rs, 48 * rs, 7 * rs);
+            // Cyan sensor beacon & wheels
+            ctx.fillStyle = "#38bdf8";
+            ctx.beginPath();
+            ctx.arc(roverProj.x, roverProj.y - 27 * rs, Math.max(1.5, 3.5 * rs), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#0f172a";
+            ctx.beginPath();
+            ctx.arc(roverProj.x - 14 * rs, roverProj.y - 3 * rs, Math.max(1.5, 5 * rs), 0, Math.PI * 2);
+            ctx.arc(roverProj.x + 14 * rs, roverProj.y - 3 * rs, Math.max(1.5, 5 * rs), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      };
+
+      drawCropSide(-1);
+      drawCropSide(1);
+
+      // Flat Triangular Slate Stone Blocks (36-color palette including Caramel) across all 3 path lanes
+      for (let laneIdx = 0; laneIdx < 3; laneIdx++) {
+        const xA = laneXs[laneIdx];
+        const xB = laneXs[laneIdx + 1];
+        const pBL = project3D(xA, 0, zVal, cameraX, cameraY, cameraZ, focalLength, width, height, horizonY);
+        const pBR = project3D(xB, 0, zVal, cameraX, cameraY, cameraZ, focalLength, width, height, horizonY);
+        const pTL = project3D(xA, 0, zVal + segDist, cameraX, cameraY, cameraZ, focalLength, width, height, horizonY);
+        const pTR = project3D(xB, 0, zVal + segDist, cameraX, cameraY, cameraZ, focalLength, width, height, horizonY);
+
+        if (!pBL.visible || !pBR.visible || !pTL.visible || !pTR.visible) continue;
+
+        const cIdx1 = Math.abs((segIdx * 5 + laneIdx * 11) % CROP_FIELD_PATH_36_BLOCK_COLORS.length);
+        const cIdx2 = Math.abs((segIdx * 5 + laneIdx * 11 + 19) % CROP_FIELD_PATH_36_BLOCK_COLORS.length);
+        const swatch1 = CROP_FIELD_PATH_36_BLOCK_COLORS[cIdx1];
+        const swatch2 = CROP_FIELD_PATH_36_BLOCK_COLORS[cIdx2];
+
+        // Triangle 1 (bottom-left -> bottom-right -> top-left)
+        ctx.fillStyle = swatch1.hex;
+        ctx.beginPath();
+        ctx.moveTo(pBL.x, pBL.y);
+        ctx.lineTo(pBR.x, pBR.y);
+        ctx.lineTo(pTL.x, pTL.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = swatch1.strokeHex;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Triangle 2 (bottom-right -> top-right -> top-left)
+        ctx.fillStyle = swatch2.hex;
+        ctx.beginPath();
+        ctx.moveTo(pBR.x, pBR.y);
+        ctx.lineTo(pTR.x, pTR.y);
+        ctx.lineTo(pTL.x, pTL.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = swatch2.strokeHex;
+        ctx.stroke();
+      }
+
+      // 12-inch (0.3048m) Triangular Red, Gold, and Green Edge Divider Stones on Both Sides of Path
+      const subSteps = 3;
+      const subStepLen = segDist / subSteps;
+      for (let s = 0; s < subSteps; s++) {
+        const edgeZ = zVal + s * subStepLen;
+        const borderColor = CROP_FIELD_BORDER_TRIANGLE_COLORS[Math.abs(segIdx * subSteps + s) % 3];
+        [-1, 1].forEach((sideSign) => {
+          const innerEdgeX = sideSign * 6.0;
+          const outerEdgeX = sideSign * 6.3048; // 12 inches wide triangular stone divider
+          const pInnerA = project3D(innerEdgeX, 0.04, edgeZ, cameraX, cameraY, cameraZ, focalLength, width, height, horizonY);
+          const pInnerB = project3D(innerEdgeX, 0.04, edgeZ + subStepLen * 0.85, cameraX, cameraY, cameraZ, focalLength, width, height, horizonY);
+          const pPeak = project3D(outerEdgeX, 0.14, edgeZ + subStepLen * 0.425, cameraX, cameraY, cameraZ, focalLength, width, height, horizonY);
+          if (pInnerA.visible && pInnerB.visible && pPeak.visible) {
+            ctx.fillStyle = borderColor.hex;
+            ctx.strokeStyle = borderColor.strokeHex;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(pInnerA.x, pInnerA.y);
+            ctx.lineTo(pInnerB.x, pInnerB.y);
+            ctx.lineTo(pPeak.x, pPeak.y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+        });
+      }
+    }
   } else if (isMine && !wireframe) {
     // Draw solid back floor/walls space below horizon
     if (currentLevel.placeId === "simulated_emerald_mine") {
@@ -736,6 +1051,44 @@ export function renderStandardLevel(
         ctx.fill();
       }
     }
+  } else if (isWilderness && !wireframe) {
+    const pid = (currentLevel.placeId || "").toLowerCase();
+    const baseCol = activePlace?.groundColor || activePlace?.colorBase || "#365314";
+    const floorGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+    floorGrad.addColorStop(0, baseCol);
+    floorGrad.addColorStop(1, pid.startsWith("wilderness_cave_") ? "#090d16" : "#0f172a");
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, horizonY, width, height - horizonY);
+
+    // Natural biome trail surface & subtle geological shoulder bands
+    const segDist = 10;
+    for (let zVal = Math.floor((cameraZ + 130) / segDist) * segDist; zVal >= Math.floor(cameraZ / segDist) * segDist; zVal -= segDist) {
+      const relZStart = zVal - cameraZ;
+      if (relZStart <= 0.1) continue;
+      const pLS = project3D(leftLimitX, 0, zVal, cameraX, cameraY, cameraZ, focalLength, width, height, horizonY);
+      const pRS = project3D(rightLimitX, 0, zVal, cameraX, cameraY, cameraZ, focalLength, width, height, horizonY);
+      const pLE = project3D(leftLimitX, 0, zVal + segDist, cameraX, cameraY, cameraZ, focalLength, width, height, horizonY);
+      const pRE = project3D(rightLimitX, 0, zVal + segDist, cameraX, cameraY, cameraZ, focalLength, width, height, horizonY);
+      if (!pLS.visible || !pLE.visible) continue;
+
+      const alt = Math.floor(zVal / segDist) % 2 === 0;
+      ctx.fillStyle = pid.startsWith("desert")
+        ? (alt ? "rgba(217, 119, 6, 0.25)" : "rgba(180, 83, 9, 0.18)")
+        : pid.startsWith("forest")
+          ? (alt ? "rgba(22, 101, 52, 0.26)" : "rgba(20, 83, 45, 0.18)")
+          : pid.startsWith("plain")
+            ? (alt ? "rgba(101, 163, 13, 0.22)" : "rgba(132, 204, 22, 0.14)")
+            : pid.startsWith("wilderness_cave_")
+              ? (alt ? "rgba(51, 65, 85, 0.42)" : "rgba(30, 41, 59, 0.32)")
+              : (alt ? "rgba(100, 116, 139, 0.34)" : "rgba(71, 85, 105, 0.24)");
+      ctx.beginPath();
+      ctx.moveTo(pLS.x, pLS.y);
+      ctx.lineTo(pRS.x, pRS.y);
+      ctx.lineTo(pRE.x, pRE.y);
+      ctx.lineTo(pLE.x, pLE.y);
+      ctx.closePath();
+      ctx.fill();
+    }
   }
 
   // 3. Structural Wooden Beams (Portal Framing for Mine Tunnels)
@@ -747,10 +1100,11 @@ export function renderStandardLevel(
     ctx.lineWidth = 1.5;
   }
 
-  // Fence posts
+  // Fence posts (omitted in Crop/Vegetable Fields and Wilderness arenas where zero fences are present)
   for (let zPost = Math.floor(cameraZ / 15) * 15; zPost < cameraZ + 150; zPost += 15) {
     const relZ = zPost - cameraZ;
     if (relZ <= 1) continue;
+    if ((isCropField || isWilderness) && !wireframe) continue;
 
     const proj = project3D(-7, 0, zPost, cameraX, cameraY, cameraZ, focalLength, width, height, horizonY);
     const projTop = project3D(-7, 3, zPost, cameraX, cameraY, cameraZ, focalLength, width, height, horizonY);
@@ -994,6 +1348,45 @@ export function renderStandardLevel(
         ctx.lineTo(proj.x + ow / 2, yLine);
         ctx.stroke();
       }
+    } else if (obs.type === "triangular_stone_fence") {
+      // Stacked Triangular Slate Stone Fence (3 interlocking tiers, Red/Gold/Green trim + slate stone)
+      const tierColors = ["#475569", "#64748b", "#94a3b8"];
+      const accentColors = ["#DC2626", "#EAB308", "#16A34A"];
+      const tierH = oh / 3;
+      const blocksPerRow = 4;
+      const blockW = ow / blocksPerRow;
+
+      for (let tier = 0; tier < 3; tier++) {
+        const tierBaseY = proj.y - tier * tierH;
+        const tierTopY = tierBaseY - tierH;
+        for (let b = 0; b < blocksPerRow; b++) {
+          const bx = proj.x - ow / 2 + b * blockW;
+          ctx.fillStyle = tier === 2 ? accentColors[b % 3] : tierColors[tier];
+          ctx.strokeStyle = "#1e293b";
+          ctx.lineWidth = Math.max(1, 1.5 * proj.scale * 0.15);
+
+          // Upright slate triangle
+          ctx.beginPath();
+          ctx.moveTo(bx, tierBaseY);
+          ctx.lineTo(bx + blockW * 0.5, tierTopY);
+          ctx.lineTo(bx + blockW, tierBaseY);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Interlocking inverted slate triangle
+          if (b < blocksPerRow - 1) {
+            ctx.fillStyle = tierColors[(tier + 1) % 3];
+            ctx.beginPath();
+            ctx.moveTo(bx + blockW * 0.5, tierTopY);
+            ctx.lineTo(bx + blockW * 1.5, tierTopY);
+            ctx.lineTo(bx + blockW, tierBaseY);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+      }
     } else {
       ctx.fillStyle = "#15803d";
       ctx.beginPath();
@@ -1097,7 +1490,7 @@ export function renderStandardLevel(
       ctx.restore();
     }
 
-    if (opp.isCharging) {
+    if (opp.isCharging && shouldDrawOpponentIndicator) {
       ctx.fillStyle = "#ef4444";
       ctx.font = `bold ${Math.max(10, 14 * proj.scale * 0.15)}px sans-serif`;
       ctx.fillText("CHARGED!", proj.x - ow / 2, proj.y - oh - 5);
@@ -1118,6 +1511,7 @@ export function renderStandardLevel(
       const baseCol = animal.coatColor || "#5C3A21";
       const secCol = animal.secondaryColor || "#3E2715";
       const isSmashed = animal.state === "smashed";
+      const isStunned = animal.state === "stunned";
 
       ctx.save();
       if (isSmashed) {
@@ -1125,64 +1519,85 @@ export function renderStandardLevel(
         ctx.translate(proj.x, proj.y);
         ctx.scale(1.25, 0.22);
         ctx.translate(-proj.x, -proj.y);
+      } else if (isStunned) {
+        // Dazed wobble & slumped posture when stunned by a compact jack impact
+        const dazeAngle = Math.sin(Date.now() * 0.016 + animal.id) * 0.12;
+        ctx.translate(proj.x, proj.y);
+        ctx.rotate(dazeAngle);
+        ctx.scale(1.04, 0.86);
+        ctx.translate(-proj.x, -proj.y);
       }
 
-      // 4 Trotter Legs
+      const phase = animal.gaitPhase ?? 0;
+      const strideAmp = (!isSmashed && !isStunned) ? Math.min(4.5, (animal.speed || 0) * 0.65) : 0;
+      const legA = Math.sin(phase) * strideAmp * sc;
+      const legB = Math.sin(phase + Math.PI) * strideAmp * sc;
+      const bodyBounce = (!isSmashed && !isStunned) ? Math.abs(Math.sin(phase)) * (strideAmp * 0.45) * sc : 0;
+      const rootDip = animal.state === "rooting" && !isSmashed && !isStunned ? (2.8 + Math.sin(Date.now() * 0.012 + animal.id) * 1.4) * sc : 0;
+      const dirFlip = (animal.vx !== undefined && animal.vx > 0.35) ? -1 : 1;
+
+      if (dirFlip === -1) {
+        ctx.translate(proj.x, proj.y);
+        ctx.scale(-1, 1);
+        ctx.translate(-proj.x, -proj.y);
+      }
+
+      // 4 Animated Trotter Legs driven by actual kinetic gaitPhase
       ctx.fillStyle = "#1E1E1E"; // Hooves
-      ctx.fillRect(proj.x - 12 * sc, proj.y + 4 * sc, 4 * sc, 8 * sc);
-      ctx.fillRect(proj.x - 5 * sc, proj.y + 5 * sc, 4 * sc, 7 * sc);
-      ctx.fillRect(proj.x + 4 * sc, proj.y + 5 * sc, 4 * sc, 7 * sc);
-      ctx.fillRect(proj.x + 10 * sc, proj.y + 4 * sc, 4 * sc, 8 * sc);
+      ctx.fillRect(proj.x - 12 * sc + legA, proj.y + 4 * sc - Math.max(0, legA * 0.3), 4 * sc, 8 * sc);
+      ctx.fillRect(proj.x - 5 * sc + legB, proj.y + 5 * sc - Math.max(0, legB * 0.3), 4 * sc, 7 * sc);
+      ctx.fillRect(proj.x + 4 * sc + legA, proj.y + 5 * sc - Math.max(0, legA * 0.3), 4 * sc, 7 * sc);
+      ctx.fillRect(proj.x + 10 * sc + legB, proj.y + 4 * sc - Math.max(0, legB * 0.3), 4 * sc, 8 * sc);
 
       // Barrel Body
       ctx.fillStyle = baseCol;
       ctx.beginPath();
-      ctx.ellipse(proj.x, proj.y - 2 * sc, 18 * sc, 12 * sc, 0, 0, Math.PI * 2);
+      ctx.ellipse(proj.x, proj.y - 2 * sc - bodyBounce, 18 * sc, 12 * sc, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // Bristle ridge along back
       ctx.fillStyle = secCol;
       ctx.beginPath();
-      ctx.moveTo(proj.x - 14 * sc, proj.y - 12 * sc);
-      ctx.lineTo(proj.x, proj.y - 15 * sc);
-      ctx.lineTo(proj.x + 12 * sc, proj.y - 12 * sc);
-      ctx.lineTo(proj.x + 12 * sc, proj.y - 8 * sc);
-      ctx.lineTo(proj.x - 14 * sc, proj.y - 8 * sc);
+      ctx.moveTo(proj.x - 14 * sc, proj.y - 12 * sc - bodyBounce);
+      ctx.lineTo(proj.x, proj.y - 15 * sc - bodyBounce);
+      ctx.lineTo(proj.x + 12 * sc, proj.y - 12 * sc - bodyBounce);
+      ctx.lineTo(proj.x + 12 * sc, proj.y - 8 * sc - bodyBounce);
+      ctx.lineTo(proj.x - 14 * sc, proj.y - 8 * sc - bodyBounce);
       ctx.fill();
 
       // Head & Snout (Rooting downward or forward)
       ctx.fillStyle = secCol;
       ctx.beginPath();
-      ctx.ellipse(proj.x - 14 * sc, proj.y + 1 * sc, 8 * sc, 7 * sc, 0, 0, Math.PI * 2);
+      ctx.ellipse(proj.x - 14 * sc, proj.y + 1 * sc - bodyBounce * 0.6 + rootDip, 8 * sc, 7 * sc, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // Snout disc
       ctx.fillStyle = "#D48888";
       ctx.beginPath();
-      ctx.ellipse(proj.x - 20 * sc, proj.y + 3 * sc, 4 * sc, 3 * sc, 0, 0, Math.PI * 2);
+      ctx.ellipse(proj.x - 20 * sc, proj.y + 3 * sc - bodyBounce * 0.6 + rootDip * 1.15, 4 * sc, 3 * sc, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // Nostrils
       ctx.fillStyle = "#5A2828";
       ctx.beginPath();
-      ctx.arc(proj.x - 21 * sc, proj.y + 3 * sc, 1 * sc, 0, Math.PI * 2);
-      ctx.arc(proj.x - 19 * sc, proj.y + 3 * sc, 1 * sc, 0, Math.PI * 2);
+      ctx.arc(proj.x - 21 * sc, proj.y + 3 * sc - bodyBounce * 0.6 + rootDip * 1.15, 1 * sc, 0, Math.PI * 2);
+      ctx.arc(proj.x - 19 * sc, proj.y + 3 * sc - bodyBounce * 0.6 + rootDip * 1.15, 1 * sc, 0, Math.PI * 2);
       ctx.fill();
 
       // Sharp ivory tusks for boars
       if (animal.gender === "Boar") {
         ctx.fillStyle = "#FFFDF5";
         ctx.beginPath();
-        ctx.moveTo(proj.x - 18 * sc, proj.y + 3 * sc);
-        ctx.lineTo(proj.x - 22 * sc, proj.y - 2 * sc);
-        ctx.lineTo(proj.x - 16 * sc, proj.y + 2 * sc);
+        ctx.moveTo(proj.x - 18 * sc, proj.y + 3 * sc - bodyBounce * 0.6 + rootDip);
+        ctx.lineTo(proj.x - 22 * sc, proj.y - 2 * sc - bodyBounce * 0.6 + rootDip);
+        ctx.lineTo(proj.x - 16 * sc, proj.y + 2 * sc - bodyBounce * 0.6 + rootDip);
         ctx.fill();
       }
 
       // Eye
       ctx.fillStyle = "#2B1B0E";
       ctx.beginPath();
-      ctx.arc(proj.x - 14 * sc, proj.y - 2 * sc, 2 * sc, 0, Math.PI * 2);
+      ctx.arc(proj.x - 14 * sc, proj.y - 2 * sc - bodyBounce * 0.6 + rootDip * 0.7, 2 * sc, 0, Math.PI * 2);
       ctx.fill();
 
       // Small curled tail
@@ -1203,6 +1618,35 @@ export function renderStandardLevel(
       ctx.arc(proj.x - 4 * sc, proj.y - 5 * sc, 3 * sc, 0, Math.PI * 2);
       ctx.arc(proj.x + 4 * sc, proj.y - 5 * sc, 3 * sc, 0, Math.PI * 2);
       ctx.fill();
+    } else if (animal.species === "monkey") {
+      const ow = 52 * sc;
+      const oh = 64 * sc;
+      const isFemale = animal.state === "roaming_female";
+      const hopPhase = Math.abs(Math.sin(Date.now() * 0.004 + animal.id));
+      const hopY = hopPhase * 5 * sc;
+      const sway = Math.sin(Date.now() * 0.005 + animal.id) * 2.5 * sc;
+      const armSway = Math.sin(Date.now() * 0.008 + animal.id) * 18;
+      MonkeyCharacterModel.draw3D(
+        ctx,
+        proj.x,
+        proj.y + oh * 0.56 - hopY,
+        ow,
+        oh,
+        isFemale,
+        undefined,
+        0,
+        sway,
+        armSway
+      );
+    } else if (animal.species === "goat") {
+      const showGoatTag = CanvasTextPurityPolicy.shouldRenderTextCategory("opponent_indicator_tag", {
+        is3D: true,
+        isChalkboard: false,
+        isPiratedCart: false,
+        showOpponentIndicators: Boolean(gameState?.showOpponentIndicators),
+        viewMode: String(viewMode)
+      });
+      drawGoatCameo3D(ctx, proj.x, proj.y, proj.scale, animal, showGoatTag);
     } else {
       ctx.fillStyle = "#16a34a";
       ctx.beginPath();
@@ -1255,9 +1699,15 @@ export function renderStandardLevel(
     });
   }
 
-  // Draw Floating Score texts
+  // Draw Floating Score texts (Dynamic Arcade Scoring Popups)
   const floatingTextPool = (gameState as any).floatingTextPool;
-  if (floatingTextPool) {
+  if (floatingTextPool && CanvasTextPurityPolicy.shouldRenderTextCategory("arcade_score_popup", {
+    is3D: true,
+    isChalkboard: false,
+    isPiratedCart: false,
+    showOpponentIndicators: Boolean(gameState?.showOpponentIndicators),
+    viewMode: String(viewMode)
+  })) {
     const now = Date.now();
     floatingTextPool.getItems().forEach((t: any) => {
       if (t.spawnTime === 0 || now - t.spawnTime > 2000) return;
@@ -1294,7 +1744,7 @@ export function renderStandardLevel(
     renderOpossumRider(ctx, px, py, width, height, selectedOpossum, defaultRider, wireframe);
   } else if (viewMode === GameViewMode.POV) {
     const px = width / 2;
-    const py = height + 10;
+    const py = height - 46;
     renderOpossumPOV(ctx, px, py, selectedOpossum);
   }
 }
@@ -1302,6 +1752,45 @@ export function renderStandardLevel(
 /**
  * Renders the Level 0 Foyer 3D perspective.
  */
+export function renderWorld2Courtyard3D(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  horizonY: number,
+  floorHeight: number,
+  foyerX: number,
+  foyerY: number,
+  foyerDirection: string,
+  doorOpenProgress: number,
+  wireframe: boolean,
+  viewMode: GameViewMode,
+  selectedOpossum: OpossumCharacter,
+  defaultRider: RiderCharacter
+) {
+  renderWorld2Courtyard3DCore(
+    ctx,
+    width,
+    height,
+    horizonY,
+    floorHeight,
+    foyerX,
+    foyerY,
+    foyerDirection,
+    doorOpenProgress,
+    wireframe,
+    viewMode,
+    selectedOpossum,
+    defaultRider,
+    (c, w, h, op, rid, wf, vm) => {
+      if (vm === GameViewMode.RIDER) {
+        renderOpossumRider(c, w / 2, h - 100, w, h, op, rid, wf);
+      } else {
+        renderOpossumPOV(c, w / 2, h - 46, op);
+      }
+    }
+  );
+}
+
 export function renderFoyer3D(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -1315,7 +1804,8 @@ export function renderFoyer3D(
   wireframe: boolean,
   viewMode: GameViewMode,
   selectedOpossum: OpossumCharacter,
-  defaultRider: RiderCharacter
+  defaultRider: RiderCharacter,
+  foyerDirection: string = "North"
 ) {
   const centerX = width / 2;
   const isPiratedCart = isPiratedSwitchCartridge();
@@ -1367,6 +1857,10 @@ export function renderFoyer3D(
   ctx.lineTo(width, horizonY);
   ctx.stroke();
 
+  // Clear Foyer floor opaquely each frame to eliminate any previous-frame ghosting
+  ctx.fillStyle = isPiratedCart ? "#808080" : VISUAL_CONSTANTS.PALETTE.INDIGO_SKY;
+  ctx.fillRect(0, horizonY, width, floorHeight);
+
   // Perspective grid view of the Foyer floor
   ctx.strokeStyle = isPiratedCart ? "rgba(100, 116, 139, 0.45)" : "rgba(139, 92, 246, 0.45)";
   ctx.lineWidth = 1;
@@ -1375,7 +1869,7 @@ export function renderFoyer3D(
     const ratio = Math.pow(i / lineCount, 2.5);
     const py = horizonY + ratio * floorHeight;
     
-    // Draw floor bands
+    // Draw opaque floor bands
     if (i < lineCount) {
       const nextRatio = Math.pow((i + 1) / lineCount, 2.5);
       const nextPy = horizonY + nextRatio * floorHeight;
@@ -1383,9 +1877,9 @@ export function renderFoyer3D(
         // Checked purple flooring replaced with khaki and gray striped flooring
         ctx.fillStyle = (i % 2 === 0) ? "#C3B091" : "#808080";
       } else {
-        ctx.fillStyle = (i % 2 === 0) ? "rgba(249, 115, 22, 0.2)" : "rgba(124, 58, 237, 0.2)"; 
+        ctx.fillStyle = (i % 2 === 0) ? "#f97316" : "#7c3aed";
       }
-      ctx.fillRect(0, py, width, nextPy - py);
+      ctx.fillRect(0, py, width, nextPy - py + 0.5);
     }
 
     ctx.beginPath();
@@ -1415,135 +1909,257 @@ export function renderFoyer3D(
     return { x: fx, y: fy - verticalOffset * depthScale, scale: depthScale };
   };
 
-  // 1. Porch Floordeck (Y = 2000 to Y = 2200)
-  const pLT = project3D(0, 2200);
-  const pRT = project3D(2000, 2200);
-  const pRB = project3D(2000, 2000);
-  const pLB = project3D(0, 2000);
+  const foyerTextCtx = {
+    is3D: true,
+    isChalkboard: false,
+    isPiratedCart,
+    showOpponentIndicators: false,
+    viewMode: String(viewMode)
+  };
 
-  if (pLB.y > horizonY && pLT.y < height) {
-    ctx.fillStyle = VISUAL_CONSTANTS.PALETTE.WOOD_DECK; 
+  if (foyerDirection === "North") {
+    // 1. Porch Floordeck (Y = 2000 to Y = 2200)
+    const pLT = project3D(0, 2200);
+    const pRT = project3D(2000, 2200);
+    const pRB = project3D(2000, 2000);
+    const pLB = project3D(0, 2000);
+
+    if (pLB.y > horizonY && pLT.y < height) {
+      ctx.fillStyle = VISUAL_CONSTANTS.PALETTE.WOOD_DECK;
+      ctx.beginPath();
+      ctx.moveTo(pLB.x, pLB.y);
+      ctx.lineTo(pRB.x, pRB.y);
+      ctx.lineTo(pRT.x, pRT.y);
+      ctx.lineTo(pLT.x, pLT.y);
+      ctx.closePath();
+      ctx.fill();
+
+      // wood planks on porch
+      ctx.strokeStyle = "rgba(251, 146, 60, 0.25)";
+      ctx.lineWidth = 2;
+      for (let pxVal = 0; pxVal <= 2000; pxVal += 100) {
+        const ptB = project3D(pxVal, 2000);
+        const ptT = project3D(pxVal, 2200);
+        ctx.beginPath();
+        ctx.moveTo(ptB.x, ptB.y);
+        ctx.lineTo(ptT.x, ptT.y);
+        ctx.stroke();
+      }
+    }
+
+    // 2. North Wall segments at Y = 2000 (White walls for pirated cart)
+    const wallH = 180;
+    const wL_B_L = project3D(0, 2000);
+    const wL_B_R = project3D(990, 2000);
+    const wR_B_L = project3D(1010, 2000);
+    const wR_B_R = project3D(2000, 2000);
+
+    const wL_T_L = project3D(0, 2000, wallH);
+    const wL_T_R = project3D(990, 2000, wallH);
+    const wR_T_L = project3D(1010, 2000, wallH);
+    const wR_T_R = project3D(2000, 2000, wallH);
+
+    ctx.fillStyle = isPiratedCart ? "#FFFFFF" : VISUAL_CONSTANTS.PALETTE.FLOOR_SLATE;
     ctx.beginPath();
-    ctx.moveTo(pLB.x, pLB.y);
-    ctx.lineTo(pRB.x, pRB.y);
-    ctx.lineTo(pRT.x, pRT.y);
-    ctx.lineTo(pLT.x, pLT.y);
+    ctx.moveTo(wL_B_L.x, wL_B_L.y);
+    ctx.lineTo(wL_B_R.x, wL_B_R.y);
+    ctx.lineTo(wL_T_R.x, wL_T_R.y);
+    ctx.lineTo(wL_T_L.x, wL_T_L.y);
     ctx.closePath();
     ctx.fill();
 
-    // wood planks on porch
-    ctx.strokeStyle = "rgba(251, 146, 60, 0.25)";
-    ctx.lineWidth = 2;
-    for (let pxVal = 0; pxVal <= 2000; pxVal += 100) {
-      const ptB = project3D(pxVal, 2000);
-      const ptT = project3D(pxVal, 2200);
+    ctx.beginPath();
+    ctx.moveTo(wR_B_L.x, wR_B_L.y);
+    ctx.lineTo(wR_B_R.x, wR_B_R.y);
+    ctx.lineTo(wR_T_R.x, wR_T_R.y);
+    ctx.lineTo(wR_T_L.x, wR_T_L.y);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = isPiratedCart ? "#cbd5e1" : VISUAL_CONSTANTS.PALETTE.WALL_STONE;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // 3. Doors: Sliding brass doors replaced with swinging doors that are wooden via typical household for pirated cart
+    const dHeight = 150;
+    const dL_base = wL_B_R;
+    const dR_base = wR_B_L;
+    const doorwayW = dR_base.x - dL_base.x;
+    const singleDoorW = doorwayW / 2;
+    const doorOffset = singleDoorW * doorOpenProgress;
+
+    // Left door
+    const dL_L_X = dL_base.x - doorOffset;
+    const dL_R_X = (dL_base.x + singleDoorW) - doorOffset;
+    const dL_Y_B = dL_base.y;
+    const dL_Y_T = dL_base.y - dHeight * dL_base.scale;
+
+    ctx.fillStyle = isPiratedCart ? "#78350f" : VISUAL_CONSTANTS.PALETTE.BRASS_POLISHED;
+    ctx.fillRect(dL_L_X, dL_Y_T, dL_R_X - dL_L_X, dL_Y_B - dL_Y_T);
+    ctx.strokeStyle = isPiratedCart ? "#451a03" : VISUAL_CONSTANTS.PALETTE.BRASS_SHINY;
+    ctx.lineWidth = Math.max(1, 2.5 * dL_base.scale);
+    ctx.strokeRect(dL_L_X, dL_Y_T, dL_R_X - dL_L_X, dL_Y_B - dL_Y_T);
+
+    // Left door wooden panel or glass window
+    const glassMargin_L = (dL_R_X - dL_L_X) * 0.15;
+    const glassW_L = (dL_R_X - dL_L_X) * 0.7;
+    const glassH_L = (dL_Y_B - dL_Y_T) * 0.53;
+    ctx.fillStyle = isPiratedCart ? "#92400e" : "rgba(186, 230, 253, 0.55)";
+    ctx.fillRect(dL_L_X + glassMargin_L, dL_Y_T + glassMargin_L, glassW_L, glassH_L);
+    ctx.strokeStyle = isPiratedCart ? "#78350f" : VISUAL_CONSTANTS.PALETTE.SKY_CYAN;
+    ctx.strokeRect(dL_L_X + glassMargin_L, dL_Y_T + glassMargin_L, glassW_L, glassH_L);
+
+    if (isPiratedCart) {
+      ctx.fillStyle = "#facc15";
       ctx.beginPath();
-      ctx.moveTo(ptB.x, ptB.y);
-      ctx.lineTo(ptT.x, ptT.y);
-      ctx.stroke();
+      ctx.arc(dL_R_X - 6, (dL_Y_B + dL_Y_T) / 2, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Right door
+    const dR_L_X = (dL_base.x + singleDoorW) + doorOffset;
+    const dR_R_X = dR_base.x + doorOffset;
+    const dR_Y_B = dR_base.y;
+    const dR_Y_T = dR_base.y - dHeight * dR_base.scale;
+
+    ctx.fillStyle = isPiratedCart ? "#78350f" : "#d97706";
+    ctx.fillRect(dR_L_X, dR_Y_T, dR_R_X - dR_L_X, dR_Y_B - dR_Y_T);
+    ctx.strokeStyle = isPiratedCart ? "#451a03" : "#fbbf24";
+    ctx.strokeRect(dR_L_X, dR_Y_T, dR_R_X - dR_L_X, dR_Y_B - dR_Y_T);
+
+    // Right door panel
+    const glassMargin_R = (dR_R_X - dR_L_X) * 0.15;
+    const glassW_R = (dR_R_X - dR_L_X) * 0.7;
+    const glassH_R = (dR_Y_B - dR_Y_T) * 0.53;
+    ctx.fillStyle = isPiratedCart ? "#92400e" : "rgba(186, 230, 253, 0.55)";
+    ctx.fillRect(dR_L_X + glassMargin_R, dR_Y_T + glassMargin_R, glassW_R, glassH_R);
+    ctx.strokeStyle = isPiratedCart ? "#78350f" : "#38bdf8";
+    ctx.strokeRect(dR_L_X + glassMargin_R, dR_Y_T + glassMargin_R, glassW_R, glassH_R);
+
+    if (isPiratedCart) {
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.arc(dR_L_X + 6, (dR_Y_B + dR_Y_T) / 2, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    // Direction-aware West / South / East Foyer Walls in Feet Perspective
+    const wallDistFeet =
+      foyerDirection === "West"
+        ? Math.max(8, foyerX)
+        : foyerDirection === "East"
+        ? Math.max(8, 2000 - foyerX)
+        : Math.max(8, foyerY);
+    const pxPerFt = Math.max(1.8, 520 / (wallDistFeet + 28));
+    const eyeHeightFt = 5.5;
+    const projectWallFt = (lateralFt: number, zFt: number) => ({
+      x: centerX + lateralFt * pxPerFt,
+      y: horizonY + (eyeHeightFt - zFt) * pxPerFt
+    });
+
+    // Lateral spans relative to viewer along wall
+    const wallSpanLeftFt =
+      foyerDirection === "West"
+        ? 0 - foyerY
+        : foyerDirection === "East"
+        ? 2000 - foyerY
+        : 2000 - foyerX;
+    const wallSpanRightFt =
+      foyerDirection === "West"
+        ? 2000 - foyerY
+        : foyerDirection === "East"
+        ? 0 - foyerY
+        : 0 - foyerX;
+    const latMin = Math.min(wallSpanLeftFt, wallSpanRightFt);
+    const latMax = Math.max(wallSpanLeftFt, wallSpanRightFt);
+
+    const wBL = projectWallFt(latMin, 0);
+    const wBR = projectWallFt(latMax, 0);
+    const wTL = projectWallFt(latMin, 30);
+    const wTR = projectWallFt(latMax, 30);
+
+    const wallXStart = Math.max(0, Math.min(wBL.x, wBR.x));
+    const wallXEnd = Math.min(width, Math.max(wBL.x, wBR.x));
+    const wallTopY = Math.max(0, wTL.y);
+    const wallBottomY = Math.min(height, wBL.y);
+
+    if (wallXEnd > wallXStart && wallBottomY > wallTopY) {
+      if (isPiratedCart) {
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(wallXStart, wallTopY, wallXEnd - wallXStart, wallBottomY - wallTopY);
+      } else if (wallBottomY > horizonY) {
+        ctx.fillStyle = VISUAL_CONSTANTS.PALETTE.FLOOR_SLATE;
+        ctx.fillRect(wallXStart, horizonY, wallXEnd - wallXStart, wallBottomY - horizonY);
+      }
+      ctx.strokeStyle = isPiratedCart ? "#cbd5e1" : VISUAL_CONSTANTS.PALETTE.WALL_STONE;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(wallXStart, wallTopY, wallXEnd - wallXStart, wallBottomY - wallTopY);
+    }
+
+    if (foyerDirection === "West") {
+      // Grand Red Frame Doorway at Y = 990..1010 ft (20 ft x 20 ft) opening into Grand Tea Room
+      const dLeft = projectWallFt(990 - foyerY, 20);
+      const dRight = projectWallFt(1010 - foyerY, 0);
+      const doorX = dLeft.x;
+      const doorY = dLeft.y;
+      const doorW = Math.max(10, dRight.x - dLeft.x);
+      const doorH = Math.max(12, dRight.y - dLeft.y);
+
+      if (doorX + doorW >= 0 && doorX <= width) {
+        // Red Frame Doorway
+        const framePad = Math.max(3, pxPerFt * 0.75);
+        ctx.fillStyle = wireframe ? "rgba(0,0,0,0)" : "#b91c1c";
+        ctx.fillRect(doorX - framePad, doorY - framePad, doorW + framePad * 2, doorH + framePad);
+        ctx.strokeStyle = wireframe ? "#4ade80" : "#ef4444";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(doorX - framePad, doorY - framePad, doorW + framePad * 2, doorH + framePad);
+
+        // Double Silver Sliding Doors
+        const halfW = doorW * 0.5;
+        ctx.fillStyle = wireframe ? "rgba(0,0,0,0)" : "#cbd5e1";
+        ctx.fillRect(doorX, doorY, halfW - 1, doorH);
+        ctx.fillRect(doorX + halfW + 1, doorY, halfW - 1, doorH);
+        ctx.strokeStyle = "#64748b";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(doorX, doorY, halfW - 1, doorH);
+        ctx.strokeRect(doorX + halfW + 1, doorY, halfW - 1, doorH);
+
+        // Decorative 3.5" Gold Circles, Silver Diamonds & Five-Pointed Emerald Stars on Red Frame
+        if (!wireframe && doorW >= 24) {
+          const rDot = Math.max(1.8, pxPerFt * 0.16);
+          ctx.fillStyle = "#facc15";
+          ctx.beginPath();
+          ctx.arc(doorX - framePad * 0.5, doorY + doorH * 0.25, rDot, 0, Math.PI * 2);
+          ctx.arc(doorX + doorW + framePad * 0.5, doorY + doorH * 0.25, rDot, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#10b981";
+          ctx.beginPath();
+          ctx.arc(doorX + doorW * 0.5, doorY - framePad * 0.45, rDot * 1.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Crafted 48" x 48" (4 ft x 4 ft) Grand Tea Room Wall Sign at Y = 984..988 ft, Elevation = 12..16 ft
+      const sTopLeft = projectWallFt(
+        GRAND_TEA_ROOM_SIGN_SPEC.startFromSouthFeet - foyerY,
+        GRAND_TEA_ROOM_SIGN_SPEC.elevationTopFeet
+      );
+      const sBottomRight = projectWallFt(
+        GRAND_TEA_ROOM_SIGN_SPEC.endFromSouthFeet - foyerY,
+        GRAND_TEA_ROOM_SIGN_SPEC.elevationBottomFeet
+      );
+      const signW = Math.max(4, sBottomRight.x - sTopLeft.x);
+      const signH = Math.max(4, sBottomRight.y - sTopLeft.y);
+      if (sTopLeft.x + signW >= 0 && sTopLeft.x <= width) {
+        const allowSignText = CanvasTextPurityPolicy.shouldRenderTextCategory("physical_world_sign", foyerTextCtx);
+        drawGrandTeaRoomSign(ctx, sTopLeft.x, sTopLeft.y, signW, signH, wireframe, allowSignText);
+      }
     }
   }
 
-  // 2. North Wall segments at Y = 2000 (White walls for pirated cart)
-  const wallH = 180; 
-  const wL_B_L = project3D(0, 2000);
-  const wL_B_R = project3D(990, 2000);
-  const wR_B_L = project3D(1010, 2000);
-  const wR_B_R = project3D(2000, 2000);
-
-  const wL_T_L = project3D(0, 2000, wallH);
-  const wL_T_R = project3D(990, 2000, wallH);
-  const wR_T_L = project3D(1010, 2000, wallH);
-  const wR_T_R = project3D(2000, 2000, wallH);
-
-  ctx.fillStyle = isPiratedCart ? "#FFFFFF" : VISUAL_CONSTANTS.PALETTE.FLOOR_SLATE; 
-  ctx.beginPath();
-  ctx.moveTo(wL_B_L.x, wL_B_L.y);
-  ctx.lineTo(wL_B_R.x, wL_B_R.y);
-  ctx.lineTo(wL_T_R.x, wL_T_R.y);
-  ctx.lineTo(wL_T_L.x, wL_T_L.y);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.moveTo(wR_B_L.x, wR_B_L.y);
-  ctx.lineTo(wR_B_R.x, wR_B_R.y);
-  ctx.lineTo(wR_T_R.x, wR_T_R.y);
-  ctx.lineTo(wR_T_L.x, wR_T_L.y);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.strokeStyle = isPiratedCart ? "#cbd5e1" : VISUAL_CONSTANTS.PALETTE.WALL_STONE;
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
-  // 3. Doors: Sliding brass doors replaced with swinging doors that are wooden via typical household for pirated cart
-  const dHeight = 150; 
-  const dL_base = wL_B_R;
-  const dR_base = wR_B_L;
-  const doorwayW = dR_base.x - dL_base.x;
-  const singleDoorW = doorwayW / 2;
-  const doorOffset = singleDoorW * doorOpenProgress;
-
-  // Left door
-  const dL_L_X = dL_base.x - doorOffset;
-  const dL_R_X = (dL_base.x + singleDoorW) - doorOffset;
-  const dL_Y_B = dL_base.y;
-  const dL_Y_T = dL_base.y - dHeight * dL_base.scale;
-
-  ctx.fillStyle = isPiratedCart ? "#78350f" : VISUAL_CONSTANTS.PALETTE.BRASS_POLISHED; 
-  ctx.fillRect(dL_L_X, dL_Y_T, dL_R_X - dL_L_X, dL_Y_B - dL_Y_T);
-  ctx.strokeStyle = isPiratedCart ? "#451a03" : VISUAL_CONSTANTS.PALETTE.BRASS_SHINY; 
-  ctx.lineWidth = Math.max(1, 2.5 * dL_base.scale);
-  ctx.strokeRect(dL_L_X, dL_Y_T, dL_R_X - dL_L_X, dL_Y_B - dL_Y_T);
-
-  // Left door wooden panel or glass window
-  const glassMargin_L = (dL_R_X - dL_L_X) * 0.15;
-  const glassW_L = (dL_R_X - dL_L_X) * 0.7;
-  const glassH_L = (dL_Y_B - dL_Y_T) * 0.53;
-  ctx.fillStyle = isPiratedCart ? "#92400e" : "rgba(186, 230, 253, 0.55)"; 
-  ctx.fillRect(dL_L_X + glassMargin_L, dL_Y_T + glassMargin_L, glassW_L, glassH_L);
-  ctx.strokeStyle = isPiratedCart ? "#78350f" : VISUAL_CONSTANTS.PALETTE.SKY_CYAN;
-  ctx.strokeRect(dL_L_X + glassMargin_L, dL_Y_T + glassMargin_L, glassW_L, glassH_L);
-
-  // Wooden door knob for swinging household door
-  if (isPiratedCart) {
-    ctx.fillStyle = "#facc15";
-    ctx.beginPath();
-    ctx.arc(dL_R_X - 6, (dL_Y_B + dL_Y_T) / 2, 3.5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Right door
-  const dR_L_X = (dL_base.x + singleDoorW) + doorOffset;
-  const dR_R_X = dR_base.x + doorOffset;
-  const dR_Y_B = dR_base.y;
-  const dR_Y_T = dR_base.y - dHeight * dR_base.scale;
-
-  ctx.fillStyle = isPiratedCart ? "#78350f" : "#d97706"; 
-  ctx.fillRect(dR_L_X, dR_Y_T, dR_R_X - dR_L_X, dR_Y_B - dR_Y_T);
-  ctx.strokeStyle = isPiratedCart ? "#451a03" : "#fbbf24";
-  ctx.strokeRect(dR_L_X, dR_Y_T, dR_R_X - dR_L_X, dR_Y_B - dR_Y_T);
-
-  // Right door panel
-  const glassMargin_R = (dR_R_X - dR_L_X) * 0.15;
-  const glassW_R = (dR_R_X - dR_L_X) * 0.7;
-  const glassH_R = (dR_Y_B - dR_Y_T) * 0.53;
-  ctx.fillStyle = isPiratedCart ? "#92400e" : "rgba(186, 230, 253, 0.55)";
-  ctx.fillRect(dR_L_X + glassMargin_R, dR_Y_T + glassMargin_R, glassW_R, glassH_R);
-  ctx.strokeStyle = isPiratedCart ? "#78350f" : "#38bdf8";
-  ctx.strokeRect(dR_L_X + glassMargin_R, dR_Y_T + glassMargin_R, glassW_R, glassH_R);
-
-  // Right wooden door knob
-  if (isPiratedCart) {
-    ctx.fillStyle = "#facc15";
-    ctx.beginPath();
-    ctx.arc(dR_L_X + 6, (dR_Y_B + dR_Y_T) / 2, 3.5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
   // Small figures of opossums on the west of the door via a porch at 5 feet away from these doors
-  if (isPiratedCart) {
+  if (CanvasTextPurityPolicy.shouldRenderTextCategory("pirated_cart_notice", foyerTextCtx)) {
     const porchFigPoint = project3D(930, 2060); // 5 feet (60 units) west of door on porch
     if (porchFigPoint.y > horizonY && porchFigPoint.y < height) {
       // Draw 3 small opossum figurines
@@ -1567,7 +2183,7 @@ export function renderFoyer3D(
   }
 
   // Canvas visual HUD for pirated switch cartridge (Dedicated HUD is not included, only visual HUD via canvas)
-  if (isPiratedCart) {
+  if (CanvasTextPurityPolicy.shouldRenderTextCategory("pirated_cart_notice", foyerTextCtx)) {
     ctx.save();
     ctx.fillStyle = "rgba(0, 0, 0, 0.85)";
     ctx.fillRect(10, 10, width - 20, 28);
@@ -1581,22 +2197,28 @@ export function renderFoyer3D(
     ctx.restore();
   }
 
-  // Foyer wall markers
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 11px monospace";
-  ctx.fillText("SOUTH WALL Marker: Y = 0 FT", 15, height - 15);
-  ctx.fillText("NORTH WALL Marker: Y = 2000 FT", 15, horizonY + 20);
-  ctx.fillText("WEST WALL Marker: X = 0 FT", 15, height / 2);
-  ctx.fillText("EAST WALL Marker: X = 2000 FT", width - 195, height / 2);
-
-  // Foyer ticks
+  // Foyer ticks (compass-aligned to foyerDirection: North, East, South, West)
   localTicks.forEach((tick: TickItem) => {
     if (tick.collected) return;
-    const dx = (tick.x || 0) - foyerX;
-    const dy = (tick.y || 0) - foyerY;
-    const relativeYRatio = (dy + 1000) / 2000;
+    const gx = tick.x || 0;
+    const gy = tick.y || 0;
+    let camRight = gx - foyerX;
+    let camForward = gy - foyerY;
+    if (foyerDirection === "East") {
+      camRight = foyerY - gy;
+      camForward = gx - foyerX;
+    } else if (foyerDirection === "West") {
+      camRight = gy - foyerY;
+      camForward = foyerX - gx;
+    } else if (foyerDirection === "South") {
+      camRight = foyerX - gx;
+      camForward = foyerY - gy;
+    }
+    if (camForward <= -900) return;
+
+    const relativeYRatio = Math.max(-0.2, Math.min(1.2, (camForward + 1000) / 2000));
     const depthScale = 0.5 + relativeYRatio * 0.5;
-    const fx = centerX + dx * (0.35 * depthScale);
+    const fx = centerX + camRight * (0.35 * depthScale);
     const fy = horizonY + (1 - relativeYRatio) * floorHeight;
 
     if (fy > horizonY && fy < height && fx > 0 && fx < width) {
@@ -1612,7 +2234,7 @@ export function renderFoyer3D(
     renderOpossumRider(ctx, px, py, width, height, selectedOpossum, defaultRider, wireframe);
   } else if (viewMode === GameViewMode.POV) {
     const px = width / 2;
-    const py = height + 10;
+    const py = height - 46;
     renderOpossumPOV(ctx, px, py, selectedOpossum);
   }
 }
@@ -1630,70 +2252,15 @@ export function renderOpossumRider(
   defaultRider: RiderCharacter,
   wireframe: boolean
 ) {
-  const isAshley = selectedOpossum.id === "ashley";
-  const isArden = selectedOpossum.id === "arden_rosie";
-  const isJahmella = selectedOpossum.id === "jahmella_rose";
-  const isDagmar = selectedOpossum.id === "dagmar_kone_reynolds";
-  const isAmara = selectedOpossum.id === "amara_qin";
-  const isSaffron = selectedOpossum.id === "saffron_rose";
-  const isJalissa = selectedOpossum.id === "jalissa_chin";
-  const isAgape = selectedOpossum.id === "agape_rose";
-  const isRoxanne = selectedOpossum.id === "roxanne_kone_reynolds";
-  const isTiana = selectedOpossum.id === "tiana_qin";
-  
-  const pWidth = isSaffron ? 48 : (isJalissa || isArden ? 38 : (isRoxanne ? 45 : (isAgape ? 42 : (isTiana ? 38 : (isJahmella || isDagmar ? 40 : (isAshley ? 45 : 40))))));
-
   if (wireframe) {
-    if (isAshley) {
-      AshleyOpossum.drawPolygons(ctx, px, py, pWidth);
-    } else if (isAmara) {
-      AmaraQinOpossum.drawPolygons(ctx, px, py, pWidth);
-    } else if (isSaffron) {
-      SaffronRoseOpossum.drawPolygons(ctx, px, py, pWidth);
-    } else if (isJalissa) {
-      JalissaChinOpossum.drawPolygons(ctx, px, py, pWidth);
-    } else if (isArden) {
-      ArdenRosieOpossum.drawPolygons(ctx, px, py, pWidth);
-    } else if (isJahmella) {
-      JahmellaRoseOpossum.drawPolygons(ctx, px, py, pWidth);
-    } else if (isDagmar) {
-      DagmarKoneReynoldsOpossum.drawPolygons(ctx, px, py, pWidth);
-    } else if (isAgape) {
-      AgapeRoseOpossum.drawPolygons(ctx, px, py, pWidth);
-    } else if (isRoxanne) {
-      RoxanneKoneReynoldsOpossum.drawPolygons(ctx, px, py, pWidth);
-    } else if (isTiana) {
-      TianaQinOpossum.drawPolygons(ctx, px, py, pWidth);
-    } else {
-      MelissaOpossum.drawPolygons(ctx, px, py, pWidth);
-    }
+    drawCraftedOpossumPolygons(ctx, px, py, selectedOpossum);
   } else {
-    if (selectedOpossum.isAI) {
-      AIGeneratedOpossum.draw3D(ctx, px, py, width, height, selectedOpossum);
-    } else if (isAshley) {
-      AshleyOpossum.draw3D(ctx, px, py, width, height, selectedOpossum);
-    } else if (isAmara) {
-      AmaraQinOpossum.draw3D(ctx, px, py, width, height, selectedOpossum);
-    } else if (isSaffron) {
-      SaffronRoseOpossum.draw3D(ctx, px, py, width, height, selectedOpossum);
-    } else if (isJalissa) {
-      JalissaChinOpossum.draw3D(ctx, px, py, width, height, selectedOpossum);
-    } else if (isArden) {
-      ArdenRosieOpossum.draw3D(ctx, px, py, width, height, selectedOpossum);
-    } else if (isJahmella) {
-      JahmellaRoseOpossum.draw3D(ctx, px, py, width, height, selectedOpossum);
-    } else if (isDagmar) {
-      DagmarKoneReynoldsOpossum.draw3D(ctx, px, py, width, height, selectedOpossum);
-    } else if (isAgape) {
-      AgapeRoseOpossum.draw3D(ctx, px, py, width, height, selectedOpossum);
-    } else if (isRoxanne) {
-      RoxanneKoneReynoldsOpossum.draw3D(ctx, px, py, width, height, selectedOpossum);
-    } else if (isTiana) {
-      TianaQinOpossum.draw3D(ctx, px, py, width, height, selectedOpossum);
-    } else {
-      MelissaOpossum.draw3D(ctx, px, py, width, height, selectedOpossum);
-    }
+    drawCraftedOpossum3D(ctx, px, py, width, height, selectedOpossum);
   }
+
+  const mountLayout = resolveRiderMountLayout(selectedOpossum);
+  const riderY = py + mountLayout.riderYOffset;
+  const legSpreadX = mountLayout.legSpreadX;
 
   // Rider Rendering (Fairy-Rider, Mary, Edward, George, Angela)
   const isGeorge = defaultRider.id === "george";
@@ -1706,19 +2273,19 @@ export function renderOpossumRider(
     // Gold onesie with yellow hexagonal beehive pattern
     ctx.fillStyle = "#E5A93C"; // Rich Gold base
     ctx.beginPath();
-    ctx.ellipse(px, py - 10, 9, 14, 0, 0, Math.PI * 2);
+    ctx.ellipse(px, riderY - 10, 9, 14, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Upper torso
     ctx.fillStyle = "#D4982B";
-    ctx.fillRect(px - 7, py - 30, 14, 14);
+    ctx.fillRect(px - 7, riderY - 30, 14, 14);
 
     // Fine hexagon pattern simulation
     ctx.strokeStyle = "#000000";
     ctx.lineWidth = 0.6;
     ctx.beginPath();
     for (let hx = px - 6; hx <= px + 6; hx += 3.5) {
-      for (let hy = py - 29; hy <= py - 18; hy += 3.5) {
+      for (let hy = riderY - 29; hy <= riderY - 18; hy += 3.5) {
         ctx.strokeRect(hx - 1, hy - 1, 2.5, 2.5);
       }
     }
@@ -1726,25 +2293,25 @@ export function renderOpossumRider(
     // Honey-skin head
     ctx.fillStyle = defaultRider.skinColor || "#C68A4C";
     ctx.beginPath();
-    ctx.arc(px, py - 38, 7, 0, Math.PI * 2);
+    ctx.arc(px, riderY - 38, 7, 0, Math.PI * 2);
     ctx.fill();
 
     // Black dreadlocks
     ctx.fillStyle = "#111111";
     ctx.beginPath();
-    ctx.arc(px, py - 41, 7.5, Math.PI, Math.PI * 2);
+    ctx.arc(px, riderY - 41, 7.5, Math.PI, Math.PI * 2);
     ctx.fill();
 
     // Red Rastafari Crown atop head
     ctx.fillStyle = "#DC2626"; // Vibrant Rastafari Red
     ctx.beginPath();
-    ctx.moveTo(px - 5, py - 44);
-    ctx.lineTo(px - 6, py - 49);
-    ctx.lineTo(px - 2, py - 46);
-    ctx.lineTo(px, py - 50);
-    ctx.lineTo(px + 2, py - 46);
-    ctx.lineTo(px + 6, py - 49);
-    ctx.lineTo(px + 5, py - 44);
+    ctx.moveTo(px - 5, riderY - 44);
+    ctx.lineTo(px - 6, riderY - 49);
+    ctx.lineTo(px - 2, riderY - 46);
+    ctx.lineTo(px, riderY - 50);
+    ctx.lineTo(px + 2, riderY - 46);
+    ctx.lineTo(px + 6, riderY - 49);
+    ctx.lineTo(px + 5, riderY - 44);
     ctx.closePath();
     ctx.fill();
     ctx.strokeStyle = "#B91C1C";
@@ -1754,7 +2321,7 @@ export function renderOpossumRider(
     // Large white dress resembling Cinderella's gown with pink apron
     ctx.fillStyle = "#F8FAFC"; // Clean pristine white gown
     ctx.beginPath();
-    ctx.ellipse(px, py - 14, 15, 20, 0, 0, Math.PI * 2);
+    ctx.ellipse(px, riderY - 14, 15, 20, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = "#E2E8F0";
     ctx.lineWidth = 1;
@@ -1763,131 +2330,135 @@ export function renderOpossumRider(
     // Pink apron overlay
     ctx.fillStyle = "#F472B6"; // Modest pink apron
     ctx.beginPath();
-    ctx.ellipse(px, py - 13, 8, 11, 0, 0, Math.PI * 2);
+    ctx.ellipse(px, riderY - 13, 8, 11, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Upper torso (modest, dignified neckline)
     ctx.fillStyle = "#FFFFFF";
-    ctx.fillRect(px - 9, py - 44, 18, 17);
+    ctx.fillRect(px - 9, riderY - 44, 18, 17);
 
     // Peach skin head (6'8" tall stature)
     ctx.fillStyle = defaultRider.skinColor || "#F5C7A9";
     ctx.beginPath();
-    ctx.arc(px, py - 52, 8, 0, Math.PI * 2);
+    ctx.arc(px, riderY - 52, 8, 0, Math.PI * 2);
     ctx.fill();
 
     // Long Red hair
     ctx.fillStyle = "#B91C1C";
     ctx.beginPath();
-    ctx.arc(px, py - 55, 8.5, Math.PI * 0.85, Math.PI * 2.15);
+    ctx.arc(px, riderY - 55, 8.5, Math.PI * 0.85, Math.PI * 2.15);
     ctx.fill();
     // Hair flowing down shoulders
-    ctx.fillRect(px - 10, py - 54, 3, 14);
-    ctx.fillRect(px + 7, py - 54, 3, 14);
+    ctx.fillRect(px - 10, riderY - 54, 3, 14);
+    ctx.fillRect(px + 7, riderY - 54, 3, 14);
 
     // Gold tiara with diamond-shaped red shiny gem
     ctx.fillStyle = "#FBBF24"; // Gold tiara
     ctx.beginPath();
-    ctx.moveTo(px - 6, py - 58);
-    ctx.lineTo(px, py - 63);
-    ctx.lineTo(px + 6, py - 58);
-    ctx.lineTo(px + 5, py - 56);
-    ctx.lineTo(px - 5, py - 56);
+    ctx.moveTo(px - 6, riderY - 58);
+    ctx.lineTo(px, riderY - 63);
+    ctx.lineTo(px + 6, riderY - 58);
+    ctx.lineTo(px + 5, riderY - 56);
+    ctx.lineTo(px - 5, riderY - 56);
     ctx.closePath();
     ctx.fill();
     // Diamond-shaped red shiny gem
     ctx.fillStyle = "#EF4444";
     ctx.beginPath();
-    ctx.moveTo(px, py - 62);
-    ctx.lineTo(px + 2, py - 60);
-    ctx.lineTo(px, py - 58);
-    ctx.lineTo(px - 2, py - 60);
+    ctx.moveTo(px, riderY - 62);
+    ctx.lineTo(px + 2, riderY - 60);
+    ctx.lineTo(px, riderY - 58);
+    ctx.lineTo(px - 2, riderY - 60);
     ctx.closePath();
     ctx.fill();
   } else if (isMary) {
     // Mary: Pink onesie with flower patterns
     ctx.fillStyle = "#F472B6";
     ctx.beginPath();
-    ctx.ellipse(px, py - 12, 10, 16, 0, 0, Math.PI * 2);
+    ctx.ellipse(px, riderY - 12, 10, 16, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = "#EC4899";
-    ctx.fillRect(px - 8, py - 35, 16, 15);
+    ctx.fillRect(px - 8, riderY - 35, 16, 15);
 
     ctx.fillStyle = defaultRider.skinColor || "#F5F5F5";
     ctx.beginPath();
-    ctx.arc(px, py - 43, 7.5, 0, Math.PI * 2);
+    ctx.arc(px, riderY - 43, 7.5, 0, Math.PI * 2);
     ctx.fill();
 
     // Long white hair
     ctx.fillStyle = "#FFFFFF";
     ctx.beginPath();
-    ctx.arc(px, py - 47, 8, Math.PI, Math.PI * 2);
+    ctx.arc(px, riderY - 47, 8, Math.PI, Math.PI * 2);
     ctx.fill();
   } else if (isEdward) {
     // Edward: Green onesie with yellow stripes & football helmet
     ctx.fillStyle = "#16A34A";
     ctx.beginPath();
-    ctx.ellipse(px, py - 12, 10, 16, 0, 0, Math.PI * 2);
+    ctx.ellipse(px, riderY - 12, 10, 16, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = "#EAB308";
-    ctx.fillRect(px - 8, py - 28, 16, 4);
+    ctx.fillRect(px - 8, riderY - 28, 16, 4);
 
     ctx.fillStyle = defaultRider.skinColor || "#E6C199";
     ctx.beginPath();
-    ctx.arc(px, py - 43, 7.5, 0, Math.PI * 2);
+    ctx.arc(px, riderY - 43, 7.5, 0, Math.PI * 2);
     ctx.fill();
 
     // Helmet
     ctx.fillStyle = "#15803D";
     ctx.beginPath();
-    ctx.arc(px, py - 46, 8.5, 0, Math.PI * 2);
+    ctx.arc(px, riderY - 46, 8.5, 0, Math.PI * 2);
     ctx.fill();
   } else {
     // Default / Fairy-Rider: Blue onesie
     ctx.fillStyle = "#2563eb";
     ctx.beginPath();
-    ctx.ellipse(px, py - 12, 10, 16, 0, 0, Math.PI * 2);
+    ctx.ellipse(px, riderY - 12, 10, 16, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = "#1d4ed8";
-    ctx.fillRect(px - 8, py - 35, 16, 15);
+    ctx.fillRect(px - 8, riderY - 35, 16, 15);
 
     ctx.fillStyle = defaultRider.skinColor || "#8B5A2B";
     ctx.beginPath();
-    ctx.arc(px, py - 43, 7.5, 0, Math.PI * 2);
+    ctx.arc(px, riderY - 43, 7.5, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = "#000000";
     ctx.beginPath();
-    ctx.arc(px, py - 47, 8, Math.PI, Math.PI * 2);
+    ctx.arc(px, riderY - 47, 8, Math.PI, Math.PI * 2);
     ctx.fill();
   }
 
   // Molded/fused legs of the 5'4" rider merging into the opossum's fur base
-  const furColor = isAshley ? "#facc15" : (isArden ? "#fff7ed" : (isJahmella ? "#f97316" : (isDagmar ? "#ffffff" : "#9ca3af")));
+  const { furColor, bootColor } = resolveRiderLegColors(selectedOpossum);
   ctx.fillStyle = furColor;
   // Left leg
   ctx.beginPath();
-  ctx.ellipse(px - 11, py - 6, 7, 11, Math.PI / 10, 0, Math.PI * 2);
+  ctx.ellipse(px - legSpreadX, riderY + 4, 6.8, 11, Math.PI / 10, 0, Math.PI * 2);
   ctx.fill();
   // Left foot boot blended smoothly into the fur base
-  ctx.fillStyle = isAshley ? "#eab308" : (isArden ? "#fff1e2" : (isJahmella ? "#ea580c" : (isDagmar ? "#f3f4f6" : "#6a7280")));
+  ctx.fillStyle = bootColor;
   ctx.beginPath();
-  ctx.ellipse(px - 14, py + 4, 6, 4, 0, 0, Math.PI * 2);
+  ctx.ellipse(px - (legSpreadX + 2.5), riderY + 14, 5.8, 4, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // Right leg
   ctx.fillStyle = furColor;
   ctx.beginPath();
-  ctx.ellipse(px + 11, py - 6, 7, 11, -Math.PI / 10, 0, Math.PI * 2);
+  ctx.ellipse(px + legSpreadX, riderY + 4, 6.8, 11, -Math.PI / 10, 0, Math.PI * 2);
   ctx.fill();
   // Right foot boot blended smoothly into the fur base
-  ctx.fillStyle = isAshley ? "#eab308" : (isArden ? "#fff1e2" : (isJahmella ? "#ea580c" : (isDagmar ? "#f3f4f6" : "#6a7280")));
+  ctx.fillStyle = bootColor;
   ctx.beginPath();
-  ctx.ellipse(px + 14, py + 4, 6, 4, 0, 0, Math.PI * 2);
+  ctx.ellipse(px + (legSpreadX + 2.5), riderY + 14, 5.8, 4, 0, 0, Math.PI * 2);
   ctx.fill();
+
+  if (!wireframe) {
+    drawCraftedOpossumForeground3D(ctx, px, py, selectedOpossum);
+  }
 }
 
 /**
@@ -1899,95 +2470,7 @@ export function renderOpossumPOV(
   py: number,
   selectedOpossum: OpossumCharacter
 ) {
-  const isAshley = selectedOpossum.id === "ashley";
-  const isArden = selectedOpossum.id === "arden_rosie";
-  const isJahmella = selectedOpossum.id === "jahmella_rose";
-  const isDagmar = selectedOpossum.id === "dagmar_kone_reynolds";
-  const furColor = isAshley ? "#facc15" : (isArden ? "#fff7ed" : (isJahmella ? "#f97316" : (isDagmar ? "#ffffff" : "#9ca3af")));
-  const strokeColor = isAshley ? "#eab308" : (isArden ? "#fff1e2" : (isJahmella ? "#ea580c" : (isDagmar ? "#f3f4f6" : "#6b7280")));
-
-  ctx.save();
-
-  // Draw the rider's legs molded into the opossum's fur, clinging on the sides
-  ctx.fillStyle = furColor;
-  ctx.strokeStyle = strokeColor;
-  ctx.lineWidth = 4;
-
-  // Left leg hugging side of opossum body
-  ctx.beginPath();
-  ctx.ellipse(px - 44, py + 22, 18, 38, -Math.PI / 9, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Right leg hugging side of opossum body
-  ctx.beginPath();
-  ctx.ellipse(px + 44, py + 22, 18, 38, Math.PI / 9, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  if (isAshley) {
-    // Draw ears
-    ctx.fillStyle = "#111827";
-    ctx.beginPath();
-    ctx.arc(px - 14, py - 18, 9, 0, Math.PI * 2);
-    ctx.arc(px + 14, py - 18, 9, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = "#e11d48";
-    ctx.beginPath();
-    ctx.arc(px - 14, py - 18, 6, 0, Math.PI * 2);
-    ctx.arc(px + 14, py - 18, 6, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Head
-    ctx.fillStyle = "#facc15"; // Ashley body yellow
-    ctx.beginPath();
-    ctx.ellipse(px, py, 30, 25, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = "#f9fafb"; // Head white snout
-    ctx.beginPath();
-    ctx.ellipse(px, py - 10, 22, 16, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Nose pink tip
-    ctx.fillStyle = "#ffb6c1";
-    ctx.beginPath();
-    ctx.arc(px, py - 20, 5, 0, Math.PI * 2);
-    ctx.fill();
-  } else {
-    // Melissa/Standard style drawing
-    // Draw ears
-    ctx.fillStyle = "#4b5563";
-    ctx.beginPath();
-    ctx.arc(px - 12, py - 16, 8, 0, Math.PI * 2);
-    ctx.arc(px + 12, py - 16, 8, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = "#fda4af"; // Pink inner ears
-    ctx.beginPath();
-    ctx.arc(px - 12, py - 16, 5, 0, Math.PI * 2);
-    ctx.arc(px + 12, py - 16, 5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Head
-    ctx.fillStyle = furColor;
-    ctx.beginPath();
-    ctx.ellipse(px, py, 28, 22, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = "#ffffff"; // Head white snout
-    ctx.beginPath();
-    ctx.ellipse(px, py - 8, 20, 14, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Nose pink tip
-    ctx.fillStyle = "#fda4af";
-    ctx.beginPath();
-    ctx.arc(px, py - 18, 5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
+  renderCraftedOpossumPOV(ctx, px, py, selectedOpossum);
 }
 
 /**

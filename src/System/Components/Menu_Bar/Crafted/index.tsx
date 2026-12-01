@@ -110,7 +110,8 @@ export const CraftedMenuBar: React.FC<MenuBarComponentProps> = ({
   musicEnabled = false,
   setMusicEnabled,
   customTrackId = null,
-  onSetCustomTrack
+  onSetCustomTrack,
+  piratedScreenshotUnlocked = true
 }) => {
   const [showAIModal, setShowAIModal] = useState(false);
   const [showShoppingModal, setShowShoppingModal] = useState(false);
@@ -498,8 +499,8 @@ export const CraftedMenuBar: React.FC<MenuBarComponentProps> = ({
                   <span>Get QR Code</span>
                 </button>
 
-                {/* Screenshot Submenu Trigger (Hidden if Visuals OFF or Pirated Switch Cartridge) */}
-                {!isVisualsOff && !isPiratedCart && (
+                {/* Screenshot Submenu Trigger (Hidden if Visuals OFF; on Pirated Switch Cart, unlocked once ANY key such as A is pressed) */}
+                {!isVisualsOff && (!isPiratedCart || piratedScreenshotUnlocked) && (
                   <button
                     onClick={() => setActiveSubMenu(activeSubMenu === 'screenshot' ? null : 'screenshot')}
                     aria-pressed={activeSubMenu === 'screenshot'}
@@ -515,6 +516,13 @@ export const CraftedMenuBar: React.FC<MenuBarComponentProps> = ({
                     </span>
                     {activeSubMenu === 'screenshot' ? <ChevronUp size={10} /> : <ChevronDown size={10} />}
                   </button>
+                )}
+
+                {!isVisualsOff && isPiratedCart && !piratedScreenshotUnlocked && (
+                  <span className={`font-mono uppercase px-3 py-1.5 rounded border border-emerald-700 bg-emerald-950/70 text-emerald-200 flex items-center gap-2 font-bold min-h-[44px] ${itemTextClass}`}>
+                    <Camera size={12} />
+                    <span>Press ANY Key (e.g. A) to Unlock Screenshot</span>
+                  </span>
                 )}
 
                 <button
@@ -554,14 +562,18 @@ export const CraftedMenuBar: React.FC<MenuBarComponentProps> = ({
                     <button
                       onClick={() => {
                         if (setMusicEnabled) setMusicEnabled(false);
-                        if (onSetCustomTrack) onSetCustomTrack(null);
+                        if (onSetCustomTrack) onSetCustomTrack(null, false);
                         speakWords("Ambience only activated. Background music stopped.");
                         setStatusMessage("Ambience Only Activated");
                         setActiveMenu(null);
                         setActiveSubMenu(null);
                         setMusicMenuMode("none");
                       }}
-                      className={`font-mono uppercase px-3 py-1.5 rounded border transition flex items-center gap-2 font-bold min-h-[44px] ${itemTextClass} bg-green-900 text-white border-green-500 shadow-[0_0_8px_rgba(34,197,94,0.4)]`}
+                      className={`font-mono uppercase px-3 py-1.5 rounded border transition flex items-center gap-2 font-bold min-h-[44px] ${itemTextClass} ${
+                        !musicEnabled
+                          ? "bg-green-900 text-white border-green-500 shadow-[0_0_8px_rgba(34,197,94,0.4)]"
+                          : "bg-zinc-900/60 text-green-400 border-green-900/50 hover:border-green-700"
+                      }`}
                     >
                       <Volume2 size={12} className="text-green-300" />
                       <span>Ambience Only (Default)</span>
@@ -571,7 +583,11 @@ export const CraftedMenuBar: React.FC<MenuBarComponentProps> = ({
                         setMusicMenuMode("list");
                         speakWords("Choose Music From List. Select a track.");
                       }}
-                      className={`font-mono uppercase px-3 py-1.5 rounded border transition flex items-center gap-2 font-bold min-h-[44px] ${itemTextClass} bg-zinc-900/60 text-green-400 border-green-900/50 hover:border-green-700`}
+                      className={`font-mono uppercase px-3 py-1.5 rounded border transition flex items-center gap-2 font-bold min-h-[44px] ${itemTextClass} ${
+                        musicEnabled
+                          ? "bg-green-900 text-white border-green-500 shadow-[0_0_8px_rgba(34,197,94,0.4)]"
+                          : "bg-zinc-900/60 text-green-400 border-green-900/50 hover:border-green-700"
+                      }`}
                     >
                       <Music size={12} className="text-green-300" />
                       <span>Choose Music From List</span>
@@ -605,22 +621,22 @@ export const CraftedMenuBar: React.FC<MenuBarComponentProps> = ({
                       <button
                         key={track.label || "dynamic"}
                         onClick={() => {
-                          if (setMusicEnabled) setMusicEnabled(track.id !== null);
-                          if (onSetCustomTrack) onSetCustomTrack(track.id);
-                          speakWords(`${track.label} music selected.`);
+                          if (setMusicEnabled) setMusicEnabled(true);
+                          if (onSetCustomTrack) onSetCustomTrack(track.id, true);
+                          speakWords(`${track.label} music activated.`);
                           setStatusMessage(`Music: ${track.label}`);
                           setActiveMenu(null);
                           setActiveSubMenu(null);
                           setMusicMenuMode("none");
                         }}
                         className={`font-mono uppercase px-3 py-1.5 rounded border transition flex items-center justify-between gap-2 font-bold min-h-[44px] text-left ${itemTextClass} ${
-                          customTrackId === track.id
+                          musicEnabled && customTrackId === track.id
                             ? "bg-green-900 text-white border-green-500 shadow-[0_0_8px_rgba(34,197,94,0.4)]"
                             : "bg-zinc-900/60 text-green-400 border-green-900/50 hover:border-green-700"
                         }`}
                       >
                         <span>{track.label}</span>
-                        {customTrackId === track.id && <span className="text-[9px] bg-green-500 text-black px-1.5 py-0.5 rounded font-extrabold">Active</span>}
+                        {musicEnabled && customTrackId === track.id && <span className="text-[9px] bg-green-500 text-black px-1.5 py-0.5 rounded font-extrabold">Active</span>}
                       </button>
                     ))}
                     <button
@@ -636,7 +652,7 @@ export const CraftedMenuBar: React.FC<MenuBarComponentProps> = ({
                 )}
               </div>
 
-              {activeSubMenu === 'screenshot' && !isVisualsOff && !isPiratedCart && (
+              {activeSubMenu === 'screenshot' && !isVisualsOff && (!isPiratedCart || piratedScreenshotUnlocked) && (
                 <div className="flex flex-wrap gap-2 pl-4 border-l-2 border-green-900 p-2 bg-zinc-950/40 rounded">
                   <button
                     onClick={() => {

@@ -24,3 +24,7 @@ export const AccessibilityEngineGeneralConfig: AccessibilityEngineConfigModel = 
   frequencyRangeHz: { min: 60, max: 12000 },
   tactileFeedbackSampleRate: 60
 };
+
+export * from "./SensoryThresholds";
+export * from "./AccessibilityInvariants";
+

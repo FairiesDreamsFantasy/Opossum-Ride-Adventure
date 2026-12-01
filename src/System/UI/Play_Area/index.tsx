@@ -17,7 +17,7 @@ import {
   AnimalItem
 } from "../../../types";
 import { KeyboardSystem } from "../../Keyboards_and_Controllers/Keyboard";
-import { generateLevel } from "../../../Levels";
+import { generateLevel, generateLevelForWorld } from "../../../Levels";
 import { INITIAL_PLACES } from "../../../Arena";
 import { PlaceResolver } from "../../Engine/Resolver";
 import { speakWords, playProceduralSound, setSpeechEnabled, isSpeechEnabled, speakAnimalNarrative, canSpeakAnimalNarrative } from "../../Sound/TTS";
@@ -26,14 +26,17 @@ import {
   drawEdibleItem,
   getEdibleItemName,
   renderFoyer3D,
+  renderWorld2Courtyard3D,
   renderStandardLevel,
-  render2DView
+  render2DView,
+  CanvasTextPurityPolicy,
+  CourtyardCopyleftScene
 } from "../../Engine/Science/Graphical_Renderer";
-import { updateFoyerPhysics, updateStandardPhysics, applyScientificReaction } from "../../Engine/Science/Physics";
+import { updateFoyerPhysics, updateWorld2CourtyardPhysics, updateStandardPhysics, applyScientificReaction } from "../../Engine/Science/Physics";
 import { Spawner } from "../../Engine/Spawner";
 import { Input } from "../../Engine/Input";
 import { AudioEngine, Configurater, MeasurementEngine } from "../../Engine";
-import { SystemRegistry } from "../../Registry";
+import { SystemRegistry, SystemRegistryContractCSharp } from "../../Registry";
 import { DOMEngine } from "../../DOM";
 import { MelissaOpossum, AshleyOpossum, AmaraQinOpossum, SaffronRoseOpossum, JalissaChinOpossum, ArdenRosieOpossum, JahmellaRoseOpossum, DagmarKoneReynoldsOpossum } from "../../../Characters/Opossums";
 import { AIGeneratedOpossum } from "../../../Characters/Opossums/AI-Generated/Drawing";
@@ -52,7 +55,9 @@ import {
   isMooseAndMonkeysAllowedInPlace,
   isMooseHotspotLevel,
   InGameAccessibility,
-  InGameKeyTapManager
+  InGameKeyTapManager,
+  RadarCursorState,
+  createInitialRadarCursorState
 } from "../../AI/In-Game";
 import { GeminiSystem, AIErrorBoundary } from "../../AI/External/Gemini";
 import { SmartArenaConfig } from "../../AI/External/Gemini/Smart_Arenas";
@@ -69,7 +74,7 @@ export * from "./Mobile_Portrait_4_Phone";
 export * from "./Portrait_Orientation_4_Tablets";
 export * from "./Mobile_Landscape_4_Phones";
 
-import { DeltaTimerFilter, PhysicsBufferPool } from "../../Engine/Optimization";
+import { DeltaTimerFilter, PhysicsBufferPool, HardwareSpikeStabilizer } from "../../Engine/Optimization";
 
 import { MenuBar, ChalkboardColorConfig, DEFAULT_CHALKBOARD_CONFIG, QuiltedMenuBar, GardenMenuBar, ForestMenuBar, StorybookMenuBar, ImmersionLowMenuBar } from "../../Components/Menu_Bar";
 import { HUD } from "./Main/HUD";
@@ -137,6 +142,8 @@ interface PlayAreaProps {
   onExitGame: () => void;
   layout: KeyboardLayoutType;
   setLayout: (l: KeyboardLayoutType) => void;
+  currentWorldId?: number;
+  setCurrentWorldId?: (id: number) => void;
   currentLevelId: number;
   setCurrentLevelId: (id: number) => void;
   currentLevel: GameLevel;
@@ -173,6 +180,8 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
   onExitGame,
   layout,
   setLayout,
+  currentWorldId = 1,
+  setCurrentWorldId,
   currentLevelId,
   setCurrentLevelId,
   currentLevel,
@@ -213,6 +222,8 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
   const [genericCrashSound, setGenericCrashSound] = useState<boolean>(false);
   const [currentTheme, setCurrentTheme] = useState<ThemeType>("dark");
   const [showThemeModal, setShowThemeModal] = useState<boolean>(false);
+  const [piratedScreenshotUnlocked, setPiratedScreenshotUnlocked] = useState<boolean>(() => !isPiratedSwitchCartridge());
+  const piratedScreenshotUnlockedRef = useRef<boolean>(!isPiratedSwitchCartridge());
 
   // Modern Level 0 Manor Foyer Positioning states
   const [foyerX, setFoyerX] = useState<number>(1000);
@@ -322,6 +333,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
     foyerX: 1000,
     foyerY: 1000,
     foyerDirection: "North",
+    currentWorldId: currentWorldId,
     currentLevelId: 0,
     doorOpenProgress: 0,
     doorsOpen: false,
@@ -348,6 +360,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
   const smartChatterStateRef = useRef<SmartChatterState>({
     lastChatterTime: 0
   });
+  const radarCursorRef = useRef<RadarCursorState>(createInitialRadarCursorState());
 
   useEffect(() => {
     if (soundSystemRef.current) {
@@ -393,11 +406,33 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
     (stateRef.current as any).showOpponentIndicators = showOpponentIndicators;
   }, [chatterNotifications, announceReverb, extendedInfo, viewMode, announceMooseSmash, musicEnabled, showOpponentIndicators]);
 
+  const handleTogglePlayPause = () => {
+    setIsPlaying((prev) => {
+      const next = !prev;
+      stateRef.current.isPlaying = next;
+      if (!next) {
+        stateRef.current.keyboardForward = false;
+        stateRef.current.keyboardBackward = false;
+        stateRef.current.isPressingForward = false;
+        stateRef.current.isPressingBackward = false;
+      } else {
+        stateRef.current.lastTime = performance.now();
+      }
+      speakWords(next ? "Game Resumed" : "Game Paused");
+      return next;
+    });
+  };
+
+  // Ambience remains active when paused; only musical BGM tracks stop/resume and stay off by default ("Ambience Only")
   useEffect(() => {
-    if (soundSystemRef.current) {
-      soundSystemRef.current.setMusicEnabled(musicEnabled);
+    if (!soundSystemRef.current) return;
+    soundSystemRef.current.musicEnabled = musicEnabled;
+    if (musicEnabled && isPlaying) {
+      soundSystemRef.current.playOnlyBGMTracks();
+    } else {
+      soundSystemRef.current.stopOnlyBGMTracks();
     }
-  }, [musicEnabled]);
+  }, [musicEnabled, isPlaying]);
 
   // Subscribe HUD and dashboard state to GeminiSystem quota updates to keep HUD meter 100% accurate
   const [, setQuotaHUDTrigger] = useState(0);
@@ -649,15 +684,15 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
   }, [currentLevel]);
 
   // Level Setup Spawner
-  const startLevel = async (levelId: number) => {
+  const startLevel = async (levelId: number, worldId: number = stateRef.current.currentWorldId || 1) => {
     // Reset edible items count for each level cleanly
     setTicksEaten(0);
     stateRef.current.ticksEaten = 0;
 
     let levelObj: any;
     
-    // AI Arena Generation Logic
-    const shouldGenerateAI = levelId > 0 && GeminiSystem.isReady() && (GeminiSystem.getConfig()?.generateLevelsOnDemand ?? true);
+    // AI Arena Generation Logic (applies to World 1 standard stages when enabled)
+    const shouldGenerateAI = worldId === 1 && levelId > 0 && GeminiSystem.isReady() && (GeminiSystem.getConfig()?.generateLevelsOnDemand ?? true);
     if (shouldGenerateAI) {
       setIsAiGenerating(true);
       setAiProgressPercent(10);
@@ -682,6 +717,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
         const aiLevel = arena.levels[levelInArena];
         levelObj = {
           ...aiLevel,
+          worldId: 1,
           targetDistance: (1500 + levelId * 300) * 0.7, // Keep length calculation consistent
           tickDensity: 6 + (levelId % 8),
           opponentFrequency: 0.5 + (levelId * 0.15),
@@ -691,18 +727,20 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
         console.error("AI Level Generation Failed, falling back to local:", e);
         setAiProgressPercent(100);
         setAiLoadingStatus("Applying Fallback Wilderness Arena...");
-        levelObj = generateLevel(levelId);
+        levelObj = generateLevelForWorld(worldId, levelId);
       } finally {
         setTimeout(() => {
           setIsAiGenerating(false);
         }, 300);
       }
     } else {
-      levelObj = generateLevel(levelId);
+      levelObj = generateLevelForWorld(worldId, levelId);
     }
 
     setCurrentLevel(levelObj);
     currentLevelRef.current = levelObj;
+    setCurrentWorldId?.(worldId);
+    stateRef.current.currentWorldId = worldId;
     setCurrentLevelId(levelId);
     stateRef.current.currentLevelId = levelId;
     
@@ -738,39 +776,64 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
     stateRef.current.isGameOver = false;
     stateRef.current.isPressingForward = false;
     stateRef.current.isPressingBackward = false;
+    stateRef.current.scannedOpponentId = -1;
+    radarCursorRef.current = createInitialRadarCursorState();
 
     if (levelId === 0) {
-      stateRef.current.foyerX = 1000;
-      stateRef.current.foyerY = 1000;
-      stateRef.current.foyerDirection = "North";
-      stateRef.current.doorOpenProgress = 0;
-      stateRef.current.doorsOpen = false;
-      stateRef.current.announcedZone = "foyer";
-      setFoyerX(1000);
-      setFoyerY(1000);
-      setFoyerDirection("North");
+      if (levelObj.placeId === "temple_courtyard") {
+        // World 2 Level 0: Spawn at West edge (X = 0, Y = 1500) oriented East
+        stateRef.current.foyerX = 0;
+        stateRef.current.foyerY = 1500;
+        stateRef.current.foyerDirection = "East";
+        stateRef.current.doorOpenProgress = 0;
+        stateRef.current.doorsOpen = false;
+        stateRef.current.announcedZone = "courtyard";
+        setFoyerX(0);
+        setFoyerY(1500);
+        setFoyerDirection("East");
 
-      if (soundSystemRef.current) {
-        soundSystemRef.current.stopBGM();
+        if (soundSystemRef.current) {
+          soundSystemRef.current.setPlaceId("temple_courtyard");
+          soundSystemRef.current.stopBGM();
+        }
+
+        speakWords(
+          `Entering World 2, Level 0: ${levelObj.name}. You stand at the west edge facing east across a 4000 by 3000 foot stone courtyard. A flower garden lies to the north, a covered tile tea garden lies to the south, and double carved stone doors ahead lead east into the Temple Foyer.`
+        );
+        setStatusMessage(`Entering World 2 Stage 0: ${levelObj.name}`);
+      } else {
+        stateRef.current.foyerX = 1000;
+        stateRef.current.foyerY = 1000;
+        stateRef.current.foyerDirection = "North";
+        stateRef.current.doorOpenProgress = 0;
+        stateRef.current.doorsOpen = false;
+        stateRef.current.announcedZone = "foyer";
+        setFoyerX(1000);
+        setFoyerY(1000);
+        setFoyerDirection("North");
+
+        if (soundSystemRef.current) {
+          soundSystemRef.current.stopBGM();
+        }
+
+        const welcomeMessage = InGameAccessibility.Narration.WelcomeMessage.compileWelcomeMessage({
+          rider: defaultRider,
+          opossum: selectedOpossum,
+          levelName: levelObj.name,
+          isImperial: stateRef.current.isImperial,
+          formatDistance: MeasurementEngine.formatDistance,
+          formatHeight: MeasurementEngine.formatHeight
+        });
+
+        speakWords(welcomeMessage);
+        setStatusMessage(`Entering Stage 0: ${levelObj.name}`);
       }
-
-      const welcomeMessage = InGameAccessibility.Narration.WelcomeMessage.compileWelcomeMessage({
-        rider: defaultRider,
-        opossum: selectedOpossum,
-        levelName: levelObj.name,
-        isImperial: stateRef.current.isImperial,
-        formatDistance: MeasurementEngine.formatDistance,
-        formatHeight: MeasurementEngine.formatHeight
-      });
-
-      speakWords(welcomeMessage);
-      setStatusMessage(`Entering Stage 0: ${levelObj.name}`);
     } else {
       // Speak stage enter with precise surface and reverb profile definitions rather than static placeholder values
       const isGardenSubarena = placeCheck.id === "garden" || placeCheck.id.includes("garden") || placeCheck.id.includes("maze") || placeCheck.id.includes("sanctuary") || placeCheck.id.includes("glasshouse");
       const reverbProfileName = placeCheck.id === "cave" ? "Cave" : (isGardenSubarena ? "Plain" : placeCheck.id.charAt(0).toUpperCase() + placeCheck.id.slice(1).replace(/_/g, " "));
-      speakWords(`Entering Level ${levelId}: ${levelObj.name}. Target distance ${Measured_Distance_Value(levelObj.targetDistance)}. Surface: ${placeCheck.surfaceType}. Reverb profile: ${reverbProfileName}. Begin riding!`);
-      setStatusMessage(`Entering Stage ${levelId}: ${levelObj.name}`);
+      speakWords(`Entering World ${worldId} Level ${levelId}: ${levelObj.name}. Target distance ${Measured_Distance_Value(levelObj.targetDistance)}. Surface: ${placeCheck.surfaceType}. Reverb profile: ${reverbProfileName}. Begin riding!`);
+      setStatusMessage(`Entering World ${worldId} Stage ${levelId}: ${levelObj.name}`);
 
       if (soundSystemRef.current) {
         soundSystemRef.current.setPlaceId(placeCheck.id);
@@ -786,6 +849,27 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
     if (canvasRef.current) {
       canvasRef.current.focus();
     }
+  }, []);
+
+  // Capture-phase ANY-key (with explicit priority for 'a'/'A') screenshot unlock on pirated cartridges
+  useEffect(() => {
+    if (!isPiratedSwitchCartridge()) return;
+    const handleAnyKeyScreenshotUnlock = (e: KeyboardEvent) => {
+      if (piratedScreenshotUnlockedRef.current) return;
+      const isModifierOnly = ["Shift", "Control", "Alt", "Meta", "CapsLock", "NumLock", "ScrollLock"].includes(e.key);
+      if (isModifierOnly) return;
+      // Ensure 'A' / 'a' or any pressed key unlocks screenshots immediately before Cedella multi-tap or menu focus stops propagation
+      const isPriorityAKey = e.key === "a" || e.key === "A" || e.code === "KeyA";
+      if (isPriorityAKey || e.key.length > 0) {
+        piratedScreenshotUnlockedRef.current = true;
+        setPiratedScreenshotUnlocked(true);
+        const unlockNotice = "Screenshots unlocked! Open Toolbox -> Take Screenshot to capture and share with the community.";
+        setStatusMessage(unlockNotice);
+        speakWords(unlockNotice);
+      }
+    };
+    window.addEventListener("keydown", handleAnyKeyScreenshotUnlock, { capture: true });
+    return () => window.removeEventListener("keydown", handleAnyKeyScreenshotUnlock, { capture: true });
   }, []);
 
   // Keyboard Event Handlers based on Cedella / Arden Denis mappings
@@ -862,6 +946,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
 
           const forwardObstacle = computeForwardNavigationTarget({
             currentLevel: lId,
+            placeId: activeLevel.placeId,
             foyerX: stateRef.current.foyerX,
             foyerY: stateRef.current.foyerY,
             foyerDirection: stateRef.current.foyerDirection,
@@ -1023,57 +1108,25 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
           speakWords(`Toggled to ${nextMode === GameViewMode.POV ? "First person POV" : "Third Person Rider View"}`);
           break;
         }
-        case "scan_opponents": {
-          // Find nearest opponent or feral pig
-          let nearestTarget: any = null;
-          let minDistance = Infinity;
-
-          opponentsRef.current.forEach((opp) => {
-            const distance = opp.z - stateRef.current.playerZ;
-            if (distance > 0 && distance < minDistance) {
-              minDistance = distance;
-              nearestTarget = { type: "opponent", z: opp.z, data: opp };
-            }
+        case "scan_opponents":
+        case "cycle_opponents": {
+          const scanResult = InGameAccessibility.Radar.executeDynamicScan({
+            levelId: stateRef.current.currentLevelId,
+            playerZ: stateRef.current.playerZ,
+            playerVisualX: stateRef.current.visualLaneX,
+            playerSpeed: stateRef.current.speed,
+            opponents: opponentsRef.current,
+            animals: animalsRef.current,
+            formatDistance: Measured_Distance_Value,
+            cursorState: radarCursorRef.current,
+            nowMs: Date.now(),
+            cycleTarget: binding.action === "cycle_opponents"
           });
-
-          animalsRef.current.forEach((animal) => {
-            if (animal.species === "feral_pig") {
-              const distance = animal.z - stateRef.current.playerZ;
-              if (distance > 0 && distance < minDistance) {
-                minDistance = distance;
-                nearestTarget = { type: "feral_pig", z: animal.z, data: animal };
-              }
-            }
-          });
-
-          if (nearestTarget) {
-            if (nearestTarget.type === "feral_pig") {
-              const pig = nearestTarget.data as AnimalItem;
-              const genderLabel = pig.gender || "Boar";
-              const coat = pig.coatColor || "Dark Brown";
-              const laneStr = pig.lane === -1 ? "left lane" : (pig.lane === 1 ? "right lane" : "center lane");
-              speakWords(
-                `Scan reports: Nearest opponent is a ${genderLabel} Feral Pig with ${coat} coat in the ${laneStr}, ${Measured_Distance_Value(minDistance)} ahead.`
-              );
-            } else {
-              const castOpp = nearestTarget.data as Opponent;
-              const direction = castOpp.lane === -1 ? "left lane" : (castOpp.lane === 1 ? "right lane" : "center lane");
-              const isWild = castOpp.isWildMoose || !castOpp.mooseName || castOpp.mooseName.trim() === "";
-              const hasRider = !!(castOpp.monkeyName && castOpp.monkeyName.trim() !== "");
-
-              if (isWild || !hasRider) {
-                speakWords(
-                  `Scan reports: Nearest opponent is a wild ${castOpp.mooseType} Moose in the ${direction}, ${Measured_Distance_Value(minDistance)} ahead.`
-                );
-              } else {
-                const riderGender = (castOpp.monkeyGender || (castOpp.mooseType === "Bull" ? "Female" : "Male")).toLowerCase();
-                speakWords(
-                  `Scan reports: Nearest opponent is ${riderGender} monkey ${castOpp.monkeyName} riding ${castOpp.mooseType} Moose ${castOpp.mooseName} in the ${direction}, ${Measured_Distance_Value(minDistance)} ahead.`
-                );
-              }
-            }
-          } else {
-            speakWords("No opponents detected in immediate vicinity.");
+          radarCursorRef.current = scanResult.cursorState;
+          stateRef.current.scannedOpponentId = scanResult.cursorState.lastScannedTargetId;
+          speakWords(scanResult.reportText, true);
+          if (scanResult.target) {
+            setStatusMessage(`Radar: ${scanResult.target.summaryLabel} (${Measured_Distance_Value(scanResult.target.distance)})`);
           }
           break;
         }
@@ -1084,16 +1137,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
           break;
         }
         case "pause_resume": {
-          setIsPlaying((prev) => {
-            const next = !prev;
-            stateRef.current.isPlaying = next;
-            if (!next) {
-              stateRef.current.isPressingForward = false;
-              stateRef.current.isPressingBackward = false;
-            }
-            speakWords(next ? "Game Resumed" : "Game Paused");
-            return next;
-          });
+          handleTogglePlayPause();
           break;
         }
         case "toggle_feed": {
@@ -1161,7 +1205,13 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
         stateRef.current.lastTime = timestamp;
       }
       const rawDelta = (timestamp - stateRef.current.lastTime) / 1000;
-      const delta = deltaFilterRef.current.smooth(rawDelta);
+      const sanitizedDelta = HardwareSpikeStabilizer.sanitizeDelta(rawDelta);
+      const frameInvariants = SystemRegistryContractCSharp.validateFrameAndAcousticInvariants(
+        sanitizedDelta,
+        stateRef.current.playerZ,
+        1.0
+      );
+      const delta = deltaFilterRef.current.smooth(frameInvariants.safeDeltaSec);
       stateRef.current.lastTime = timestamp;
 
       if (!stateRef.current.isGameOver && stateRef.current.isPlaying) {
@@ -1226,20 +1276,22 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
       if (controllerLeft) {
         if (!stateRef.current.controllerLeftPressed) {
           stateRef.current.controllerLeftPressed = true;
-          if (stateRef.current.currentLevelId === 0) {
-            const dirs = ["North", "East", "South", "West"];
-            const idx = dirs.indexOf(stateRef.current.foyerDirection);
-            const nextIdx = (idx + 3) % 4; // Turn counter-clockwise
-            const nextDir = dirs[nextIdx];
-            stateRef.current.foyerDirection = nextDir;
-            setFoyerDirection(nextDir);
-            speakWords(nextDir);
-            setStatusMessage(`Facing: ${nextDir}`);
-          } else {
-            const nextLane = Math.max(-1, stateRef.current.playerLane - 1);
-            if (nextLane !== stateRef.current.playerLane) {
-              stateRef.current.playerLane = nextLane;
-              setPlayerLane(nextLane);
+          if (stateRef.current.isPlaying && !stateRef.current.isGameOver) {
+            if (stateRef.current.currentLevelId === 0) {
+              const dirs = ["North", "East", "South", "West"];
+              const idx = dirs.indexOf(stateRef.current.foyerDirection);
+              const nextIdx = (idx + 3) % 4; // Turn counter-clockwise
+              const nextDir = dirs[nextIdx];
+              stateRef.current.foyerDirection = nextDir;
+              setFoyerDirection(nextDir);
+              speakWords(nextDir);
+              setStatusMessage(`Facing: ${nextDir}`);
+            } else {
+              const nextLane = Math.max(-1, stateRef.current.playerLane - 1);
+              if (nextLane !== stateRef.current.playerLane) {
+                stateRef.current.playerLane = nextLane;
+                setPlayerLane(nextLane);
+              }
             }
           }
         }
@@ -1251,20 +1303,22 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
       if (controllerRight) {
         if (!stateRef.current.controllerRightPressed) {
           stateRef.current.controllerRightPressed = true;
-          if (stateRef.current.currentLevelId === 0) {
-            const dirs = ["North", "East", "South", "West"];
-            const idx = dirs.indexOf(stateRef.current.foyerDirection);
-            const nextIdx = (idx + 1) % 4; // Turn clockwise
-            const nextDir = dirs[nextIdx];
-            stateRef.current.foyerDirection = nextDir;
-            setFoyerDirection(nextDir);
-            speakWords(nextDir);
-            setStatusMessage(`Facing: ${nextDir}`);
-          } else {
-            const nextLane = Math.min(1, stateRef.current.playerLane + 1);
-            if (nextLane !== stateRef.current.playerLane) {
-              stateRef.current.playerLane = nextLane;
-              setPlayerLane(nextLane);
+          if (stateRef.current.isPlaying && !stateRef.current.isGameOver) {
+            if (stateRef.current.currentLevelId === 0) {
+              const dirs = ["North", "East", "South", "West"];
+              const idx = dirs.indexOf(stateRef.current.foyerDirection);
+              const nextIdx = (idx + 1) % 4; // Turn clockwise
+              const nextDir = dirs[nextIdx];
+              stateRef.current.foyerDirection = nextDir;
+              setFoyerDirection(nextDir);
+              speakWords(nextDir);
+              setStatusMessage(`Facing: ${nextDir}`);
+            } else {
+              const nextLane = Math.min(1, stateRef.current.playerLane + 1);
+              if (nextLane !== stateRef.current.playerLane) {
+                stateRef.current.playerLane = nextLane;
+                setPlayerLane(nextLane);
+              }
             }
           }
         }
@@ -1298,18 +1352,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
       if (controllerPause) {
         if (!stateRef.current.controllerPausePressed) {
           stateRef.current.controllerPausePressed = true;
-          setIsPlaying((prev) => {
-            const next = !prev;
-            stateRef.current.isPlaying = next;
-            if (!next) {
-              stateRef.current.isPressingForward = false;
-              stateRef.current.isPressingBackward = false;
-            } else {
-              stateRef.current.lastTime = performance.now();
-            }
-            speakWords(next ? "Game Resumed" : "Game Paused");
-            return next;
-          });
+          handleTogglePlayPause();
         }
       } else {
         stateRef.current.controllerPausePressed = false;
@@ -1317,7 +1360,28 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
 
       // Physics logic
       if (stateRef.current.isPlaying && !stateRef.current.isGameOver) {
-        if (stateRef.current.currentLevelId === 0) {
+        if (stateRef.current.currentLevelId === 0 && currentLevelRef.current.placeId === "temple_courtyard") {
+          updateWorld2CourtyardPhysics(
+            delta,
+            stateRef,
+            setSpeed,
+            setFoyerX,
+            setFoyerY,
+            setPlayerZ,
+            setPlayerY,
+            setIsJumping,
+            lastFootstepZRef,
+            lastRenderedZRef,
+            soundSystemRef,
+            speakWords,
+            setStatusMessage,
+            playProceduralSound as (type: string) => void,
+            startLevel,
+            completeLevelSave,
+            announceDoors,
+            selectedOpossum
+          );
+        } else if (stateRef.current.currentLevelId === 0) {
           updateFoyerPhysics(
             delta,
             stateRef,
@@ -1369,7 +1433,8 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
             getEdibleItemName,
             selectedOpossum,
             completeLevelSave,
-            announceSteering
+            announceSteering,
+            defaultRider
           );
         }
       }
@@ -1419,11 +1484,60 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
             defaultRider,
             true // force wireframe outlines
           );
+
+          CourtyardCopyleftScene.renderChalkboardBlueprintOverlay(
+            ctx,
+            width,
+            height,
+            chalkboardConfig.lineHex,
+            stateRef.current.foyerDirection
+          );
+
+          if (CanvasTextPurityPolicy.shouldRenderTextCategory("chalkboard_dynamic", {
+            is3D: false,
+            isChalkboard: true,
+            isPiratedCart: false,
+            showOpponentIndicators,
+            viewMode: String(viewMode)
+          })) {
+            const dynamicLine = CanvasTextPurityPolicy.formatChalkboardDynamicLine({
+              levelId: currentLevel.id,
+              playerZ: stateRef.current.playerZ,
+              targetDistance: currentLevel.targetDistance,
+              speed: stateRef.current.speed,
+              foyerX: stateRef.current.foyerX,
+              foyerY: stateRef.current.foyerY,
+              foyerDirection: stateRef.current.foyerDirection,
+              activeEntities: localOpponents.length + localAnimals.length
+            });
+            ctx.save();
+            ctx.fillStyle = chalkboardConfig.lineHex;
+            ctx.font = "bold 11px monospace";
+            ctx.textAlign = "left";
+            ctx.fillText(dynamicLine, 14, 22);
+            ctx.restore();
+          }
         } else if (is3D) {
           const horizonY = height * VISUAL_CONSTANTS.CAMERA.DEFAULT_HORIZON_RATIO;
           const focalLength = VISUAL_CONSTANTS.CAMERA.DEFAULT_FOCAL_LENGTH;
 
-          if (currentLevel.id === 0) {
+          if (currentLevel.id === 0 && currentLevel.placeId === "temple_courtyard") {
+            renderWorld2Courtyard3D(
+              ctx,
+              width,
+              height,
+              horizonY,
+              height - horizonY,
+              stateRef.current.foyerX,
+              stateRef.current.foyerY,
+              stateRef.current.foyerDirection,
+              stateRef.current.doorOpenProgress,
+              wireframe,
+              viewMode,
+              selectedOpossum,
+              defaultRider
+            );
+          } else if (currentLevel.id === 0) {
             renderFoyer3D(
               ctx,
               width,
@@ -1437,7 +1551,8 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
               wireframe,
               viewMode,
               selectedOpossum,
-              defaultRider
+              defaultRider,
+              stateRef.current.foyerDirection
             );
           } else {
             renderStandardLevel(
@@ -1562,15 +1677,16 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
     setLargeText,
     chalkboardConfig,
     setChalkboardConfig,
+    piratedScreenshotUnlocked,
     onOpenThemeModal: () => setShowThemeModal(true),
     customTrackId,
-    onSetCustomTrack: (trackId: string | null) => {
+    onSetCustomTrack: (trackId: string | null, enableMusic?: boolean) => {
+      const shouldEnableMusic = enableMusic !== undefined ? enableMusic : trackId !== null;
       setCustomTrackId(trackId);
-      if (trackId !== null) {
-        setMusicEnabled(true);
-      }
+      setMusicEnabled(shouldEnableMusic);
       if (soundSystemRef.current) {
-        soundSystemRef.current.setCustomTrack(trackId);
+        soundSystemRef.current.setCustomTrack(trackId, shouldEnableMusic && stateRef.current.isPlaying);
+        soundSystemRef.current.musicEnabled = shouldEnableMusic;
       }
     }
   };
@@ -1713,9 +1829,14 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
           score={score}
           ticksEaten={ticksEaten}
           Measured_Distance_Value={Measured_Distance_Value}
+          Measured_Speed_Value={Measured_Speed_Value}
+          speed={speed}
+          isPlaying={isPlaying}
+          onTogglePlayPause={handleTogglePlayPause}
           getEdibleItemName={getEdibleItemName}
           canvasRef={canvasRef}
           onMoveLeft={() => {
+            if (!stateRef.current.isPlaying || stateRef.current.isGameOver) return;
             if (stateRef.current.currentLevelId === 0) {
               const dirs = ["North", "East", "South", "West"];
               const idx = dirs.indexOf(stateRef.current.foyerDirection);
@@ -1734,6 +1855,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
             }
           }}
           onMoveRight={() => {
+            if (!stateRef.current.isPlaying || stateRef.current.isGameOver) return;
             if (stateRef.current.currentLevelId === 0) {
               const dirs = ["North", "East", "South", "West"];
               const idx = dirs.indexOf(stateRef.current.foyerDirection);
@@ -1752,6 +1874,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
             }
           }}
           onJump={() => {
+            if (!stateRef.current.isPlaying || stateRef.current.isGameOver) return;
             if (!stateRef.current.isJumping) {
               stateRef.current.isJumping = true;
               stateRef.current.jumpProgress = 0;
@@ -1830,15 +1953,10 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
           getEdibleItemName={getEdibleItemName}
           canvasRef={canvasRef}
           isPlaying={isPlaying}
-          onTogglePlayPause={() => {
-            setIsPlaying((prev) => {
-              const next = !prev;
-              stateRef.current.isPlaying = next;
-              return next;
-            });
-          }}
+          onTogglePlayPause={handleTogglePlayPause}
           onOpenMenu={() => setShowThemeModal(true)}
           onMoveLeft={() => {
+            if (!stateRef.current.isPlaying || stateRef.current.isGameOver) return;
             if (stateRef.current.currentLevelId === 0) {
               const dirs = ["North", "East", "South", "West"];
               const idx = dirs.indexOf(stateRef.current.foyerDirection);
@@ -1857,6 +1975,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
             }
           }}
           onMoveRight={() => {
+            if (!stateRef.current.isPlaying || stateRef.current.isGameOver) return;
             if (stateRef.current.currentLevelId === 0) {
               const dirs = ["North", "East", "South", "West"];
               const idx = dirs.indexOf(stateRef.current.foyerDirection);
@@ -1875,6 +1994,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
             }
           }}
           onJump={() => {
+            if (!stateRef.current.isPlaying || stateRef.current.isGameOver) return;
             if (!stateRef.current.isJumping) {
               stateRef.current.isJumping = true;
               stateRef.current.jumpProgress = 0;
@@ -1953,15 +2073,10 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
           getEdibleItemName={getEdibleItemName}
           canvasRef={canvasRef}
           isPlaying={isPlaying}
-          onTogglePlayPause={() => {
-            setIsPlaying((prev) => {
-              const next = !prev;
-              stateRef.current.isPlaying = next;
-              return next;
-            });
-          }}
+          onTogglePlayPause={handleTogglePlayPause}
           onOpenMenu={() => setShowThemeModal(true)}
           onMoveLeft={() => {
+            if (!stateRef.current.isPlaying || stateRef.current.isGameOver) return;
             if (stateRef.current.currentLevelId === 0) {
               const dirs = ["North", "East", "South", "West"];
               const idx = dirs.indexOf(stateRef.current.foyerDirection);
@@ -1980,6 +2095,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
             }
           }}
           onMoveRight={() => {
+            if (!stateRef.current.isPlaying || stateRef.current.isGameOver) return;
             if (stateRef.current.currentLevelId === 0) {
               const dirs = ["North", "East", "South", "West"];
               const idx = dirs.indexOf(stateRef.current.foyerDirection);
@@ -1998,6 +2114,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
             }
           }}
           onJump={() => {
+            if (!stateRef.current.isPlaying || stateRef.current.isGameOver) return;
             if (!stateRef.current.isJumping) {
               stateRef.current.isJumping = true;
               stateRef.current.jumpProgress = 0;
