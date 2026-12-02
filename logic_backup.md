@@ -594,7 +594,15 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 - **`build-and-deploy.yml`**: Restricted `git-auto-commit-action` `file_pattern` strictly to `dist/**`.
 - **`scripts/server-sentinel.js`**: Synchronized self-healing `vite.config.ts` template with React deduplication and deterministic unhashed `dist/Assets/` output paths.
 
+---
 
-
-
-
+## 33. Shadow Cleanup & `System/Visuals/Resolution/` 29-Module Scientific Expansion (`v0.1.0.8`)
+- **Shadow Cleanup**: Removed lowercase case-colliding `public/assets/` and `dist/assets/` shadow folders, keeping `public/Assets/` and `dist/Assets/` canonical without duplicate module stems.
+- **Core Optics & Polyglot Bridges**:
+  - `ResolutionOpticsMath.ts` (Euclidean GCD aspect ratios, sub-pixel DPR boundary snapping, Shannon-Nyquist CPD vs. 60 CPD foveal acuity, Mitchell-Netravali & Lanczos-2 weights, RGBA8 Gbps bandwidth).
+  - `General/ResolutionInvariants.ts` (dimension & aspect-ratio validation with DPR clamping).
+  - `C_Plus_Plus/PixelShifterKernel.ts` (bilinear RGBA buffer shifting & Rec.709 luma gradient measurement wired into `GeminiVisualsCPPResolution.shiftPixelsCPP`).
+  - `Rust/AtomicResolutionStateGuard.ts` (bounds-validated frozen transition locks with FNV-1a checksums wired into `GeminiVisualsRustResLock.lockAndSetResolution`).
+- **Quality & Display Tier Flat Modules (All 25 Tier/Threshold Folders)**:
+  - Quality tiers + `General/` thresholds: `Ultra-Low` (`UltraLowScaleThresholds.ts`, `UltraLowSamplingKernel.ts`), `Very_Low` (`VeryLowScaleThresholds.ts`, `VeryLowSamplingKernel.ts`), `Low` (`LowSamplingKernel.ts`), `High` (`HighSamplingKernel.ts`), `Very_High` (`VeryHighScaleThresholds.ts`, `VeryHighSamplingKernel.ts`), `Ultra-High` (`UltraHighScaleThresholds.ts`, `UltraHighSamplingKernel.ts`).
+  - Display tiers: `SDDisplayOptics.ts` through `EightThousandOneHundredNinetyTwoKDisplayOptics.ts` (`SD`–`8192K`), with hardware texture tile partitioning (`computeTilePartition`) for `16K`–`8192K`, wired into each tier's `*VisualSystem` and verified in `Integrity_Web.ts`.

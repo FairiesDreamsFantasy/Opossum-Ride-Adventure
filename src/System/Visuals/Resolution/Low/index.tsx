@@ -10,3 +10,5 @@ export const LowResolutionDefinition: ResolutionConfig = {
   pixelRatio: 1,
   antiAliasing: false
 };
+
+export * from "./LowSamplingKernel";

@@ -10,3 +10,5 @@ export const HighResolutionDefinition: ResolutionConfig = {
   pixelRatio: 2,
   antiAliasing: true
 };
+
+export * from "./HighSamplingKernel";

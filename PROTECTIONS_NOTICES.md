@@ -397,6 +397,17 @@ To protect the standardization of the accessibility system, the following mandat
 *   **`build-and-deploy.yml` Scope Narrowing**: Restricted `git-auto-commit-action` `file_pattern` strictly to `dist/**`.
 *   **`scripts/server-sentinel.js` Sync**: Updated the embedded self-healing `vite.config.ts` template to preserve React deduplication, full `optimizeDeps.include`, and unhashed deterministic `dist/Assets/` paths across container resets.
 
+---
+
+### 31. Shadow Cleanup & `System/Visuals/Resolution/` 29-Module Scientific Expansion (`v0.1.0.8`)
+*   **Lowercase Shadow Cleanup**: Removed case-colliding shadow directories (`public/assets/` and `dist/assets/`) so `public/Assets/` and `dist/Assets/` remain the single canonical asset hierarchies with zero duplicate extension stems.
+*   **29 Protected Flat Mathematical & Optical Modules Across `System/Visuals/Resolution/` (Zero Stubs, Guarded by `AGENTS.md`)**:
+    1.  **Core Optics & Invariants**: `ResolutionOpticsMath.ts` (Shannon-Nyquist spatial cycles/degree vs. 60 CPD foveal acuity, Euclidean GCD exact aspect reduction, sub-pixel DPR boundary snapping, Mitchell-Netravali `(1/3, 1/3)` & Lanczos-2 resampling kernels, RGBA8 Gbps bandwidth) and `General/ResolutionInvariants.ts`.
+    2.  **Polyglot Resolution Bridges**: `C_Plus_Plus/PixelShifterKernel.ts` (deterministic bilinear RGBA sub-pixel shift & Rec.709 luma gradient telemetry wired into `shiftPixelsCPP`) and `Rust/AtomicResolutionStateGuard.ts` (bounds-checked atomic lock & FNV-1a 32-bit state checksum wired into `lockAndSetResolution`).
+    3.  **Quality Scale Tiers & Threshold Guards**: `UltraLowScaleThresholds.ts` + `UltraLowSamplingKernel.ts`, `VeryLowScaleThresholds.ts` + `VeryLowSamplingKernel.ts`, `LowSamplingKernel.ts` (integer nearest-neighbor scaling), `HighSamplingKernel.ts`, `VeryHighScaleThresholds.ts` + `VeryHighSamplingKernel.ts`, `UltraHighScaleThresholds.ts` + `UltraHighSamplingKernel.ts`.
+    4.  **Display Tier Optical Telemetry & Tile Partitioning (`SD` through `8192K`)**: `SDDisplayOptics.ts`, `HDDisplayOptics.ts`, `TwoKDisplayOptics.ts`, `FourKDisplayOptics.ts`, `EightKDisplayOptics.ts`, plus GPU hardware texture-dimension tile partition solvers (`computeTilePartition`) in `SixteenKDisplayOptics.ts` through `EightThousandOneHundredNinetyTwoKDisplayOptics.ts`.
+*   **End-to-End Wiring & Integrity Sentinel**: Re-exported across all `Resolution/` tier barrels and verified in `System/Security/Sentinel/Integrity_Web.ts` (`criticalSystems` + `callableChecks`).
+
 
 
 

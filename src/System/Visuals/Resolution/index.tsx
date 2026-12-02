@@ -1,6 +1,8 @@
 import React from "react";
 import { GeminiVisualsCPPResolution } from "./C_Plus_Plus";
 import { GeminiVisualsRustResLock } from "./Rust";
+import { ResolutionOpticsMath, DisplayOpticsMetrics } from "./ResolutionOpticsMath";
+import { ResolutionInvariants, ResolutionInvariantValidation } from "./General";
 
 /**
  * Resolution System Module
@@ -27,29 +29,47 @@ export const ResolutionSystem = {
    * Calculates high-precision mathematical aspect ratio (Width / Height)
    */
   calculateAspectRatio: (width: number, height: number): number => {
-    return height === 0 ? 16 / 9 : width / height;
+    return height === 0 ? 16 / 9 : ResolutionOpticsMath.computeExactAspectRatio(width, height).ratio;
   },
 
   /**
    * Snaps a sub-pixel coordinate value to an exact device pixel boundary to eliminate GPU rendering blur
    */
   snapToDevicePixel: (coord: number, dpr: number = 1): number => {
-    return Math.round(coord * dpr) / dpr;
+    return ResolutionOpticsMath.snapSubpixelBoundary(coord, dpr);
   },
 
   /**
    * Computes device diagonal pixel count: sqrt(w^2 + h^2)
    */
   calculateDiagonalPixels: (width: number, height: number): number => {
-    return Math.hypot(width, height);
+    const safeW = ResolutionOpticsMath.sanitizeFinite(width, 0);
+    const safeH = ResolutionOpticsMath.sanitizeFinite(height, 0);
+    return Math.hypot(safeW, safeH);
   },
+
+  validateConfig: (config: ResolutionConfig): ResolutionInvariantValidation => {
+    return ResolutionInvariants.validateResolutionConfig(config);
+  },
+
+  computeOpticsMetrics: (
+    widthPx: number,
+    heightPx: number,
+    horizontalFovDeg: number = 70,
+    refreshHz: number = 60
+  ): DisplayOpticsMetrics => {
+    return ResolutionOpticsMath.computeDisplayOpticsMetrics(widthPx, heightPx, horizontalFovDeg, refreshHz);
+  },
+
   C_Plus_Plus: GeminiVisualsCPPResolution,
   Rust: GeminiVisualsRustResLock
 };
 
 export {
   GeminiVisualsCPPResolution,
-  GeminiVisualsRustResLock
+  GeminiVisualsRustResLock,
+  ResolutionOpticsMath,
+  ResolutionInvariants
 };
 
 export const ResolutionLayer: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -57,6 +77,8 @@ export const ResolutionLayer: React.FC<{ children: React.ReactNode }> = ({ child
 };
 
 // Sub-resolution imports and exports
+export * from "./ResolutionOpticsMath";
+export * from "./General";
 export * from "./Ultra-Low";
 export * from "./Very_Low";
 export * from "./Low";
