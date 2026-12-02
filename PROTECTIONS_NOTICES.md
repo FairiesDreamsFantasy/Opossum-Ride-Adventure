@@ -408,7 +408,8 @@ To protect the standardization of the accessibility system, the following mandat
     4.  **Display Tier Optical Telemetry & Tile Partitioning (`SD` through `8192K`)**: `SDDisplayOptics.ts`, `HDDisplayOptics.ts`, `TwoKDisplayOptics.ts`, `FourKDisplayOptics.ts`, `EightKDisplayOptics.ts`, plus GPU hardware texture-dimension tile partition solvers (`computeTilePartition`) in `SixteenKDisplayOptics.ts` through `EightThousandOneHundredNinetyTwoKDisplayOptics.ts`.
 *   **End-to-End Wiring & Integrity Sentinel**: Re-exported across all `Resolution/` tier barrels and verified in `System/Security/Sentinel/Integrity_Web.ts` (`criticalSystems` + `callableChecks`).
 
+---
 
-
-
-
+### 32. Wake-Up Truncation Defense (`scripts/server-sentinel.js`, `v0.1.0.8`)
+*   **Root & Build Shadow Cleanup**: Expanded `degasShadowArchives` in `scripts/server-sentinel.js` to purge `opossum-ride-adventure.zip` and any rogue `.zip` archives from the project root in addition to `public/` and `dist/`, plus stale `dist/assets/` lowercase collisions.
+*   **Non-Destructive Truncation Auto-Recovery**: Added `CRITICAL_SOURCE_PATHS` verification across core `src/` subsystems (`App.tsx`, `System/UI`, `System/Engine`, `System/Registry`, `System/Sound`, `System/Utilities`, `World/1/Levels`, `Resolution/`, and `Integrity_Web.ts`). When container wake-up drops files, `server-sentinel.js` re-links `.git` (`git read-tree origin/main` + `git checkout-index --stdin -z` excluding `opossum-ride-adventure.zip`) to restore missing tracked files without overwriting unpushed local edits, and exits non-zero if critical paths remain missing instead of masking truncation.

@@ -9,12 +9,15 @@
 
 import fs from 'fs';
 import path from 'path';
+import { execFileSync } from 'child_process';
 
 const ROOT_DIR = process.cwd();
+const REPO_URL = 'https://github.com/FairiesDreamsFantasy/Opossum-Ride-Adventure.git';
+const SHADOW_ARCHIVES = new Set(['opossum-ride-adventure.zip']);
 
 console.log('⚡ [Sentinel] Running pre-flight dev server integrity check...');
 
-// 1. Purge rogue shadow archives and zip files to prevent memory & disk thrashing
+// 1. Purge rogue shadow archives (.zip) across root, public/, and dist/, plus stale dist/assets shadow dir
 function degasShadowArchives(targetDir) {
   if (!fs.existsSync(targetDir)) return;
   try {
@@ -23,7 +26,7 @@ function degasShadowArchives(targetDir) {
       const fullPath = path.join(targetDir, entry.name);
       if (entry.isFile() && entry.name.endsWith('.zip')) {
         fs.rmSync(fullPath, { force: true });
-        console.log(`🧹 [Sentinel] Degassed shadow archive: ${fullPath}`);
+        console.log(`🧹 [Sentinel] Degassed shadow archive: ${path.relative(ROOT_DIR, fullPath)}`);
       }
     }
   } catch (err) {
@@ -31,10 +34,111 @@ function degasShadowArchives(targetDir) {
   }
 }
 
+degasShadowArchives(ROOT_DIR);
 degasShadowArchives(path.join(ROOT_DIR, 'public'));
 degasShadowArchives(path.join(ROOT_DIR, 'dist'));
 
-// 2. Self-healing integrity check for core application files
+const lowercaseDistAssets = path.join(ROOT_DIR, 'dist', 'assets');
+if (fs.existsSync(lowercaseDistAssets) && fs.existsSync(path.join(ROOT_DIR, 'dist', 'Assets'))) {
+  fs.rmSync(lowercaseDistAssets, { recursive: true, force: true });
+  console.log('🧹 [Sentinel] Removed lowercase shadow directory: dist/assets');
+}
+
+// 2. Detect container wake-up truncation across critical source modules
+const CRITICAL_SOURCE_PATHS = [
+  'src/App.tsx',
+  'src/main.tsx',
+  'src/index.css',
+  'tsconfig.json',
+  'src/Levels/index.ts',
+  'src/System/UI/index.ts',
+  'src/System/Engine/index.tsx',
+  'src/System/Registry/index.tsx',
+  'src/System/Sound/index.tsx',
+  'src/System/Utilities/Drawing_Utils/index.ts',
+  'src/World/1/Levels/index.ts',
+  'src/System/Sound/SFX/Category/Opossum/Compact/index.tsx',
+  'src/System/Sound/SFX/Category/Opossum/Elegant/Chatter/A/index.tsx',
+  'src/System/Visuals/Resolution/ResolutionOpticsMath.ts',
+  'src/System/Security/Sentinel/Integrity_Web.ts'
+];
+
+function findMissingCriticalPaths() {
+  return CRITICAL_SOURCE_PATHS.filter((relPath) => !fs.existsSync(path.join(ROOT_DIR, relPath)));
+}
+
+function restoreMissingFilesNonDestructively() {
+  try {
+    const gitDir = path.join(ROOT_DIR, '.git');
+    if (!fs.existsSync(gitDir)) {
+      console.log('🔄 [Sentinel] .git directory missing after container wake-up; re-linking origin/main...');
+      execFileSync('git', ['init'], { cwd: ROOT_DIR, stdio: 'pipe' });
+      execFileSync('git', ['config', '--global', '--add', 'safe.directory', ROOT_DIR], { cwd: ROOT_DIR, stdio: 'pipe' });
+      execFileSync('git', ['config', 'user.name', 'Fairies Dreams Fantasy'], { cwd: ROOT_DIR, stdio: 'pipe' });
+      execFileSync('git', ['config', 'user.email', 'info@fairiesdreamsfantasy.com'], { cwd: ROOT_DIR, stdio: 'pipe' });
+    }
+
+    let hasOrigin = false;
+    try {
+      const existingUrl = execFileSync('git', ['remote', 'get-url', 'origin'], { cwd: ROOT_DIR, encoding: 'utf8', stdio: 'pipe' }).trim();
+      hasOrigin = existingUrl.length > 0;
+      if (existingUrl !== REPO_URL) {
+        execFileSync('git', ['remote', 'set-url', 'origin', REPO_URL], { cwd: ROOT_DIR, stdio: 'pipe' });
+      }
+    } catch {
+      hasOrigin = false;
+    }
+    if (!hasOrigin) {
+      execFileSync('git', ['remote', 'add', 'origin', REPO_URL], { cwd: ROOT_DIR, stdio: 'pipe' });
+    }
+
+    execFileSync('git', ['fetch', '--depth', '1', 'origin', 'main'], {
+      cwd: ROOT_DIR,
+      stdio: 'pipe',
+      timeout: 30000
+    });
+
+    // Update index/HEAD metadata without touching existing working-tree files
+    execFileSync('git', ['read-tree', 'origin/main'], { cwd: ROOT_DIR, stdio: 'pipe' });
+    const originSha = execFileSync('git', ['rev-parse', 'origin/main'], { cwd: ROOT_DIR, encoding: 'utf8', stdio: 'pipe' }).trim();
+    execFileSync('git', ['update-ref', 'refs/heads/main', originSha], { cwd: ROOT_DIR, stdio: 'pipe' });
+    execFileSync('git', ['symbolic-ref', 'HEAD', 'refs/heads/main'], { cwd: ROOT_DIR, stdio: 'pipe' });
+
+    const treeOutput = execFileSync('git', ['ls-tree', '-r', '--name-only', '-z', 'origin/main'], {
+      cwd: ROOT_DIR,
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
+      stdio: 'pipe'
+    });
+
+    const missingPaths = treeOutput
+      .split('\0')
+      .filter((relPath) => relPath.length > 0 && !SHADOW_ARCHIVES.has(relPath) && !fs.existsSync(path.join(ROOT_DIR, relPath)));
+
+    if (missingPaths.length > 0) {
+      execFileSync('git', ['checkout-index', '--stdin', '-z'], {
+        cwd: ROOT_DIR,
+        input: missingPaths.join('\0') + '\0',
+        maxBuffer: 32 * 1024 * 1024,
+        stdio: 'pipe'
+      });
+      console.log(`🛡️ [Sentinel] Non-destructively restored ${missingPaths.length} missing file(s) from origin/main (existing local edits preserved).`);
+    }
+    return missingPaths.length;
+  } catch (err) {
+    console.error('❌ [Sentinel] Failed to restore truncated workspace files from origin/main:', err.message);
+    return 0;
+  }
+}
+
+let healedCount = 0;
+const initialMissingCritical = findMissingCriticalPaths();
+if (initialMissingCritical.length > 0) {
+  console.warn(`🚨 [Sentinel] Workspace truncation detected (${initialMissingCritical.length} critical path(s) missing: ${initialMissingCritical.slice(0, 5).join(', ')}...)`);
+  healedCount += restoreMissingFilesNonDestructively();
+}
+
+// 3. Self-healing integrity check for core application bootstrap files
 const ESSENTIAL_FILES = [
   {
     path: path.join(ROOT_DIR, 'src', 'main.tsx'),
@@ -181,7 +285,6 @@ export default defineConfig({
   }
 ];
 
-let healedCount = 0;
 for (const item of ESSENTIAL_FILES) {
   if (!fs.existsSync(item.path)) {
     fs.mkdirSync(path.dirname(item.path), { recursive: true });
@@ -191,7 +294,7 @@ for (const item of ESSENTIAL_FILES) {
   }
 }
 
-// 3. Verify Version Synchronization
+// 4. Verify Version Synchronization
 try {
   const versionPath = path.join(ROOT_DIR, 'VERSION.txt');
   if (fs.existsSync(versionPath)) {
@@ -207,6 +310,13 @@ try {
   }
 } catch (e) {
   console.warn('⚠️ [Sentinel] Version check notice:', e.message);
+}
+
+// 5. Final integrity assertion so truncation is never silently masked
+const remainingMissing = findMissingCriticalPaths();
+if (remainingMissing.length > 0) {
+  console.error(`❌ [Sentinel] Truncation remains unresolved (${remainingMissing.length} critical path(s) still missing): ${remainingMissing.join(', ')}`);
+  process.exit(1);
 }
 
 if (healedCount === 0) {

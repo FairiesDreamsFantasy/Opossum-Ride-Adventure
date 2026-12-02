@@ -606,3 +606,9 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 - **Quality & Display Tier Flat Modules (All 25 Tier/Threshold Folders)**:
   - Quality tiers + `General/` thresholds: `Ultra-Low` (`UltraLowScaleThresholds.ts`, `UltraLowSamplingKernel.ts`), `Very_Low` (`VeryLowScaleThresholds.ts`, `VeryLowSamplingKernel.ts`), `Low` (`LowSamplingKernel.ts`), `High` (`HighSamplingKernel.ts`), `Very_High` (`VeryHighScaleThresholds.ts`, `VeryHighSamplingKernel.ts`), `Ultra-High` (`UltraHighScaleThresholds.ts`, `UltraHighSamplingKernel.ts`).
   - Display tiers: `SDDisplayOptics.ts` through `EightThousandOneHundredNinetyTwoKDisplayOptics.ts` (`SD`–`8192K`), with hardware texture tile partitioning (`computeTilePartition`) for `16K`–`8192K`, wired into each tier's `*VisualSystem` and verified in `Integrity_Web.ts`.
+
+---
+
+## 34. Container Wake-Up Truncation Defense (`scripts/server-sentinel.js`, `v0.1.0.8`)
+- **Root `.zip` Degassing**: Removes `opossum-ride-adventure.zip` / rogue `.zip` files from root `.`, `public/`, and `dist/`, and cleans `dist/assets/` collisions before Vite launches.
+- **Non-Destructive Recovery**: Checks `CRITICAL_SOURCE_PATHS` across `src/` (`App.tsx`, `System/{UI,Engine,Registry,Sound,Utilities}`, `World/1/Levels`, `Resolution/`, `Integrity_Web.ts`). When missing, fetches `origin/main`, syncs index via `git read-tree origin/main`, and restores only missing tracked files via `git checkout-index --stdin -z` (preserving all local edits), refusing to boot Vite if critical modules remain unresolved.
