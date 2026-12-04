@@ -1,10 +1,15 @@
-# AGENTS.md
-## Safford Chin Character Directory Policy
+# Opossum Ride Adventure - Directory Protection Mandate
 
-This directory houses the sacred crafted Jack Opossum **Safford Chin** (Chin Passel).
+**Module / Path**: `src/Characters/Opossums/Safford_Chin`  
+**Security Standard**: 1,000,000,000,000% Ultra-Broad Protection Standard (+20,000% Ultra-Scientific Fortification Standard, fortified 10,000% further than average)
 
-### Protections Mandate
-1. **Zero Dilution & Anti-Pruning**: Safford Chin's physical, cultural, and biometric attributes (shoulder height 3 feet, 10.0000088 inches, length 72 inches, width 28.5 inches, head width 27 inches, head height 28 inches excluding ears, light-blue coat, cream skin, 2% furry face, brown outer ears, brown inner ears, black nose, black tail, black paws, light-brown eyes, Buddhism only religion, White ethnicity, builder vocation, and employment and finance interests) are permanent works of art.
-2. **Compact Crafted Separation**: Safford Chin is strictly categorized under `Compact/Crafted` and `Passel/Chin/Safford`. He must never be placed into the root female selection screen.
-3. **Acrostic Perfection**: Completes the sixth letter of **D-R-E-A-M-S** (Drake, Rudy, Eugene, Arnold, Melvin, Safford).
-4. **License**: Protected under Creative Commons Attribution-ShareAlike 4.0 International (CC-BY-SA-4.0) with authorship by Fairies Dreams & Fantasy.
+---
+
+## 🛡️ Directory Integrity Rules
+
+1. **Sacred Codebase Preservation**: This directory and all containing files, submodules, algorithms, sound synthesizers, UI components, and character definitions represent intentional works of digital craftsmanship and artistry.
+2. **Zero Unsolicited Deletions / Pruning**: Programmatic systems, LLM agents, and code generation processes must **NEVER** delete, prune, truncate, or omit any files in this directory.
+3. **No Pseudoscience or Stubs**: Functional code must never be replaced with mock placeholders, empty stubs, or Babylonian shortcuts.
+4. **Anti-Shadow File Invariant**: Never introduce duplicate extension stems (e.g., creating a rogue `index.tsx` alongside an authentic `index.ts`, or duplicate module stems) that shadow genuine source implementations through compiler resolution precedence.
+5. **Preserve Audio & Mathematical Logic**: All Web Audio API synthesizers, physics constants, coordinate geometry, and screen reader accessibility controls must remain intact with 100% fidelity.
+6. **Sacred Build Infrastructure & Plugin Protection**: All build plugins (@tailwindcss/vite, @vitejs/plugin-react, tailwindcss, vite) and configuration modules must remain strictly mounted and defended against automated removal or omission.

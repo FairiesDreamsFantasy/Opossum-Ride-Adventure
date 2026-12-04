@@ -41,7 +41,7 @@ import { DOMEngine } from "../../DOM";
 import { MelissaOpossum, AshleyOpossum, AmaraQinOpossum, SaffronRoseOpossum, JalissaChinOpossum, ArdenRosieOpossum, JahmellaRoseOpossum, DagmarKoneReynoldsOpossum } from "../../../Characters/Opossums";
 import { AIGeneratedOpossum } from "../../../Characters/Opossums/AI-Generated/Drawing";
 import { MonkeyCharacterModel } from "../../../Characters/Monkeys";
-import { MooseCharacterModel } from "../../../Characters/Moose";
+import { MooseCharacterModel } from "../../../Characters/Deer/Moose";
 import { VirtualHardwareController, VirtualSysMetrics } from "../../Hardware_Virtualization";
 import { ProceduralSoundSystem, RHYTHM_PROFILES } from "../../Sound";
 import { VisualRenderingFilterEngine, VisualStateSettings, VisualPaletteType, VISUAL_CONSTANTS } from "../../Visuals";

@@ -4,6 +4,29 @@
  */
 
 import { MooseGeneral } from "./General";
+import JosephMoose, { JosephCharacterDescription, drawJoseph2D, drawJoseph3D, drawJosephPolygons, drawJosephPixelations } from "./Joseph";
+import BalthazarMoose, { BalthazarCharacterDescription, drawBalthazar2D, drawBalthazarPixelations } from "./Balthazar";
+import { drawBalthazar3D } from "./Balthazar/Animations/3-D";
+import { drawBalthazarPolygons } from "./Balthazar/Animations/Polygons";
+import TristanMoose, {
+  TristanCharacterDescription,
+  TristanMooseGeneral,
+  TRISTAN_DIMENSIONS,
+  TRISTAN_DESCRIPTION,
+  TRISTAN_COLOR_PALETTE,
+  drawTristan2D,
+  drawTristan3D,
+  drawTristanPolygons,
+  drawTristanPixelations,
+  TristanTelemetryBridgeC,
+  TristanKinematicsKernelCPP,
+  TristanBehaviorFSM_CSharp,
+  TristanGrowthModelerPython,
+  TristanAudioGuardRust,
+  TristanSpatialProximityWASM
+} from "./Tristan";
+import { MooseKinematicsKernelCPP } from "./C_Plus_Plus";
+import { MooseHoofBufferGuardRust } from "./Rust";
 
 export function drawMoose3D(
   ctx: CanvasRenderingContext2D,
@@ -149,7 +172,50 @@ export const MooseCharacterModel = {
     draw3D: (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) => {
       drawMoose3D(ctx, x, y, w, h, false, "#f3f4f6");
     }
+  },
+  Joseph: {
+    draw3D: drawJoseph3D
+  },
+  Balthazar: {
+    draw3D: (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) => {
+      drawMoose3D(ctx, x, y, w, h, true, "#D4AF37");
+    }
+  },
+  Tristan: {
+    draw3D: drawTristan3D
   }
 };
 
-export { MooseGeneral };
+export {
+  MooseGeneral,
+  JosephMoose,
+  JosephCharacterDescription,
+  drawJoseph2D,
+  drawJoseph3D,
+  drawJosephPolygons,
+  drawJosephPixelations,
+  BalthazarMoose,
+  BalthazarCharacterDescription,
+  drawBalthazar2D,
+  drawBalthazar3D,
+  drawBalthazarPolygons,
+  drawBalthazarPixelations,
+  TristanMoose,
+  TristanCharacterDescription,
+  TristanMooseGeneral,
+  TRISTAN_DIMENSIONS,
+  TRISTAN_DESCRIPTION,
+  TRISTAN_COLOR_PALETTE,
+  drawTristan2D,
+  drawTristan3D,
+  drawTristanPolygons,
+  drawTristanPixelations,
+  TristanTelemetryBridgeC,
+  TristanKinematicsKernelCPP,
+  TristanBehaviorFSM_CSharp,
+  TristanGrowthModelerPython,
+  TristanAudioGuardRust,
+  TristanSpatialProximityWASM,
+  MooseKinematicsKernelCPP,
+  MooseHoofBufferGuardRust
+};

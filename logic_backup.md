@@ -123,7 +123,7 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 ---
 
 ## 4. Security & Protection Covenant
-- All 5,378 `src/` directories plus root `/` and `scripts/` contain an active `AGENTS.md` shield (5,383 total including `public/Assets/` code directories).
+- All 5,401 `src/` directories plus root `/` and `scripts/` contain an active `AGENTS.md` shield (5,406 total including `public/Assets/` code directories).
 - ZERO stubbing, ZERO simplifications, ZERO deletions.
 - Full verification recorded in `PROTECTIONS_NOTICES.md`.
 
@@ -619,3 +619,13 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 - **Crafted Registry Synchronization**: Updated `src/System/Registry/Characters/Opossums/Crafted/README.md` and `General/index.tsx` to register all **24 sacred crafted Jills** (`DaleJasmineRegistry`, `QiJasmineRegistry`, `JamieJasmineRegistry`, `JacintaOpossumRegistry`, `CamrynOpossumRegistry`), matching `CraftedOpossumsRegistryIndex` and `OPOSSUM_CHARACTERS`.
 - **Directory Protection Shield Completion**: Created 255 missing `AGENTS.md` files (root `/`, `scripts/`, and all 253 uncovered `src/` subdirectories) so 100% of `src/` (`5,378 / 5,378` directories) is shielded, and updated 48 `Module / Path` headers across `src/Arena/Wilderness/{Desert,Forest,Mountains,Plain}/`.
 
+---
+
+## 36. New Moose Villain Tristan, `Characters/Deer/Moose/` Consolidation & Registry Upgrade (`v0.1.0.8`)
+- **`Characters/Moose/` -> `Characters/Deer/Moose/` Merge**: Consolidated `Balthazar/`, `Joseph/`, `C_Plus_Plus/`, and `Rust/` under `src/Characters/Deer/Moose/`, deleted duplicate `src/Characters/Moose/`, and updated `Characters/index.tsx`, `Play_Area/index.tsx`, `Graphical_Renderer/index.tsx`, `Physics/index.tsx`, `Structure_Mirror.ts`, and `LOGIC_BACKUP.md`.
+- **Registry Upgrade (`System/Registry/Characters/Deer/Moose/`)**: Upgraded `System/Registry/Characters/Moose/` to `System/Registry/Characters/Deer/Moose/`, added `Tristan/index.tsx` and `Deer/index.tsx`, wired `Deer` & `Moose` into `System/Registry/Characters/index.tsx`, and removed legacy `Registry/Characters/Moose/`.
+- **Tristan Moose Villain (`src/Characters/Deer/Moose/Tristan/`)**:
+  - **Biometrics & Palette**: Oversized rapid-growth yearling bull (`7 ft` shoulder height), **Platinum** (`#E5E4E2`) coat, **Gray** (`#808080`) antlers, **Green** (`#16A34A`) eyes, **Gold** (`#D4AF37`) hooves, **Reddish-brown** (`#8B3A2B`) muzzle tip covering **`10%`** from tip of muzzle.
+  - **Lore & Status**: **Christianity (Exclusively)**; materialistic, greedy capitalist and tax protester; `$20,999,894.82` estimated debt after firing for causing chaos at a taxation office; blew up an ice cream factory in revenge and stayed fugitive for years; currently **serving prison time** (`foundIn: "Prison (not yet implemented, planned for future release)"`).
+  - **Modules & Polyglot Kernels**: Standardized `Description/`, `Dimensions/`, `Animations/{2-D,3-D,Geometry,Movements,Pixelations,Polygons,Color_Palette/{Pattern_Palette,Texture_Palette}}/`, `Sound/Synthesizer/`, `General/`, `README.md`, `LICENSE.md`, plus `C/`, `C_Plus_Plus/`, `C_Sharp/`, `Python/`, `Rust/`, and `Web_Assembly/` kernels.
+- **READMEs & `AGENTS.md` Integrity**: Updated `Characters/README.md`, `Characters/Deer/README.md`, and `Characters/Deer/Moose/README.md`, generated 24 new `AGENTS.md` shields, and repaired 305 moved `Module / Path` headers (`5,401 / 5,401` `src/` dirs covered; `5,406` total `AGENTS.md` shields; `0` shadow stems).

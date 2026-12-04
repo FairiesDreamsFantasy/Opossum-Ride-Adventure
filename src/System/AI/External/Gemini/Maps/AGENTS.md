@@ -1,22 +1,15 @@
-# System/AI/External/Gemini/Maps/ — Maps, Earth & Street View Subsystem
+# Opossum Ride Adventure - Directory Protection Mandate
 
-## Sovereign Rules & Architectural Directives
+**Module / Path**: `src/System/AI/External/Gemini/Maps`  
+**Security Standard**: 1,000,000,000,000% Ultra-Broad Protection Standard (+20,000% Ultra-Scientific Fortification Standard, fortified 10,000% further than average)
 
-1. **Native HTML5 Canvas Rendering**:
-   - The game canvas executes 100% of all visual rendering.
-   - Prohibit iframes, mini-maps, or third-party web overlays that introduce visual clutter.
+---
 
-2. **Continuous Real-World Topography (`Earth/`)**:
-   - Elevation profiles translate into continuous mathematical splines for track incline, downhill velocity, and natural jump ramps.
-   - Grade percentages ($\Delta z / \Delta x$) directly determine physical friction and player inertia.
+## 🛡️ Directory Integrity Rules
 
-3. **Street View Panoramic Vectors (`Street_View/`)**:
-   - 360° heading paths, lateral bounds, and canopy density guide level obstacles.
-   - Ambush Feral Pigs spawn in high-density canopy blind spots; charging Moose spawn in open clearance paths.
-
-4. **Zero-Input Automation**:
-   - Level generation is 100% automated based on level progressions and biogeographical habitat coordinates.
-   - No manual user prompts required during active gameplay.
-
-5. **Single API Key Model**:
-   - Uses the unified player-provided key configured in the "Insert AI" modal.
+1. **Sacred Codebase Preservation**: This directory and all containing files, submodules, algorithms, sound synthesizers, UI components, and character definitions represent intentional works of digital craftsmanship and artistry.
+2. **Zero Unsolicited Deletions / Pruning**: Programmatic systems, LLM agents, and code generation processes must **NEVER** delete, prune, truncate, or omit any files in this directory.
+3. **No Pseudoscience or Stubs**: Functional code must never be replaced with mock placeholders, empty stubs, or Babylonian shortcuts.
+4. **Anti-Shadow File Invariant**: Never introduce duplicate extension stems (e.g., creating a rogue `index.tsx` alongside an authentic `index.ts`, or duplicate module stems) that shadow genuine source implementations through compiler resolution precedence.
+5. **Preserve Audio & Mathematical Logic**: All Web Audio API synthesizers, physics constants, coordinate geometry, and screen reader accessibility controls must remain intact with 100% fidelity.
+6. **Sacred Build Infrastructure & Plugin Protection**: All build plugins (@tailwindcss/vite, @vitejs/plugin-react, tailwindcss, vite) and configuration modules must remain strictly mounted and defended against automated removal or omission.

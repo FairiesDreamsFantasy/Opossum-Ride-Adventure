@@ -11,7 +11,7 @@ import { PlaceResolver } from "../../Resolver";
 import { GeminiSystem } from "../../../AI/External/Gemini";
 import { getDeterministicSeed } from "../../../Utilities/General";
 import { MonkeyCharacterModel } from "../../../../Characters/Monkeys";
-import { MooseCharacterModel } from "../../../../Characters/Moose";
+import { MooseCharacterModel } from "../../../../Characters/Deer/Moose";
 import { GeneralEngineUtils } from "../General";
 import { IntegrityShadow } from "../../../Security/Phantom/Integrity_Shadow";
 import { SymbioticAnchor } from "../../../Security/Phantom/Cryptographic_Anchor";

@@ -1,7 +1,15 @@
-# AGENTS.md - The Grand Orchard Narration Module
+# Opossum Ride Adventure - Directory Protection Mandate
 
-## Architectural & Integrity Directives
-- **Subarena**: The Grand Orchard (Garden Arena).
-- **Substrate**: Sun-dappled grassy orchard loam.
-- **Acoustic Profile**: Open canopy breeze RT60 ~0.7s.
-- Zero-stubbing and anti-simplification protection strictly enforced.
+**Module / Path**: `src/System/AI/In-Game/Category/Accessibility/Narration/Arena/Garden/The_Grand_Orchard`  
+**Security Standard**: 1,000,000,000,000% Ultra-Broad Protection Standard (+20,000% Ultra-Scientific Fortification Standard, fortified 10,000% further than average)
+
+---
+
+## 🛡️ Directory Integrity Rules
+
+1. **Sacred Codebase Preservation**: This directory and all containing files, submodules, algorithms, sound synthesizers, UI components, and character definitions represent intentional works of digital craftsmanship and artistry.
+2. **Zero Unsolicited Deletions / Pruning**: Programmatic systems, LLM agents, and code generation processes must **NEVER** delete, prune, truncate, or omit any files in this directory.
+3. **No Pseudoscience or Stubs**: Functional code must never be replaced with mock placeholders, empty stubs, or Babylonian shortcuts.
+4. **Anti-Shadow File Invariant**: Never introduce duplicate extension stems (e.g., creating a rogue `index.tsx` alongside an authentic `index.ts`, or duplicate module stems) that shadow genuine source implementations through compiler resolution precedence.
+5. **Preserve Audio & Mathematical Logic**: All Web Audio API synthesizers, physics constants, coordinate geometry, and screen reader accessibility controls must remain intact with 100% fidelity.
+6. **Sacred Build Infrastructure & Plugin Protection**: All build plugins (@tailwindcss/vite, @vitejs/plugin-react, tailwindcss, vite) and configuration modules must remain strictly mounted and defended against automated removal or omission.

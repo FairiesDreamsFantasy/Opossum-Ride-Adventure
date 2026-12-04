@@ -17,7 +17,7 @@ import {
   resolveRiderMountLayout
 } from "./CraftedOpossumRenderKernel";
 import { MonkeyCharacterModel } from "../../../../Characters/Monkeys";
-import { MooseCharacterModel } from "../../../../Characters/Moose";
+import { MooseCharacterModel } from "../../../../Characters/Deer/Moose";
 import { drawGoatCameo2D, drawGoatCameo3D } from "../../../../Characters/Goats";
 
 import { drawEdibleItem, getEdibleItemName } from "./Items";

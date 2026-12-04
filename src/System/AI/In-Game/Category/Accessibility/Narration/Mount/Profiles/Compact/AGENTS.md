@@ -1,16 +1,15 @@
-# AGENTS.md - Compact Opossum Mount Narration Integrity Shield
+# Opossum Ride Adventure - Directory Protection Mandate
 
-## Security & Code Hardening Directives
+**Module / Path**: `src/System/AI/In-Game/Category/Accessibility/Narration/Mount/Profiles/Compact`  
+**Security Standard**: 1,000,000,000,000% Ultra-Broad Protection Standard (+20,000% Ultra-Scientific Fortification Standard, fortified 10,000% further than average)
 
-1. **NO TRUNCATION / NO OMISSION**: All 8 compact crafted opossum mount narration profiles in this directory must remain fully written with zero stubbing, omissions, or simplifications.
-2. **MANDATORY BIOMETRICS**: Profiles MUST format exact substrings for `shoulder height`, `inches`, `head width`, and `head height` to pass `MountNarrationEngine.validateProfileIntegrity` without logging dilution warnings.
-3. **COMPACT CALIBRATION**: Narration must explicitly incorporate compact rider height limits (up to 4 feet and 4.44 inches).
-4. **PROTECTED COMPACT FLEET**:
-   - Drake Kone-Reynolds (`drake_kone_reynolds`)
-   - Rudy Kone-Reynolds (`rudy_kone_reynolds`)
-   - Eugene Rose (`eugene_rose`)
-   - Arnold Rose (`arnold_rose`)
-   - Melvin Qin (`melvin_qin`)
-   - Safford Chin (`safford_chin`)
-   - Ivan Opossum (`ivan_opossum`)
-   - Isaac Opossum (`isaac_opossum`)
+---
+
+## 🛡️ Directory Integrity Rules
+
+1. **Sacred Codebase Preservation**: This directory and all containing files, submodules, algorithms, sound synthesizers, UI components, and character definitions represent intentional works of digital craftsmanship and artistry.
+2. **Zero Unsolicited Deletions / Pruning**: Programmatic systems, LLM agents, and code generation processes must **NEVER** delete, prune, truncate, or omit any files in this directory.
+3. **No Pseudoscience or Stubs**: Functional code must never be replaced with mock placeholders, empty stubs, or Babylonian shortcuts.
+4. **Anti-Shadow File Invariant**: Never introduce duplicate extension stems (e.g., creating a rogue `index.tsx` alongside an authentic `index.ts`, or duplicate module stems) that shadow genuine source implementations through compiler resolution precedence.
+5. **Preserve Audio & Mathematical Logic**: All Web Audio API synthesizers, physics constants, coordinate geometry, and screen reader accessibility controls must remain intact with 100% fidelity.
+6. **Sacred Build Infrastructure & Plugin Protection**: All build plugins (@tailwindcss/vite, @vitejs/plugin-react, tailwindcss, vite) and configuration modules must remain strictly mounted and defended against automated removal or omission.

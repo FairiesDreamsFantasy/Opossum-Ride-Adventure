@@ -8,11 +8,14 @@ import { OpossumsAttributesRegistry } from "./Opossums/Attributes";
 import { OpossumsRegistryIndex } from "./Opossums/Index";
 import { RidersRegistryIndex } from "./Riders/Index";
 import { PigsCharacterRegistry } from "./Pigs";
+import { DeerRegistry, MooseRegistry } from "./Deer";
 
 export const CharactersRegistryIndex = {
   Opossums: OpossumsRegistryIndex,
   Riders: RidersRegistryIndex,
   Pigs: PigsCharacterRegistry,
+  Deer: DeerRegistry,
+  Moose: MooseRegistry,
   version: "1.0.0-scientific",
   standard: "100,000,000,000%_ULTRA_BROAD",
   timestamp: new Date().toISOString()
@@ -29,6 +32,8 @@ export const CharactersRegistry = {
   Opossums: OpossumsRegistry,
   OpossumsAttributes: OpossumsAttributesRegistry,
   Pigs: PigsCharacterRegistry,
+  Deer: DeerRegistry,
+  Moose: MooseRegistry,
   Index: CharactersRegistryIndex,
   timestamp: new Date().toISOString()
 };
