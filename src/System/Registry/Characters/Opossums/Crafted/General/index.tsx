@@ -22,15 +22,20 @@ import { OliviaChinRegistry } from "../Olivia_Chin";
 import { DaisyRoseRegistry } from "../Daisy_Rose";
 import { CallieRoseRegistry } from "../Callie_Rose";
 import { StaceyJasminRegistry } from "../Stacey_Jasmin";
+import { DaleJasmineRegistry } from "../Dale_Jasmine";
+import { QiJasmineRegistry } from "../Qi_Jasmine";
+import { JamieJasmineRegistry } from "../Jamie_Jasmine";
+import { JacintaOpossumRegistry } from "../Jacinta_Opossum";
+import { CamrynOpossumRegistry } from "../Camryn_Opossum";
 
 /**
  * Registry of Crafted Opossums
- * Provides ultra-precise lookup data for all handcrafted, named female opossum characters (19 Sacred Jills).
+ * Provides ultra-precise lookup data for all handcrafted, named female opossum characters (24 Sacred Jills).
  */
 export const CraftedOpossumsRegistry = {
   id: "crafted_opossums",
-  description: "Comprehensive lookup registry for all 19 sacred crafted female opossum characters.",
-  count: 19,
+  description: "Comprehensive lookup registry for all 24 sacred crafted female opossum characters.",
+  count: 24,
   characters: [
     MelissaOpossumRegistry,
     AshleyOpossumRegistry,
@@ -50,7 +55,12 @@ export const CraftedOpossumsRegistry = {
     OliviaChinRegistry,
     DaisyRoseRegistry,
     CallieRoseRegistry,
-    StaceyJasminRegistry
+    StaceyJasminRegistry,
+    DaleJasmineRegistry,
+    QiJasmineRegistry,
+    JamieJasmineRegistry,
+    JacintaOpossumRegistry,
+    CamrynOpossumRegistry
   ]
 };
 

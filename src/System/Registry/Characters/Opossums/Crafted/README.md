@@ -7,9 +7,9 @@
 ---
 
 ## Overview
-This registry contains the master specifications, lookup parameters, units, and descriptions for the **19 sacred handcrafted female (Jill) opossums** created by Fairies Dreams & Fantasy.
+This registry contains the master specifications, lookup parameters, units, and descriptions for the **24 sacred handcrafted female (Jill) opossums** created by Fairies Dreams & Fantasy.
 
-## Roster (19 Sacred Jills)
+## Roster (24 Sacred Jills)
 1. Melissa Opossum
 2. Ashley Opossum
 3. Amara Qin
@@ -29,7 +29,12 @@ This registry contains the master specifications, lookup parameters, units, and 
 17. Daisy Rose
 18. Callie Rose
 19. Stacey Jasmin
+20. Dale Jasmine
+21. Qi Jasmine
+22. Jamie Jasmine
+23. Jacinta Opossum
+24. Camryn Opossum
 
 ## Anti-Dilution Safeguards
-- Strictly guarded by `CraftedOpossumsRegistryIndex.validateIntegrity()` which enforces a strict 19-Jill count and female gender verification.
+- Strictly guarded by `CraftedOpossumsRegistryIndex.validateIntegrity()` which enforces a strict 24-Jill count and female gender verification.
 - Zero stubbing, zero truncation, and zero pseudoscience permitted.
