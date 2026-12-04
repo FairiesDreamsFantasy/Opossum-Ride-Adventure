@@ -18,7 +18,7 @@
 
 ---
 
-## 2. Character Registry & Passel Hierarchy (19 Sacred Female Opossums + Crafted Jacks)
+## 2. Character Registry & Passel Hierarchy (24 Sacred Female Opossums + Crafted Jacks)
 
 ### Rose Passel
 1. **Saffron Rose (Jill)**
@@ -123,7 +123,7 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 ---
 
 ## 4. Security & Protection Covenant
-- All 4,581+ directories contain an active `AGENTS.md` shield.
+- All 5,378 `src/` directories plus root `/` and `scripts/` contain an active `AGENTS.md` shield (5,383 total including `public/Assets/` code directories).
 - ZERO stubbing, ZERO simplifications, ZERO deletions.
 - Full verification recorded in `PROTECTIONS_NOTICES.md`.
 
@@ -612,3 +612,10 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 ## 34. Container Wake-Up Truncation Defense (`scripts/server-sentinel.js`, `v0.1.0.8`)
 - **Root `.zip` Degassing**: Removes `opossum-ride-adventure.zip` / rogue `.zip` files from root `.`, `public/`, and `dist/`, and cleans `dist/assets/` collisions before Vite launches.
 - **Non-Destructive Recovery**: Checks `CRITICAL_SOURCE_PATHS` across `src/` (`App.tsx`, `System/{UI,Engine,Registry,Sound,Utilities}`, `World/1/Levels`, `Resolution/`, `Integrity_Web.ts`). When missing, fetches `origin/main`, syncs index via `git read-tree origin/main`, and restores only missing tracked files via `git checkout-index --stdin -z` (preserving all local edits), refusing to boot Vite if critical modules remain unresolved.
+
+---
+
+## 35. Crafted 24-Jill Registry Sync & Complete `AGENTS.md` Directory Protection Coverage (`v0.1.0.8`)
+- **Crafted Registry Synchronization**: Updated `src/System/Registry/Characters/Opossums/Crafted/README.md` and `General/index.tsx` to register all **24 sacred crafted Jills** (`DaleJasmineRegistry`, `QiJasmineRegistry`, `JamieJasmineRegistry`, `JacintaOpossumRegistry`, `CamrynOpossumRegistry`), matching `CraftedOpossumsRegistryIndex` and `OPOSSUM_CHARACTERS`.
+- **Directory Protection Shield Completion**: Created 255 missing `AGENTS.md` files (root `/`, `scripts/`, and all 253 uncovered `src/` subdirectories) so 100% of `src/` (`5,378 / 5,378` directories) is shielded, and updated 48 `Module / Path` headers across `src/Arena/Wilderness/{Desert,Forest,Mountains,Plain}/`.
+
