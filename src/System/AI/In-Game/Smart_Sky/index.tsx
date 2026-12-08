@@ -71,8 +71,10 @@ export class SmartSky {
   }
 
   public static async getDynamicAtmosphere(context: string): Promise<string> {
-    const { GeminiSystem } = await import("../../External/Gemini");
-    if (!GeminiSystem.isReady()) return "Standard Atmosphere";
+    const { GeminiSystem, DEFAULT_GEMINI_MODEL, GeminiSafety } = await import("../../External/Gemini");
+    if (!GeminiSystem.isReady() || GeminiSystem.getRateLimiterStatus().isDriftLockoutActive) {
+      return "Standard Atmosphere";
+    }
 
     try {
       const state = this.getCurrentState();
@@ -80,12 +82,28 @@ export class SmartSky {
       
       const client = GeminiSystem.getClient();
       if (client) {
-        const selectedModel = GeminiSystem.getConfig()?.selectedModel || "gemini-flash-latest";
+        const selectedModel = GeminiSystem.getConfig()?.selectedModel || DEFAULT_GEMINI_MODEL;
         const result = await client.models.generateContent({
           model: selectedModel,
-          contents: prompt
+          contents: prompt,
+          config: GeminiSystem.buildModelRequestConfig(selectedModel)
         });
-        return result.text.trim();
+        const rawText = (result.text || "").trim();
+        const postCheck = GeminiSafety.validateOutput(rawText, "SMART_SKY_ATMOSPHERE");
+        if (postCheck.violationDetected) {
+          GeminiSystem.recordDriftIncident({
+            modelId: selectedModel,
+            userPrompt: prompt,
+            rawOutput: rawText,
+            sourceModule: "SMART_SKY_ATMOSPHERE",
+            violationRules: postCheck.reasons
+          });
+          return "Standard Atmosphere";
+        }
+        if (rawText) {
+          GeminiSystem.recordCleanResponse();
+          return rawText;
+        }
       }
     } catch (e) {}
     return "Standard Atmosphere";

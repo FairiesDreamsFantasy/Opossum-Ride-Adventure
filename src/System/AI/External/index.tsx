@@ -12,6 +12,9 @@ import {
   GeminiConfig, 
   AIVisualsMode, 
   AITier, 
+  AIStrength,
+  DEFAULT_GEMINI_MODEL,
+  STRENGTH_POLICIES,
   SystemInstructionFormat, 
   AVAILABLE_GEMINI_MODELS,
   TTSVoice,
@@ -53,7 +56,7 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
   const [isInstructionsExpanded, setIsInstructionsExpanded] = useState(false);
 
   // Model selection
-  const [selectedModel, setSelectedModel] = useState("gemini-flash-latest");
+  const [selectedModel, setSelectedModel] = useState(DEFAULT_GEMINI_MODEL);
 
   // Generation switches
   const [generateLevelsOnDemand, setGenerateLevelsOnDemand] = useState(false);
@@ -100,10 +103,12 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
     }
   }, []);
 
-  // Listen to quota/usage updates for real-time precise stats
+  // Listen to quota/usage & drift containment updates for real-time precise stats
   const [, setQuotaTrigger] = useState(0);
   useEffect(() => {
     return GeminiSystem.subscribe(() => {
+      const liveStrength = GeminiSystem.getRateLimiterStatus().strength;
+      setStrength(liveStrength);
       setQuotaTrigger(prev => prev + 1);
     });
   }, []);
@@ -157,6 +162,7 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
 
   const handleClear = () => {
     setApiKey("");
+    setStrength("Light");
     setStatus("Idle");
     setIsConfigured(false);
     setSelectedTier("Free");
@@ -169,7 +175,7 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
     setFetchLocalArenas(true);
     setSystemInstructions("");
     setInstructionsFormat("markdown");
-    setSelectedModel("gemini-flash-latest");
+    setSelectedModel(DEFAULT_GEMINI_MODEL);
     setGenerateLevelsOnDemand(false);
     setAiGeneratedOpossums(true);
     setLiveEnabled(false);
@@ -190,7 +196,7 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
       fetchLocalArenasEnabled: true,
       systemInstructions: "",
       instructionsFormat: "markdown",
-      selectedModel: "gemini-flash-latest",
+      selectedModel: DEFAULT_GEMINI_MODEL,
       generateLevelsOnDemand: false,
       aiGeneratedOpossums: true,
       liveEnabled: false
@@ -249,6 +255,7 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
   };
 
   const stats = GeminiSystem.getDetailedStats();
+  const rateLimiterStatus = GeminiSystem.getRateLimiterStatus();
 
   const allVisualModes: { mode: AIVisualsMode; isHighPower?: boolean }[] = [
     { mode: "Pixelations Only" },
@@ -312,6 +319,12 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
                   type="button"
                   onClick={() => {
                     setSelectedTier("Free");
+                    const activeMeta = AVAILABLE_GEMINI_MODELS.find(m => m.id === selectedModel);
+                    if (activeMeta?.tierRequirement === "Paid") {
+                      setSelectedModel(DEFAULT_GEMINI_MODEL);
+                      GeminiSystem.setModel(DEFAULT_GEMINI_MODEL);
+                    }
+                    GeminiSystem.setTier("Free");
                     playProceduralSound("tick");
                   }}
                   className={`px-3 py-2 rounded text-xs font-bold uppercase border transition min-h-[44px] ${
@@ -368,16 +381,22 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
 
         {/* GEMINI MODEL SELECTION SECTION */}
         <section className="mb-6 bg-black/50 p-4 rounded border border-green-900/80">
-          <h2 className="text-sm font-bold uppercase text-green-300 border-b border-green-800 pb-2 mb-3">
-            Gemini Model Selection
-          </h2>
+          <div className="flex flex-wrap items-center justify-between border-b border-green-800 pb-2 mb-3 gap-2">
+            <h2 className="text-sm font-bold uppercase text-green-300">
+              Gemini Model Selection
+            </h2>
+            <span className="text-[10px] font-bold uppercase text-emerald-300 bg-emerald-950/70 border border-emerald-700 px-2 py-0.5 rounded">
+              Default Free: {DEFAULT_GEMINI_MODEL}
+            </span>
+          </div>
           <p className="text-[10px] text-green-500 mb-3">
-            Choose the Gemini AI model used for procedural world generation, terminal chatters, and opponent logic:
+            Choose the Gemini AI model used for procedural world generation, terminal chatters, and opponent logic. Gemini 4 Hydrogen is now the default Free model:
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {AVAILABLE_GEMINI_MODELS.map((model) => {
               const isSelected = selectedModel === model.id;
               const isPaidModel = model.tierRequirement === "Paid";
+              const isDefaultModel = model.id === DEFAULT_GEMINI_MODEL;
               const isAvailable = !isPaidModel || isPaid;
 
               return (
@@ -399,19 +418,33 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
                       : "bg-black/40 border-zinc-900 text-zinc-600 cursor-not-allowed"
                   }`}
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold">{model.name}</span>
-                    {isSelected && (
-                      <span className="text-[9px] bg-green-500 text-black px-1.5 py-0.5 rounded font-extrabold">
-                        ACTIVE
-                      </span>
-                    )}
-                    {isPaidModel && !isSelected && (
-                      <span className="text-[9px] text-amber-400 border border-amber-900 px-1.5 py-0.5 rounded">
-                        PAID TIER
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1 shrink-0">
+                      {isDefaultModel && (
+                        <span className="text-[9px] bg-emerald-950 text-emerald-300 border border-emerald-700 px-1.5 py-0.5 rounded font-bold">
+                          DEFAULT
+                        </span>
+                      )}
+                      {isSelected && (
+                        <span className="text-[9px] bg-green-500 text-black px-1.5 py-0.5 rounded font-extrabold">
+                          ACTIVE
+                        </span>
+                      )}
+                      {isPaidModel ? (
+                        <span className="text-[9px] text-amber-400 border border-amber-900 px-1.5 py-0.5 rounded font-bold">
+                          PAID TIER
+                        </span>
+                      ) : (
+                        <span className="text-[9px] text-green-400 border border-green-900 px-1.5 py-0.5 rounded font-bold">
+                          FREE
+                        </span>
+                      )}
+                    </div>
                   </div>
+                  <span className="text-[9px] text-green-400/80 font-mono mt-0.5 block">
+                    {model.id}
+                  </span>
                   <span className="text-[9px] text-green-600 mt-1 block">
                     {model.description}
                   </span>
@@ -419,6 +452,97 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
               );
             })}
           </div>
+        </section>
+
+        {/* AI STRENGTH & DRIFT-CONTROL CALIBRATION TOGGLE */}
+        <section className="mb-6 bg-black/50 p-4 rounded border border-green-900/80">
+          <div className="flex flex-wrap items-center justify-between border-b border-green-800 pb-2 mb-3 gap-2">
+            <h2 className="text-sm font-bold uppercase text-green-300">
+              AI Strength &amp; Drift-Control Shield
+            </h2>
+            <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${
+              rateLimiterStatus.isDriftLockoutActive
+                ? "bg-red-950 text-red-300 border-red-700"
+                : rateLimiterStatus.consecutiveDrifts > 0
+                ? "bg-amber-950 text-amber-300 border-amber-700"
+                : "bg-emerald-950/70 text-emerald-300 border-emerald-700"
+            }`}>
+              {rateLimiterStatus.isDriftLockoutActive
+                ? `Lockout Active (${rateLimiterStatus.driftLockoutRemainingSec}s)`
+                : `Drifts: ${rateLimiterStatus.consecutiveDrifts}/${rateLimiterStatus.maxConsecutiveDrifts} · Session: ${rateLimiterStatus.totalSessionDrifts}`}
+            </span>
+          </div>
+          <p className="text-[10px] text-green-500 mb-3">
+            Select quota strength and reasoning depth. Recalibrated safeguards automatically step down strength and engage temporary cooldown containment if model drift is detected:
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {(["Light", "Medium", "Heavy"] as AIStrength[]).map((level) => {
+              const policy = STRENGTH_POLICIES[level];
+              const isSelected = strength === level;
+              const subtitle =
+                level === "Light"
+                  ? "Zero-Spike & Strict Drift Lock"
+                  : level === "Medium"
+                  ? "Balanced Pace & Auto Step-Down"
+                  : "High Throughput & Guarded Cap";
+
+              return (
+                <button
+                  key={level}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => {
+                    setStrength(level);
+                    GeminiSystem.setStrength(level);
+                    playProceduralSound("tick");
+                  }}
+                  className={`text-left p-3 rounded border transition min-h-[44px] flex flex-col justify-between ${
+                    isSelected
+                      ? "bg-green-900/80 border-green-400 text-white shadow-[0_0_12px_rgba(34,197,94,0.35)]"
+                      : "bg-zinc-900/60 border-green-900/60 text-green-300 hover:border-green-600"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold uppercase">{level}</span>
+                    {isSelected && (
+                      <span className="text-[9px] bg-green-500 text-black px-1.5 py-0.5 rounded font-extrabold">
+                        ACTIVE
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[9px] text-green-400 mt-1 block font-semibold">
+                    {subtitle}
+                  </span>
+                  <div className="text-[9px] text-green-600 mt-1.5 space-y-0.5 font-mono">
+                    <div>Cooldown: {policy.minCooldownMs / 1000}s · Burst: {policy.capacity}/min</div>
+                    <div>Floor: {policy.quotaFloorPercent}% · Drift Cap: {policy.maxConsecutiveDrifts}</div>
+                    <div>Thinking: {policy.thinkingLevel}</div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {(rateLimiterStatus.autoDownshiftedFrom || rateLimiterStatus.isDriftLockoutActive) && (
+            <div className="mt-3 p-2.5 rounded bg-amber-950/50 border border-amber-700/80 flex flex-wrap items-center justify-between gap-2 text-[10px] text-amber-200">
+              <span>
+                {rateLimiterStatus.isDriftLockoutActive
+                  ? `Containment pause active (${rateLimiterStatus.driftLockoutRemainingSec}s left) to prevent repeated model drift.`
+                  : `Drift Containment automatically stepped strength down from ${rateLimiterStatus.autoDownshiftedFrom} to ${rateLimiterStatus.strength}.`}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  GeminiSystem.resetDriftLockout();
+                  playProceduralSound("tick");
+                }}
+                className="px-2.5 py-1 rounded bg-amber-900 hover:bg-amber-800 text-amber-100 border border-amber-500 font-bold uppercase text-[9px] min-h-[32px]"
+              >
+                Reset Drift Shield
+              </button>
+            </div>
+          )}
         </section>
 
         {/* DATA & MODULE FETCHING TOGGLES (WHEN SUPPORTED) */}
@@ -733,21 +857,21 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
                 <h3 className="text-xs font-bold uppercase text-green-500 border-b border-green-900 pb-1">Adjustable Settings</h3>
                 <div className="space-y-2 text-[10px]">
                   <div className="flex items-center justify-between">
-                    <label htmlFor="ai_strength" className="text-green-300 font-semibold">AI Strength & Quota Shield:</label>
+                    <label htmlFor="ai_strength" className="text-green-300 font-semibold">AI Strength &amp; Quota Shield:</label>
                     <select 
                       id="ai_strength"
                       value={strength}
                       onChange={(e) => {
-                        const val = e.target.value as "Light" | "Medium" | "Heavy";
+                        const val = e.target.value as AIStrength;
                         setStrength(val);
                         GeminiSystem.setStrength(val);
                         playProceduralSound("tick");
                       }}
                       className="bg-black border border-green-700 rounded px-2 py-1 text-green-200 text-[10px] focus:outline-none focus:border-green-400"
                     >
-                      <option value="Light">Light (Zero-Spike Safe / 15s Cooldown)</option>
-                      <option value="Medium">Medium (Balanced / 5s Cooldown)</option>
-                      <option value="Heavy">Heavy (Full Power / 2s Cooldown)</option>
+                      <option value="Light">Light (18s Cooldown · Drift Cap 1)</option>
+                      <option value="Medium">Medium (8s Cooldown · Drift Cap 2)</option>
+                      <option value="Heavy">Heavy (4s Cooldown · Drift Cap 3)</option>
                     </select>
                   </div>
                   <div className="flex items-center justify-between">
@@ -844,7 +968,7 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
           <div className="bg-black/60 p-4 rounded border border-green-900">
             <h3 className="text-sm font-bold uppercase text-green-300 mb-2">Real-Time Quota &amp; Token Statistics</h3>
             <p className="text-[10px] text-green-500 leading-relaxed mb-3">
-              This screen-reader accessible stat feed updates in real-time. Connected Status: {status === "Connected" ? "ACTIVE_LINK" : "DISCONNECTED"}. Active Model: {stats.selectedModel}.
+              This screen-reader accessible stat feed updates in real-time. Connected Status: {status === "Connected" ? "ACTIVE_LINK" : "DISCONNECTED"}. Active Model: {stats.selectedModel}. Strength: {stats.strength} (Thinking: {rateLimiterStatus.thinkingLevel}).
             </p>
             <div className="text-[10px] font-mono grid grid-cols-2 md:grid-cols-3 gap-3">
               <div className="bg-zinc-900/60 p-2 rounded border border-green-900/50">
@@ -868,8 +992,8 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
                 <span className="text-white text-xs font-bold">{stats.quotaPercent.toFixed(1)}% ({stats.currentQuotaCalls}/{stats.maxQuotaCalls})</span>
               </div>
               <div className="bg-zinc-900/60 p-2 rounded border border-green-900/50">
-                <span className="text-green-600 block">ACTIVE MODEL:</span>
-                <span className="text-white text-[10px] font-bold truncate block">{stats.selectedModel}</span>
+                <span className="text-green-600 block">ACTIVE MODEL &amp; SHIELD:</span>
+                <span className="text-white text-[10px] font-bold truncate block">{stats.selectedModel} ({stats.strength})</span>
               </div>
             </div>
           </div>

@@ -4,7 +4,7 @@
  */
 import { useState, useEffect } from "react";
 import { OPOSSUM_UI_CONSTANTS } from "./index";
-import { GeminiSystem, GeminiSafety } from "../../../AI/External/Gemini";
+import { GeminiSystem, GeminiSafety, DEFAULT_GEMINI_MODEL } from "../../../AI/External/Gemini";
 
 export type OpossumSex = "Jill" | "Jack";
 export type OpossumTab = "PUBLIC_DOMAIN" | "CRAFTED_INSPIRED" | "NATURE_INSPIRED";
@@ -276,12 +276,20 @@ export const useOpossumAIState = () => {
       };
     }
 
+    const limiterStatus = GeminiSystem.getRateLimiterStatus();
+    if (limiterStatus.isDriftLockoutActive) {
+      return {
+        type: "error",
+        text: `Drift Containment Shield Active (${limiterStatus.consecutiveDrifts} drifted responses contained). Please wait ${limiterStatus.driftLockoutRemainingSec}s before generating again.`
+      };
+    }
+
     setIsGenerating(true);
 
     try {
       const ai = GeminiSystem.getClient();
       const currentConfig = GeminiSystem.getConfig();
-      const selectedModel = currentConfig?.selectedModel || "gemini-flash-latest";
+      const selectedModel = currentConfig?.selectedModel || DEFAULT_GEMINI_MODEL;
       const hasDwarfism = lowerPrompt.includes("dwarfism") || lowerPrompt.includes("short") || (lowerPrompt.match(/\d+ feet/) && parseInt(lowerPrompt.match(/(\d+) feet/)?.[1] || "5") < 4);
 
       const basePrompt = `You are the advanced Gemini AI Game Subsystem for "Opossum Ride Adventure" (v0.1.0.7.5).
@@ -382,16 +390,20 @@ Do not include markdown outside of the JSON block.`;
         if (!ai) throw new Error("Fullstack proxy failed and local Gemini client not initialized.");
         const result = await ai.models.generateContent({
           model: selectedModel,
-          contents: [{ text: fullInstruction }]
+          contents: [{ text: fullInstruction }],
+          config: GeminiSystem.buildModelRequestConfig(selectedModel, {
+            responseMimeType: "application/json",
+            maxOutputTokens: 1536
+          })
         });
         textResponse = result.text || "";
       }
 
-      // Safety Output Validation
+      // Safety Output Validation & Strength Drift Containment
       const outputSafety = GeminiSafety.validateOutput(textResponse, "OPOSSUM_GENERATION_OUTPUT");
       if (outputSafety.violationDetected) {
         setIsGenerating(false);
-        const driftHandled = GeminiSafety.handleModelDrift({
+        const { driftHandled, enforcement } = GeminiSystem.recordDriftIncident({
           modelId: selectedModel,
           userPrompt: prompt,
           rawOutput: textResponse,
@@ -408,9 +420,12 @@ Do not include markdown outside of the JSON block.`;
         return {
           type: "generate",
           opossum: fallbackCharacter,
-          text: "Notice: Output adjusted to comply with safety mandates. A serene companion has been synthesized."
+          text: enforcement.downshiftedFrom
+            ? `Notice: Output adjusted to comply with safety mandates and AI Strength stepped down (${enforcement.downshiftedFrom} -> ${enforcement.currentStrength}) to prevent further drift.`
+            : "Notice: Output adjusted to comply with safety mandates. A serene companion has been synthesized."
         };
       }
+      GeminiSystem.recordCleanResponse();
 
       let jsonMatch = textResponse.match(/```(?:json)?\s*([\s\S]*?)```/);
       let parsedData: any = null;

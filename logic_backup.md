@@ -629,3 +629,16 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - **Lore & Status**: **Christianity (Exclusively)**; materialistic, greedy capitalist and tax protester; `$20,999,894.82` estimated debt after firing for causing chaos at a taxation office; blew up an ice cream factory in revenge and stayed fugitive for years; currently **serving prison time** (`foundIn: "Prison (not yet implemented, planned for future release)"`).
   - **Modules & Polyglot Kernels**: Standardized `Description/`, `Dimensions/`, `Animations/{2-D,3-D,Geometry,Movements,Pixelations,Polygons,Color_Palette/{Pattern_Palette,Texture_Palette}}/`, `Sound/Synthesizer/`, `General/`, `README.md`, `LICENSE.md`, plus `C/`, `C_Plus_Plus/`, `C_Sharp/`, `Python/`, `Rust/`, and `Web_Assembly/` kernels.
 - **READMEs & `AGENTS.md` Integrity**: Updated `Characters/README.md`, `Characters/Deer/README.md`, and `Characters/Deer/Moose/README.md`, generated 24 new `AGENTS.md` shields, and repaired 305 moved `Module / Path` headers (`5,401 / 5,401` `src/` dirs covered; `5,406` total `AGENTS.md` shields; `0` shadow stems).
+
+---
+
+## 37. Gemini 4 Hydrogen Default, Strength Toggle & Drift-Containment Recalibration (`v0.1.0.8`)
+- **SDK & Default Model**: Upgraded `@google/genai@latest` in `package.json`; set `DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"` (`Gemini 4 Hydrogen`, Free Tier) across `System/AI/External/Gemini/index.tsx`, `System/AI/External/index.tsx`, `Smart_Arenas/`, `Smart_Levels/`, `Smart_Leaderboard/`, `Smart_Sky/`, `Safety/{Drifts_Found,Anti-Rape}/`, `Opossum_Selection_Screen/General/AI_State.ts`, `Registry/Arena/AI-Generated/General/`, and `server.ts`. Preserved player-supplied `"Insert AI"` key flow intact.
+- **Gemini 4 Parameter Compliance**: Added `GeminiSystem.buildModelRequestConfig(...)` to omit deprecated `temperature`/`topP`/`topK`/`candidateCount` on `gemini-4-*` models and attach `ThinkingLevel` (`LOW` / `MEDIUM` / `HIGH`) strictly for supported Gemini 3/4 reasoning models.
+- **Recalibrated Strength & Drift Containment (`STRENGTH_POLICIES` & `TokenBucketRateLimiter`)**:
+  - **Light**: `3/min` cap, `18s` cooldown, `15%` quota floor, `ThinkingLevel.LOW`, `maxConsecutiveDrifts: 1`, `2.5x` drift cooldown multiplier, `60s` lockout.
+  - **Medium**: `8/min` cap, `8s` cooldown, `10%` quota floor, `ThinkingLevel.MEDIUM`, `maxConsecutiveDrifts: 2`, `2.0x` drift cooldown multiplier, `45s` lockout.
+  - **Heavy**: `14/min` cap, `4s` cooldown, `6%` quota floor, `ThinkingLevel.HIGH`, `maxConsecutiveDrifts: 3`, `1.75x` drift cooldown multiplier, `30s` lockout.
+  - `GeminiSystem.recordDriftIncident(...)` quarantines drift via `GeminiSafety.handleModelDrift`, evicts tainted cache keys, steps down active strength (`Heavy -> Medium -> Light`), and activates temporary lockout if consecutive drift thresholds are reached.
+- **Insert AI Modal (`System/AI/External/index.tsx`)**: Added Free/Paid/Default model badges + model ID labels, tier-switch Paid-to-Free model fallback, and a dedicated **AI Strength & Drift-Control Shield** toggle synced live with `Adjustable Settings` and stats telemetry.
+

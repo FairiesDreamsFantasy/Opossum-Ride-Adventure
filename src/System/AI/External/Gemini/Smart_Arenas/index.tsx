@@ -29,14 +29,14 @@ export class SmartArenas {
     arenaId: number, 
     onProgress?: (percent: number, status: string) => void
   ): Promise<SmartArenaConfig> {
-    const { GeminiSystem } = await import("../index");
-    if (!GeminiSystem.isReady()) {
+    const { GeminiSystem, DEFAULT_GEMINI_MODEL, GeminiSafety } = await import("../index");
+    if (!GeminiSystem.isReady() || GeminiSystem.getRateLimiterStatus().isDriftLockoutActive) {
       onProgress?.(100, "Local Arena Initialized");
       return this.generateFallbackArena(arenaId);
     }
 
     try {
-      onProgress?.(15, "Connecting to Gemini Flash Latest AI Engine...");
+      onProgress?.(15, "Connecting to Gemini 4 Hydrogen AI Engine...");
 
       const prompt = `Generate a high-fidelity, scientifically plausible game Arena for "Opossum Ride Adventure" powered by advanced mathematics and computer science.
       Arena ID: ${arenaId}.
@@ -99,13 +99,32 @@ export class SmartArenas {
       if (!client) throw new Error("Gemini not initialized");
 
       onProgress?.(60, "Calculating Sabine Reverberation Tensors & Biomechanical Surface Friction...");
-      const selectedModel = GeminiSystem.getConfig()?.selectedModel || "gemini-flash-latest";
+      const selectedModel = GeminiSystem.getConfig()?.selectedModel || DEFAULT_GEMINI_MODEL;
       const result = await client.models.generateContent({
         model: selectedModel,
-        contents: prompt
+        contents: prompt,
+        config: GeminiSystem.buildModelRequestConfig(selectedModel, {
+          responseMimeType: "application/json",
+          maxOutputTokens: 2048
+        })
       });
-      const text = result.text.replace(/```json|```/g, "").trim();
+      const rawText = result.text || "";
+      const postCheck = GeminiSafety.validateOutput(rawText, "SMART_ARENAS_GENERATION");
+      if (postCheck.violationDetected) {
+        GeminiSystem.recordDriftIncident({
+          modelId: selectedModel,
+          userPrompt: prompt,
+          rawOutput: rawText,
+          sourceModule: "SMART_ARENAS_GENERATION",
+          violationRules: postCheck.reasons
+        });
+        onProgress?.(100, "Applying Safe Fallback Scientific Arena Blueprint...");
+        return this.generateFallbackArena(arenaId);
+      }
+
+      const text = rawText.replace(/```json|```/g, "").trim();
       const parsed = JSON.parse(text);
+      GeminiSystem.recordCleanResponse();
 
       onProgress?.(85, "Populating Markovian Moose, Monkey & Feral Pig Behavioral Matrices...");
       this.usedThemes.push(parsed.name);

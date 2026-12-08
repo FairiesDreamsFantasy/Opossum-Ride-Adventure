@@ -1,4 +1,4 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { SmartLevels } from "./Smart_Levels";
 import { SmartLeaderboard } from "./Smart_Leaderboard";
 import { SmartSky } from "../../In-Game/Smart_Sky";
@@ -97,10 +97,13 @@ export type AITier = "Free" | "Paid";
 export type SystemInstructionFormat = "markdown" | "html" | "text";
 
 export type TTSVoice = "Puck" | "Charon" | "Kore" | "Fenrir" | "Zephyr";
+export type AIStrength = "Light" | "Medium" | "Heavy";
+
+export const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
 
 export interface GeminiConfig {
   apiKey: string;
-  strength: "Light" | "Medium" | "Heavy";
+  strength: AIStrength;
   cloudTTS: boolean;
   ttsVoice: TTSVoice;
   smartVisuals: boolean;
@@ -132,14 +135,22 @@ export interface ModelOption {
 }
 
 export const AVAILABLE_GEMINI_MODELS: ModelOption[] = [
-  { id: "gemini-flash-latest", name: "Gemini Flash Latest", description: "Default ultra-fast next-generation reasoning, multimodal speed & 5000% scientific procedural generation", tierRequirement: "Free" },
-  { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash", description: "Standard multimodal speed & procedural level generation", tierRequirement: "Free" },
-  { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro", description: "Advanced complex spatial geometry & high-precision STEM reasoning", tierRequirement: "Free" },
+  { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen", description: "Default Free Gemini 4 fast reasoning, multimodal dialogue & scientific procedural generation", tierRequirement: "Free" },
   { id: "gemini-3.1-flash-lite", name: "Gemini 3.1 Flash Lite", description: "Ultra-low latency micro-inferences & fast state updates", tierRequirement: "Free" },
   { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash", description: "High-precision STEM reasoning & atmospheric physics simulation", tierRequirement: "Free" },
   { id: "gemini-3.8-flash-lite-tts", name: "Gemini 3.8 Flash Lite TTS", description: "High-efficiency, low-latency, cost-optimized audio generation", tierRequirement: "Free" },
   { id: "gemini-3.8-flash-tts", name: "Gemini 3.8 Flash TTS", description: "Flagship audio model for custom voice personas and vocal bursts", tierRequirement: "Free" },
-  { id: "gemini-3.1-pro-preview", name: "Gemini 3.1 Pro", description: "Advanced complex spatial geometry & mathematical landscape synthesis", tierRequirement: "Paid" }
+  { id: "gemini-4-live", name: "Gemini 4 Live", description: "Real-time low-latency native audio & voice conversation engine", tierRequirement: "Free" },
+  { id: "gemini-4-live-translate", name: "Gemini 4 Live Translate", description: "Real-time speech-to-speech voice translation engine", tierRequirement: "Free" },
+  { id: "gemini-flash-latest", name: "Gemini Flash Latest", description: "Legacy general-purpose multimodal alias for backward compatibility", tierRequirement: "Free" },
+  { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash", description: "Standard multimodal speed & procedural level generation", tierRequirement: "Free" },
+  { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro", description: "Advanced complex spatial geometry & high-precision STEM reasoning", tierRequirement: "Free" },
+  { id: "gemini-4-neon", name: "Gemini 4 Neon", description: "Paid high-intelligence Gemini 4 flagship for complex STEM, geometry & world synthesis", tierRequirement: "Paid" },
+  { id: "gemini-4-argon", name: "Gemini 4 Argon", description: "Paid balanced Gemini 4 engine for multi-level arena campaigns & opponent tactics", tierRequirement: "Paid" },
+  { id: "gemini-4-carbon", name: "Gemini 4 Carbon", description: "Paid deep-reasoning Gemini 4 engine for architectural design & rigorous proofs", tierRequirement: "Paid" },
+  { id: "gemini-3.1-flash-lite-image", name: "Gemini 3.1 Flash Lite Image", description: "Paid rapid visual concept synthesis & texture generation", tierRequirement: "Paid" },
+  { id: "gemini-nano-banana-2.1", name: "Gemini Nano Banana 2.1", description: "Paid high-resolution 1K-4K imagery & scenery synthesis", tierRequirement: "Paid" },
+  { id: "gemini-3.1-pro-preview", name: "Gemini 3.1 Pro", description: "Paid complex spatial geometry & mathematical landscape synthesis", tierRequirement: "Paid" }
 ];
 
 export const AVAILABLE_TTS_VOICES: { id: TTSVoice; label: string }[] = [
@@ -151,48 +162,80 @@ export const AVAILABLE_TTS_VOICES: { id: TTSVoice; label: string }[] = [
 ];
 
 export interface RateLimitPolicy {
-  capacity: number;              // Max burst tokens in bucket
-  refillRatePerSec: number;      // Tokens refilled per second
-  minCooldownMs: number;         // Minimum time between consecutive external calls
-  maxOutputTokens: number;       // Bound on model output tokens
-  cacheTTLMs: number;            // In-memory query memoization lifetime
-  quotaFloorPercent: number;     // Halt when remaining quota is under this percentage
+  capacity: number;                  // Max burst tokens in bucket
+  refillRatePerSec: number;          // Tokens refilled per second
+  minCooldownMs: number;             // Minimum time between consecutive external calls
+  maxOutputTokens: number;           // Bound on model output + thinking tokens
+  cacheTTLMs: number;                // In-memory query memoization lifetime
+  quotaFloorPercent: number;         // Halt when remaining quota is under this percentage
+  maxConsecutiveDrifts: number;      // Consecutive drifts tolerated before automatic containment lockout
+  driftCooldownMultiplier: number;   // Cooldown multiplier enforced immediately after any drift detection
+  driftLockoutMs: number;            // Containment pause duration when drift threshold is reached
+  thinkingLevel: ThinkingLevel;      // Calibrated Gemini 3/4 reasoning depth for this strength mode
+  strictSanitization: boolean;       // Enforce mandatory pre/post safety gate & auto step-down on drift
 }
 
-export const STRENGTH_POLICIES: Record<"Light" | "Medium" | "Heavy", RateLimitPolicy> = {
+export const STRENGTH_POLICIES: Record<AIStrength, RateLimitPolicy> = {
   Light: {
-    capacity: 4,
-    refillRatePerSec: 4 / 60,       // 4 calls/min
-    minCooldownMs: 15000,           // 15 seconds cooldown between API hits
-    maxOutputTokens: 80,
-    cacheTTLMs: 300000,             // 5 minutes caching
-    quotaFloorPercent: 10           // Cease at 10% remaining to guarantee no overruns
+    capacity: 3,
+    refillRatePerSec: 3 / 60,        // 3 calls/min sustained
+    minCooldownMs: 18000,            // 18 seconds cooldown between API hits
+    maxOutputTokens: 256,
+    cacheTTLMs: 360000,              // 6 minutes caching
+    quotaFloorPercent: 15,           // Reserve 15% remaining quota floor
+    maxConsecutiveDrifts: 1,         // Single drift triggers immediate containment pause
+    driftCooldownMultiplier: 2.5,
+    driftLockoutMs: 60000,           // 60 seconds drift containment lockout
+    thinkingLevel: ThinkingLevel.LOW,
+    strictSanitization: true
   },
   Medium: {
-    capacity: 12,
-    refillRatePerSec: 12 / 60,      // 12 calls/min
-    minCooldownMs: 5000,            // 5 seconds cooldown
-    maxOutputTokens: 150,
-    cacheTTLMs: 120000,             // 2 minutes caching
-    quotaFloorPercent: 5            // Cease at 5% remaining
+    capacity: 8,
+    refillRatePerSec: 8 / 60,        // 8 calls/min sustained
+    minCooldownMs: 8000,             // 8 seconds cooldown
+    maxOutputTokens: 512,
+    cacheTTLMs: 180000,              // 3 minutes caching
+    quotaFloorPercent: 10,           // Reserve 10% remaining quota floor
+    maxConsecutiveDrifts: 2,         // Step down to Light on first drift, lock out on 2nd consecutive drift
+    driftCooldownMultiplier: 2.0,
+    driftLockoutMs: 45000,           // 45 seconds drift containment lockout
+    thinkingLevel: ThinkingLevel.MEDIUM,
+    strictSanitization: true
   },
   Heavy: {
-    capacity: 25,
-    refillRatePerSec: 25 / 60,      // 25 calls/min
-    minCooldownMs: 2000,            // 2 seconds cooldown
-    maxOutputTokens: 300,
-    cacheTTLMs: 30000,              // 30 seconds caching
-    quotaFloorPercent: 2            // Cease at 2% remaining
+    capacity: 14,
+    refillRatePerSec: 14 / 60,       // 14 calls/min sustained (recalibrated to prevent quota spikes & drift storms)
+    minCooldownMs: 4000,             // 4 seconds cooldown
+    maxOutputTokens: 1024,
+    cacheTTLMs: 60000,               // 1 minute caching
+    quotaFloorPercent: 6,            // Reserve 6% remaining quota floor
+    maxConsecutiveDrifts: 3,         // Step down Heavy -> Medium -> Light, lock out at threshold
+    driftCooldownMultiplier: 1.75,
+    driftLockoutMs: 30000,           // 30 seconds drift containment lockout
+    thinkingLevel: ThinkingLevel.HIGH,
+    strictSanitization: true
   }
 };
+
+export interface DriftEnforcementResult {
+  currentStrength: AIStrength;
+  downshiftedFrom: AIStrength | null;
+  lockoutActive: boolean;
+  consecutiveDrifts: number;
+  lockoutSec: number;
+}
 
 export class TokenBucketRateLimiter {
   private tokens: number;
   private lastRefillTime: number;
   private lastRequestTime: number;
-  private currentStrength: "Light" | "Medium" | "Heavy";
+  private currentStrength: AIStrength;
+  private consecutiveDrifts: number = 0;
+  private totalSessionDrifts: number = 0;
+  private driftLockoutUntil: number = 0;
+  private autoDownshiftedFrom: AIStrength | null = null;
 
-  constructor(initialStrength: "Light" | "Medium" | "Heavy" = "Light") {
+  constructor(initialStrength: AIStrength = "Light") {
     this.currentStrength = initialStrength;
     const policy = STRENGTH_POLICIES[initialStrength];
     this.tokens = policy.capacity;
@@ -200,24 +243,39 @@ export class TokenBucketRateLimiter {
     this.lastRequestTime = 0;
   }
 
-  public setStrength(strength: "Light" | "Medium" | "Heavy"): void {
+  public setStrength(strength: AIStrength, isAutoDownshift: boolean = false): void {
     this.currentStrength = strength;
     const policy = STRENGTH_POLICIES[strength];
     this.tokens = Math.min(this.tokens, policy.capacity);
-    console.log(`[Quota Protection] AI Strength switched to ${strength} (Capacity: ${policy.capacity}, Cooldown: ${policy.minCooldownMs}ms, MaxTokens: ${policy.maxOutputTokens}).`);
+    if (!isAutoDownshift) {
+      this.autoDownshiftedFrom = null;
+    }
+    console.log(
+      `[Quota Protection] AI Strength switched to ${strength} (Capacity: ${policy.capacity}, Cooldown: ${policy.minCooldownMs}ms, DriftCap: ${policy.maxConsecutiveDrifts}, Thinking: ${policy.thinkingLevel}).`
+    );
   }
 
   public getPolicy(): RateLimitPolicy {
     return STRENGTH_POLICIES[this.currentStrength];
   }
 
-  public getStrength(): "Light" | "Medium" | "Heavy" {
+  public getStrength(): AIStrength {
     return this.currentStrength;
   }
 
   public tryConsume(): { allowed: boolean; reason?: string; waitSec?: number } {
     const now = Date.now();
     const policy = STRENGTH_POLICIES[this.currentStrength];
+
+    // Check active Drift Containment Lockout first
+    if (now < this.driftLockoutUntil) {
+      const waitSec = Math.ceil((this.driftLockoutUntil - now) / 1000);
+      return {
+        allowed: false,
+        reason: `Drift Containment Shield Active (${this.consecutiveDrifts} drift${this.consecutiveDrifts === 1 ? "" : "s"} contained)`,
+        waitSec
+      };
+    }
 
     // Check minimum cooldown
     const elapsedSinceLast = now - this.lastRequestTime;
@@ -241,15 +299,86 @@ export class TokenBucketRateLimiter {
     return { allowed: true };
   }
 
+  /**
+   * Escalates containment when model drift occurs so uncontrolled drift loops cannot burn quota.
+   */
+  public recordDriftAndEnforce(): DriftEnforcementResult {
+    const now = Date.now();
+    const previousStrength = this.currentStrength;
+    const prePolicy = STRENGTH_POLICIES[previousStrength];
+
+    this.consecutiveDrifts += 1;
+    this.totalSessionDrifts += 1;
+
+    // Extend cooldown using drift multiplier so next hit waits longer
+    const penaltyExtraMs = Math.round(prePolicy.minCooldownMs * Math.max(0, prePolicy.driftCooldownMultiplier - 1));
+    this.lastRequestTime = Math.max(this.lastRequestTime, now) + penaltyExtraMs;
+
+    // Step down strength automatically to stabilize reasoning depth & reduce drift surface
+    let downshiftedFrom: AIStrength | null = null;
+    if (previousStrength === "Heavy") {
+      this.autoDownshiftedFrom = this.autoDownshiftedFrom || "Heavy";
+      this.setStrength("Medium", true);
+      downshiftedFrom = "Heavy";
+    } else if (previousStrength === "Medium") {
+      this.autoDownshiftedFrom = this.autoDownshiftedFrom || "Medium";
+      this.setStrength("Light", true);
+      downshiftedFrom = "Medium";
+    }
+
+    // Trigger temporary drift lockout if threshold reached
+    if (this.consecutiveDrifts >= prePolicy.maxConsecutiveDrifts) {
+      this.driftLockoutUntil = Math.max(this.driftLockoutUntil, now + prePolicy.driftLockoutMs);
+    }
+
+    const lockoutActive = now < this.driftLockoutUntil;
+    const lockoutSec = lockoutActive ? Math.ceil((this.driftLockoutUntil - now) / 1000) : 0;
+
+    console.warn(
+      `[Drift Containment] Consecutive drifts: ${this.consecutiveDrifts}/${prePolicy.maxConsecutiveDrifts}. Strength: ${previousStrength} -> ${this.currentStrength}. Lockout: ${lockoutSec}s.`
+    );
+
+    return {
+      currentStrength: this.currentStrength,
+      downshiftedFrom,
+      lockoutActive,
+      consecutiveDrifts: this.consecutiveDrifts,
+      lockoutSec
+    };
+  }
+
+  public recordCleanSuccess(): void {
+    if (this.consecutiveDrifts > 0) {
+      this.consecutiveDrifts = Math.max(0, this.consecutiveDrifts - 1);
+    }
+  }
+
+  public resetDriftContainment(): void {
+    this.consecutiveDrifts = 0;
+    this.driftLockoutUntil = 0;
+    this.autoDownshiftedFrom = null;
+  }
+
   public getStatus() {
+    const now = Date.now();
     const policy = STRENGTH_POLICIES[this.currentStrength];
+    const driftLockoutRemainingSec = now < this.driftLockoutUntil
+      ? Math.ceil((this.driftLockoutUntil - now) / 1000)
+      : 0;
     return {
       strength: this.currentStrength,
       availableTokens: Number(this.tokens.toFixed(2)),
       capacity: policy.capacity,
       cooldownMs: policy.minCooldownMs,
       maxOutputTokens: policy.maxOutputTokens,
-      quotaFloorPercent: policy.quotaFloorPercent
+      quotaFloorPercent: policy.quotaFloorPercent,
+      maxConsecutiveDrifts: policy.maxConsecutiveDrifts,
+      consecutiveDrifts: this.consecutiveDrifts,
+      totalSessionDrifts: this.totalSessionDrifts,
+      thinkingLevel: policy.thinkingLevel,
+      isDriftLockoutActive: driftLockoutRemainingSec > 0,
+      driftLockoutRemainingSec,
+      autoDownshiftedFrom: this.autoDownshiftedFrom
     };
   }
 }
@@ -316,7 +445,7 @@ class GeminiManager {
         fetchLocalArenasEnabled: config.fetchLocalArenasEnabled ?? true,
         systemInstructions: config.systemInstructions ?? "",
         instructionsFormat: config.instructionsFormat ?? "markdown",
-        selectedModel: config.selectedModel ?? "gemini-flash-latest",
+        selectedModel: config.selectedModel ?? DEFAULT_GEMINI_MODEL,
         generateLevelsOnDemand: config.generateLevelsOnDemand ?? false,
         aiGeneratedOpossums: config.aiGeneratedOpossums ?? true,
         liveEnabled: config.liveEnabled ?? false,
@@ -420,11 +549,107 @@ class GeminiManager {
   }
 
   /**
+   * Builds model-compatible generation config respecting Gemini 4 parameter constraints
+   * (omits deprecated temperature/topP/topK on Gemini 4 models and applies calibrated ThinkingLevel).
+   */
+  public buildModelRequestConfig(
+    modelId: string,
+    options?: {
+      systemInstruction?: string;
+      maxOutputTokens?: number;
+      responseMimeType?: string;
+      temperature?: number;
+    }
+  ): Record<string, any> {
+    const policy = this.rateLimiter.getPolicy();
+    const isGemini4Reasoning =
+      modelId === "gemini-4-hydrogen" ||
+      modelId === "gemini-4-neon" ||
+      modelId === "gemini-4-argon" ||
+      modelId === "gemini-4-carbon";
+    const isGemini3Reasoning =
+      modelId === "gemini-3.8-flash" ||
+      modelId === "gemini-3.1-pro-preview";
+    const isGemini4Family = modelId.startsWith("gemini-4-");
+
+    const reqConfig: Record<string, any> = {
+      maxOutputTokens: options?.maxOutputTokens ?? policy.maxOutputTokens
+    };
+
+    if (options?.systemInstruction) {
+      reqConfig.systemInstruction = options.systemInstruction;
+    }
+    if (options?.responseMimeType) {
+      reqConfig.responseMimeType = options.responseMimeType;
+    }
+    if (!isGemini4Family && options?.temperature !== undefined) {
+      reqConfig.temperature = options.temperature;
+    }
+    if (isGemini4Reasoning || isGemini3Reasoning) {
+      reqConfig.thinkingConfig = {
+        thinkingLevel: policy.thinkingLevel
+      };
+    }
+
+    return reqConfig;
+  }
+
+  /**
+   * Quarantines a model drift incident, enforces rate-limiter cooldown/step-down,
+   * evicts tainted memoization entries, and notifies subscribers.
+   */
+  public recordDriftIncident(params: {
+    modelId?: string;
+    userPrompt: string;
+    rawOutput: string;
+    sourceModule: string;
+    violationRules: string[];
+    cacheKeyToEvict?: string;
+  }) {
+    const resolvedModel = params.modelId || this.config?.selectedModel || DEFAULT_GEMINI_MODEL;
+    const driftHandled = GeminiSafety.handleModelDrift({
+      modelId: resolvedModel,
+      userPrompt: params.userPrompt,
+      rawOutput: params.rawOutput,
+      sourceModule: params.sourceModule,
+      violationRules: params.violationRules
+    });
+
+    if (params.cacheKeyToEvict) {
+      this.memoizationCache.delete(params.cacheKeyToEvict);
+    }
+
+    const enforcement = this.rateLimiter.recordDriftAndEnforce();
+    if (this.config && enforcement.downshiftedFrom) {
+      this.config.strength = enforcement.currentStrength;
+    }
+    this.notifyListeners();
+
+    return { driftHandled, enforcement };
+  }
+
+  public recordCleanResponse(): void {
+    this.rateLimiter.recordCleanSuccess();
+    this.notifyListeners();
+  }
+
+  public resetDriftLockout(): void {
+    this.rateLimiter.resetDriftContainment();
+    this.notifyListeners();
+  }
+
+  /**
    * Executes a live interactive AI query with telemetry context and multimodal reasoning.
    */
   public async askLive(prompt: string, context: string): Promise<string> {
     if (!this.ai || !this.config?.apiKey) {
       return `[Offline Mode] You are riding securely through the sanctuary. (Prompt received: "${prompt}")`;
+    }
+
+    // Pre-Flight Safety Gate
+    const preCheck = GeminiSafety.validatePrompt(prompt, "LIVE_VOICE_QUERY");
+    if (preCheck.violationDetected) {
+      return preCheck.blockedMessage || "Notice: Voice query paused by zero-tolerance sanctuary safety policies.";
     }
 
     const quota = this.getQuotaStatus();
@@ -443,7 +668,7 @@ class GeminiManager {
       return cached.result;
     }
 
-    // Protection 3: Token Bucket Rate Limiter
+    // Protection 3: Token Bucket Rate Limiter & Drift Containment Shield
     const consumption = this.rateLimiter.tryConsume();
     if (!consumption.allowed) {
       return `[Rate Limit Shield: ${consumption.reason}. Please wait ${consumption.waitSec}s to prevent quota spikes.]`;
@@ -451,10 +676,10 @@ class GeminiManager {
 
     try {
       this.incrementQuota();
-      const model = this.config.selectedModel || "gemini-flash-latest";
-      
+      const model = this.config.selectedModel || DEFAULT_GEMINI_MODEL;
+
       const systemInstruction = `You are the mystical, wise voice of Opossum Ride Adventure, assisting a fairy or elf rider. You possess complete telemetry knowledge of the sanctuary. Keep responses immersive, vivid, helpful, and concise (under 50 words) so they can be spoken aloud seamlessly.`;
-      
+
       const response = await this.ai.models.generateContent({
         model,
         contents: [
@@ -466,16 +691,29 @@ class GeminiManager {
             ]
           }
         ],
-        config: {
+        config: this.buildModelRequestConfig(model, {
           systemInstruction,
-          temperature: 0.7,
-          maxOutputTokens: policy.maxOutputTokens
-        }
+          maxOutputTokens: policy.maxOutputTokens,
+          temperature: 0.7
+        })
       });
 
       const answer = response.text || response.candidates?.[0]?.content?.parts?.[0]?.text;
       if (answer) {
         const cleanAnswer = answer.trim();
+        const postCheck = GeminiSafety.validateOutput(cleanAnswer, "LIVE_VOICE_OUTPUT");
+        if (postCheck.violationDetected) {
+          const { driftHandled } = this.recordDriftIncident({
+            modelId: model,
+            userPrompt: prompt,
+            rawOutput: cleanAnswer,
+            sourceModule: "LIVE_VOICE_OUTPUT",
+            violationRules: postCheck.reasons,
+            cacheKeyToEvict: cacheKey
+          });
+          return driftHandled.fallbackMessage;
+        }
+        this.recordCleanResponse();
         this.memoizationCache.set(cacheKey, { result: cleanAnswer, timestamp: Date.now() });
         return cleanAnswer;
       }
@@ -555,6 +793,17 @@ class GeminiManager {
     }
 
     try {
+      const quota = this.getQuotaStatus();
+      const policy = this.rateLimiter.getPolicy();
+      if (quota.percent <= policy.quotaFloorPercent || quota.current <= 0) {
+        return Math.floor(Math.random() * 6);
+      }
+
+      const consumption = this.rateLimiter.tryConsume();
+      if (!consumption.allowed) {
+        return Math.floor(Math.random() * 6);
+      }
+
       console.log(`Gemini: Resolving scientific reaction for ${context.mooseName}...`);
       
       const prompt = `As a scientific AI game controller for "Opossum Ride Adventure", determine an unpredictable reaction for an opponent.
@@ -570,18 +819,31 @@ class GeminiManager {
       5: Environmental Interaction (Echo reaction/Halt)`;
 
       this.incrementQuota();
-      const model = this.config.selectedModel || "gemini-flash-latest";
+      const model = this.config.selectedModel || DEFAULT_GEMINI_MODEL;
       const result = await this.ai.models.generateContent({
         model,
-        contents: prompt
+        contents: prompt,
+        config: this.buildModelRequestConfig(model, { maxOutputTokens: policy.maxOutputTokens })
       });
-      const text = result.text.trim();
-      const reactionIndex = parseInt(text);
+      const text = (result.text || "").trim();
+      const postCheck = GeminiSafety.validateOutput(text, "OPPONENT_REACTION_OUTPUT");
+      if (postCheck.violationDetected) {
+        this.recordDriftIncident({
+          modelId: model,
+          userPrompt: prompt,
+          rawOutput: text,
+          sourceModule: "OPPONENT_REACTION_OUTPUT",
+          violationRules: postCheck.reasons
+        });
+        return Math.floor(Math.random() * 6);
+      }
 
+      const reactionIndex = parseInt(text, 10);
       if (isNaN(reactionIndex) || reactionIndex < 0 || reactionIndex > 5) {
         return Math.floor(Math.random() * 6);
       }
 
+      this.recordCleanResponse();
       return reactionIndex;
     } catch (error) {
       console.error("Gemini Reaction Resolution Failed:", error);
@@ -676,19 +938,36 @@ Respond strictly with a JSON object:
         return null;
       }
 
+      const quota = this.getQuotaStatus();
+      const policy = this.rateLimiter.getPolicy();
+      if (quota.percent <= policy.quotaFloorPercent || quota.current <= 0) {
+        console.warn(`[Quota Shield Active] Returning safe fallback arena (Quota at ${quota.percent}%).`);
+        return GeminiSafety.DriftsFound.getSafeFallbackArena();
+      }
+
+      const consumption = this.rateLimiter.tryConsume();
+      if (!consumption.allowed) {
+        console.warn(`[Rate Limit / Drift Shield] ${consumption.reason}. Using safe fallback arena.`);
+        return GeminiSafety.DriftsFound.getSafeFallbackArena();
+      }
+
       this.incrementQuota();
-      const model = this.config.selectedModel || "gemini-flash-latest";
+      const model = this.config.selectedModel || DEFAULT_GEMINI_MODEL;
       const response = await this.ai.models.generateContent({
         model,
-        contents: prompt
+        contents: prompt,
+        config: this.buildModelRequestConfig(model, {
+          responseMimeType: "application/json",
+          maxOutputTokens: Math.max(policy.maxOutputTokens, 2048)
+        })
       });
 
       const text = response.text || "";
-      // Zero-Tolerance Post-Flight Safety Validation & Model Drift Quarantine
+      // Zero-Tolerance Post-Flight Safety Validation & Model Drift Quarantine + Containment
       const postCheck = GeminiSafety.validateOutput(text, "ARENA_LEVEL_LAYOUT_OUTPUT");
       if (postCheck.violationDetected) {
         console.warn("[Gemini AI Model Drift Quarantined]", postCheck.blockedMessage);
-        const driftHandled = GeminiSafety.handleModelDrift({
+        const { driftHandled } = this.recordDriftIncident({
           modelId: model,
           userPrompt: prompt,
           rawOutput: text,
@@ -697,6 +976,8 @@ Respond strictly with a JSON object:
         });
         return driftHandled.safeFallbackArena;
       }
+
+      this.recordCleanResponse();
 
       const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/);
       const jsonText = jsonMatch ? jsonMatch[1].trim() : text.trim();
@@ -878,7 +1159,7 @@ Respond strictly with a JSON object:
     this.notifyListeners();
   }
 
-  public setStrength(strength: "Light" | "Medium" | "Heavy") {
+  public setStrength(strength: AIStrength) {
     if (this.config) {
       this.config.strength = strength;
     }
@@ -901,6 +1182,7 @@ Respond strictly with a JSON object:
 
   public getDetailedStats() {
     const quota = this.getQuotaStatus();
+    const rateStatus = this.rateLimiter.getStatus();
     return {
       totalRequests: this.totalRequests,
       totalInputTokens: this.totalInputTokens,
@@ -910,9 +1192,11 @@ Respond strictly with a JSON object:
       maxQuotaCalls: quota.max,
       quotaPercent: quota.percent,
       tier: this.config?.tier || "Free",
+      strength: rateStatus.strength,
+      driftStatus: rateStatus,
       visualsMode: this.config?.visualsMode || "3-D+",
       smartMP3: this.config?.smartMP3 || false,
-      selectedModel: this.config?.selectedModel || "gemini-flash-latest",
+      selectedModel: this.config?.selectedModel || DEFAULT_GEMINI_MODEL,
       fetchBuildingBlocksEnabled: this.config?.fetchBuildingBlocksEnabled ?? true,
       fetchItemsEnabled: this.config?.fetchItemsEnabled ?? true,
       fetchSoundEnabled: this.config?.fetchSoundEnabled ?? true,

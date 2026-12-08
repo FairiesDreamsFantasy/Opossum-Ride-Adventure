@@ -5,9 +5,9 @@
 
 export const ArenaAiGeneratedGeneralRegistry = {
   id: "arena-ai-generated-general",
-  modelName: "gemini-2.5-flash",
+  modelName: "gemini-4-hydrogen",
   generationParameters: {
-    temperature: 1.0,
+    thinkingLevel: "LOW",
     maxTokens: 2048
   }
 };

@@ -20,7 +20,7 @@ async function startServer() {
         return res.status(400).json({ error: "Missing player API Key in request body." });
       }
 
-      const targetModel = model || "gemini-flash-latest";
+      const targetModel = model || "gemini-4-hydrogen";
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${targetModel}:generateContent?key=${apiKey}`;
 
       const payload: any = {

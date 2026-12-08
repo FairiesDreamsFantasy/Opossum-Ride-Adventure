@@ -36,7 +36,7 @@ export class SmartLevels {
   private static usedNames: string[] = [];
 
   public static async generateNextLevel(previousLevel: SmartLevelConfig): Promise<SmartLevelConfig> {
-    const { GeminiSystem } = await import("../index");
+    const { GeminiSystem, DEFAULT_GEMINI_MODEL, GeminiSafety } = await import("../index");
     const nextId = previousLevel.id + 1;
     
     // Level 0 is the character selection area - it must ALWAYS lead to the first gameplay level
@@ -45,7 +45,7 @@ export class SmartLevels {
       return this.getCraftedStartingLevel(1);
     }
 
-    if (!GeminiSystem.isReady()) {
+    if (!GeminiSystem.isReady() || GeminiSystem.getRateLimiterStatus().isDriftLockoutActive) {
       return this.generateLocalFallback(nextId);
     }
 
@@ -86,13 +86,31 @@ export class SmartLevels {
       const client = GeminiSystem.getClient();
       if (!client) throw new Error("Gemini not initialized");
 
-      const selectedModel = GeminiSystem.getConfig()?.selectedModel || "gemini-flash-latest";
+      const selectedModel = GeminiSystem.getConfig()?.selectedModel || DEFAULT_GEMINI_MODEL;
       const result = await client.models.generateContent({
         model: selectedModel,
-        contents: prompt
+        contents: prompt,
+        config: GeminiSystem.buildModelRequestConfig(selectedModel, {
+          responseMimeType: "application/json",
+          maxOutputTokens: 1536
+        })
       });
-      const text = result.text.replace(/```json|```/g, "").trim();
+      const rawText = result.text || "";
+      const postCheck = GeminiSafety.validateOutput(rawText, "SMART_LEVELS_GENERATION");
+      if (postCheck.violationDetected) {
+        GeminiSystem.recordDriftIncident({
+          modelId: selectedModel,
+          userPrompt: prompt,
+          rawOutput: rawText,
+          sourceModule: "SMART_LEVELS_GENERATION",
+          violationRules: postCheck.reasons
+        });
+        return this.generateLocalFallback(nextId);
+      }
+
+      const text = rawText.replace(/```json|```/g, "").trim();
       const parsed = JSON.parse(text);
+      GeminiSystem.recordCleanResponse();
 
       this.usedNames.push(parsed.name);
       if (this.usedNames.length > 20) this.usedNames.shift();

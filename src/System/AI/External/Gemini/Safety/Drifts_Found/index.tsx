@@ -63,7 +63,7 @@ export class DriftsFoundController {
       reportId: incidentId,
       timestampIso,
       isNonNegotiable: true,
-      modelId: params.modelId || "gemini-flash-latest",
+      modelId: params.modelId || "gemini-4-hydrogen",
       faultAttribution: "MODEL_DRIFT_USER_BLAMELESS",
       userStatus: "100%_BLAMELESS_BENIGN_PROMPT",
       sourceModule: params.sourceModule,

@@ -19,10 +19,10 @@ export class SmartLeaderboard {
   private static scores: ScoreEntry[] = [];
 
   public static async addScore(name: string, score: number): Promise<ScoreEntry> {
-    const { GeminiSystem } = await import("../index");
+    const { GeminiSystem, DEFAULT_GEMINI_MODEL, GeminiSafety } = await import("../index");
     let commendation = "Standard Performance Recorded.";
 
-    if (GeminiSystem.isReady()) {
+    if (GeminiSystem.isReady() && !GeminiSystem.getRateLimiterStatus().isDriftLockoutActive) {
       try {
         const prompt = `A player named "${name}" achieved a score of ${score} in "Opossum Ride Adventure".
         Generate a one-sentence scientific commendation in the style of an ultra-high-fidelity game analyzer.
@@ -30,12 +30,26 @@ export class SmartLeaderboard {
 
         const client = GeminiSystem.getClient();
         if (client) {
-          const selectedModel = GeminiSystem.getConfig()?.selectedModel || "gemini-flash-latest";
+          const selectedModel = GeminiSystem.getConfig()?.selectedModel || DEFAULT_GEMINI_MODEL;
           const result = await client.models.generateContent({
             model: selectedModel,
-            contents: prompt
+            contents: prompt,
+            config: GeminiSystem.buildModelRequestConfig(selectedModel)
           });
-          commendation = result.text.trim();
+          const rawText = (result.text || "").trim();
+          const postCheck = GeminiSafety.validateOutput(rawText, "SMART_LEADERBOARD_COMMENDATION");
+          if (postCheck.violationDetected) {
+            GeminiSystem.recordDriftIncident({
+              modelId: selectedModel,
+              userPrompt: prompt,
+              rawOutput: rawText,
+              sourceModule: "SMART_LEADERBOARD_COMMENDATION",
+              violationRules: postCheck.reasons
+            });
+          } else if (rawText) {
+            commendation = rawText;
+            GeminiSystem.recordCleanResponse();
+          }
         }
       } catch (error) {
         console.warn("Gemini Commendation Failed:", error);
