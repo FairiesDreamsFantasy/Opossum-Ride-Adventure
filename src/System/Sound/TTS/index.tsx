@@ -75,8 +75,169 @@ export function speakAnimalNarrative(words: string, interrupt = false): boolean 
   return true;
 }
 
+let speechSequenceId = 0;
+let activeSpeechTimer: ReturnType<typeof setTimeout> | null = null;
+let activeTtsAbortController: AbortController | null = null;
+let activeCloudAudio: HTMLAudioElement | null = null;
+let activeCloudAudioUrl: string | null = null;
+let pendingNonInterruptQueue: string[] = [];
+
+function cleanupActiveCloudAudio(): void {
+  if (activeCloudAudio) {
+    try {
+      activeCloudAudio.onended = null;
+      activeCloudAudio.onerror = null;
+      activeCloudAudio.pause();
+      activeCloudAudio.removeAttribute("src");
+      activeCloudAudio.load();
+    } catch {
+      // ignore cleanup failures
+    }
+    activeCloudAudio = null;
+  }
+  if (activeCloudAudioUrl) {
+    try {
+      URL.revokeObjectURL(activeCloudAudioUrl);
+    } catch {
+      // ignore revoke errors
+    }
+    activeCloudAudioUrl = null;
+  }
+}
+
+function cancelPendingSpeechPipeline(clearQueue = true): void {
+  speechSequenceId += 1;
+  if (activeSpeechTimer !== null) {
+    clearTimeout(activeSpeechTimer);
+    activeSpeechTimer = null;
+  }
+  if (activeTtsAbortController) {
+    try {
+      activeTtsAbortController.abort();
+    } catch {
+      // ignore abort errors
+    }
+    activeTtsAbortController = null;
+  }
+  cleanupActiveCloudAudio();
+  if (clearQueue) {
+    pendingNonInterruptQueue = [];
+  }
+}
+
+function base64WavToObjectUrl(base64: string): string {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  const blob = new Blob([bytes], { type: "audio/wav" });
+  return URL.createObjectURL(blob);
+}
+
+function drainNextQueuedSpeech(): void {
+  if (!speechEnabled || pendingNonInterruptQueue.length === 0) return;
+  const nextWords = pendingNonInterruptQueue.shift();
+  if (nextWords) {
+    dispatchSingleChannelSpeech(nextWords, false);
+  }
+}
+
+function speakWithWebSpeech(words: string, seqId: number): void {
+  if (!speechEnabled || seqId !== speechSequenceId) return;
+  if (typeof window === "undefined" || !window.speechSynthesis) return;
+
+  const utterance = new SpeechSynthesisUtterance(words);
+  utterance.rate = 1.1;
+  utterance.pitch = 0.95;
+  utterance.onend = () => {
+    if (seqId === speechSequenceId) {
+      drainNextQueuedSpeech();
+    }
+  };
+  utterance.onerror = () => {
+    if (seqId === speechSequenceId) {
+      drainNextQueuedSpeech();
+    }
+  };
+  window.speechSynthesis.speak(utterance);
+}
+
+function dispatchSingleChannelSpeech(words: string, delayForCancel: boolean): void {
+  const seqId = ++speechSequenceId;
+  activeSpeechTimer = setTimeout(async () => {
+    activeSpeechTimer = null;
+    if (!speechEnabled || seqId !== speechSequenceId) return;
+
+    const controller = new AbortController();
+    activeTtsAbortController = controller;
+
+    try {
+      const { GeminiSystem } = await import("../../AI/External/Gemini");
+      const cloudAudio = await GeminiSystem.generateSpeech(words, controller.signal);
+
+      if (activeTtsAbortController === controller) {
+        activeTtsAbortController = null;
+      }
+
+      if (!speechEnabled || controller.signal.aborted || seqId !== speechSequenceId) {
+        return;
+      }
+
+      if (cloudAudio) {
+        cleanupActiveCloudAudio();
+        const objectUrl = base64WavToObjectUrl(cloudAudio);
+        const audio = new Audio(objectUrl);
+        activeCloudAudio = audio;
+        activeCloudAudioUrl = objectUrl;
+
+        audio.onended = () => {
+          if (activeCloudAudio === audio) {
+            cleanupActiveCloudAudio();
+          }
+          if (seqId === speechSequenceId) {
+            drainNextQueuedSpeech();
+          }
+        };
+
+        audio.onerror = () => {
+          if (activeCloudAudio === audio) {
+            cleanupActiveCloudAudio();
+          }
+          if (seqId === speechSequenceId) {
+            speakWithWebSpeech(words, seqId);
+          }
+        };
+
+        try {
+          await audio.play();
+        } catch (playErr) {
+          console.error("Gemini Cloud TTS Playback failed, falling back to local:", playErr);
+          if (activeCloudAudio === audio) {
+            cleanupActiveCloudAudio();
+          }
+          speakWithWebSpeech(words, seqId);
+        }
+        return;
+      }
+
+      speakWithWebSpeech(words, seqId);
+    } catch (innerErr: any) {
+      if (activeTtsAbortController === controller) {
+        activeTtsAbortController = null;
+      }
+      if (innerErr?.name === "AbortError" || controller.signal.aborted) {
+        return;
+      }
+      console.error("Speech synthesis speak exception:", innerErr);
+      speakWithWebSpeech(words, seqId);
+    }
+  }, delayForCancel ? 50 : 0);
+}
+
 export function speakWords(words: string, interrupt = true) {
   if (!speechEnabled) return;
+  if (!words || !words.trim()) return;
   if (typeof window === "undefined" || !window.speechSynthesis) {
     console.warn("Speech synthesis not supported in this client environment.", words);
     return;
@@ -97,10 +258,25 @@ export function speakWords(words: string, interrupt = true) {
   // (prevents collision feedback loops from crashing browser's audio threads)
   const lastTimeForText = recentUtterances[words] || 0;
   if (now - lastTimeForText < 3000) {
-    return; 
+    return;
   }
 
-  // Safeguard 2: Enforce a master global voice spacing limit of 300ms 
+  const isCloudBusy =
+    Boolean(activeSpeechTimer) ||
+    Boolean(activeTtsAbortController) ||
+    Boolean(activeCloudAudio && !activeCloudAudio.paused && !activeCloudAudio.ended);
+  const isWebSpeechBusy =
+    Boolean(window.speechSynthesis.speaking || (window.speechSynthesis as any).pending);
+
+  // When non-interrupting speech arrives while a channel is active, queue single latest message
+  // rather than spawning overlapping Cloud TTS requests or competing Audio objects.
+  if (!interrupt && (isCloudBusy || isWebSpeechBusy)) {
+    recentUtterances[words] = now;
+    pendingNonInterruptQueue = [words];
+    return;
+  }
+
+  // Safeguard 2: Enforce a master global voice spacing limit of 300ms
   // (prevents speech overlaps, rapid cancels, or heavy sound thrashing which crash local screen readers)
   if (now - lastSpokenTime < 300) {
     return;
@@ -110,54 +286,24 @@ export function speakWords(words: string, interrupt = true) {
     recentUtterances[words] = now;
     lastSpokenTime = now;
 
-    // Safeguard 3: Only trigger heavy hardware cancel if actually speaking/pending
-    // and throttle cancellations to at most once per 250ms to prevent CPU/driver locks.
+    // Safeguard 3: Cancel active Web Speech & in-flight/playing Cloud TTS safely
     let didCancel = false;
-    if (interrupt && (window.speechSynthesis.speaking || (window.speechSynthesis as any).pending)) {
-      if (now - lastCancelTime > 250) {
-        window.speechSynthesis.cancel();
-        lastCancelTime = now;
-        didCancel = true;
-      } else {
-        // Drop the speech request if we are thrashing too fast, protecting system hardware completely
-        return;
-      }
-    }
-    
-    // Safeguard 4: The "speech-synthesis-cancel-gap" pattern (50ms gap).
-    // Avoids immediate subsequent speak call which causes NVDA/JAWS/Chrome speech engines to freeze or crash.
-    setTimeout(async () => {
-      try {
-        if (!speechEnabled) return;
-
-        // Try Gemini Cloud TTS if enabled and configured
-        const { GeminiSystem } = await import("../../AI/External/Gemini");
-        const cloudAudio = await GeminiSystem.generateSpeech(words);
-
-        if (cloudAudio) {
-          const audio = new Audio(`data:audio/wav;base64,${cloudAudio}`);
-          audio.play().catch(e => {
-            console.error("Gemini Cloud TTS Playback failed, falling back to local:", e);
-            // Fallback manually if playback fails
-            const utterance = new SpeechSynthesisUtterance(words);
-            utterance.rate = 1.1;
-            utterance.pitch = 0.95;
-            window.speechSynthesis.speak(utterance);
-          });
+    if (interrupt) {
+      cancelPendingSpeechPipeline(true);
+      if (isWebSpeechBusy) {
+        if (now - lastCancelTime > 250) {
+          window.speechSynthesis.cancel();
+          lastCancelTime = now;
+          didCancel = true;
+        } else {
+          // Drop hardware Web Speech thrash to protect screen reader drivers
           return;
         }
-
-        // Fallback to standard Web Speech API
-        const utterance = new SpeechSynthesisUtterance(words);
-        // Use standard rate so speech is clear and distinct
-        utterance.rate = 1.1;
-        utterance.pitch = 0.95; // A nice natural pitch
-        window.speechSynthesis.speak(utterance);
-      } catch (innerErr) {
-        console.error("Speech synthesis speak exception:", innerErr);
       }
-    }, didCancel ? 50 : 0);
+    }
 
+    // Safeguard 4: The "speech-synthesis-cancel-gap" pattern (50ms gap) for clean single-channel dispatch
+    dispatchSingleChannelSpeech(words, didCancel);
   } catch (err) {
     console.error("Speech synthesis failed gracefully:", err);
   }
@@ -245,6 +391,9 @@ export function playProceduralSound(type: "tick" | "chatter" | "jump" | "crash",
 
 export function setSpeechEnabled(enabled: boolean) {
   speechEnabled = enabled;
+  if (!enabled) {
+    stopSpeaking();
+  }
 }
 
 export function isSpeechEnabled() {
@@ -252,6 +401,7 @@ export function isSpeechEnabled() {
 }
 
 export function stopSpeaking() {
+  cancelPendingSpeechPipeline(true);
   if (typeof window !== "undefined" && window.speechSynthesis) {
     window.speechSynthesis.cancel();
   }

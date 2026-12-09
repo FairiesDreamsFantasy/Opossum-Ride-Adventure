@@ -1,4 +1,12 @@
-import { GoogleGenAI, ThinkingLevel } from "@google/genai";
+export enum ThinkingLevel {
+  THINKING_LEVEL_UNSPECIFIED = "THINKING_LEVEL_UNSPECIFIED",
+  MINIMAL = "MINIMAL",
+  LOW = "LOW",
+  MEDIUM = "MEDIUM",
+  HIGH = "HIGH",
+  XHIGH = "XHIGH"
+}
+
 import { SmartLevels } from "./Smart_Levels";
 import { SmartLeaderboard } from "./Smart_Leaderboard";
 import { SmartSky } from "../../In-Game/Smart_Sky";
@@ -101,6 +109,63 @@ export type AIStrength = "Light" | "Medium" | "Heavy";
 
 export const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
 
+/**
+ * Strips accidental .env prefixes, Bearer prefixes, outer quotes, whitespace, and zero-width characters
+ * from pasted API keys without corrupting valid characters.
+ */
+export function normalizeGeminiApiKey(raw: string): string {
+  return (raw || "")
+    .replace(/[\u200B-\u200D\uFEFF]/g, "")
+    .trim()
+    .replace(/^(GEMINI_API_KEY|GOOGLE_API_KEY|API_KEY)\s*=\s*/i, "")
+    .replace(/^Bearer\s+/i, "")
+    .trim()
+    .replace(/^["'`]+|["'`]+$/g, "")
+    .trim();
+}
+
+export interface ApiKeyShapeDiagnostic {
+  normalizedLength: number;
+  maskedPreview: string;
+  startsWithAIza: boolean;
+  hasInternalWhitespace: boolean;
+  looksValidGoogleKey: boolean;
+  warning: string | null;
+}
+
+export function inspectApiKeyShape(raw: string): ApiKeyShapeDiagnostic {
+  const clean = normalizeGeminiApiKey(raw);
+  const len = clean.length;
+  const startsWithAIza = clean.startsWith("AIza");
+  const hasInternalWhitespace = /\s/.test(clean);
+  const maskedPreview =
+    len === 0
+      ? "Empty"
+      : len <= 8
+      ? `${clean.slice(0, Math.min(4, len))}•••• (${len} chars)`
+      : `${clean.slice(0, 4)}••••${clean.slice(-4)} (${len} chars)`;
+
+  let warning: string | null = null;
+  if (len > 0) {
+    if (hasInternalWhitespace) {
+      warning = "Key contains spaces or line breaks. Remove any internal whitespace.";
+    } else if (!startsWithAIza) {
+      warning = `Entered value starts with "${clean.slice(0, 4)}" (${len} chars). Valid Google Gemini API keys begin with "AIza" (~39 chars) — ensure your browser didn't autofill a password or other key.`;
+    } else if (len < 30) {
+      warning = `Key appears truncated (${len} chars). Google Gemini API keys are typically ~39 characters.`;
+    }
+  }
+
+  return {
+    normalizedLength: len,
+    maskedPreview,
+    startsWithAIza,
+    hasInternalWhitespace,
+    looksValidGoogleKey: startsWithAIza && !hasInternalWhitespace && len >= 30,
+    warning
+  };
+}
+
 export interface GeminiConfig {
   apiKey: string;
   strength: AIStrength;
@@ -180,7 +245,7 @@ export const STRENGTH_POLICIES: Record<AIStrength, RateLimitPolicy> = {
     capacity: 3,
     refillRatePerSec: 3 / 60,        // 3 calls/min sustained
     minCooldownMs: 18000,            // 18 seconds cooldown between API hits
-    maxOutputTokens: 256,
+    maxOutputTokens: 1024,           // Room for Gemini 4 reasoning + response tokens
     cacheTTLMs: 360000,              // 6 minutes caching
     quotaFloorPercent: 15,           // Reserve 15% remaining quota floor
     maxConsecutiveDrifts: 1,         // Single drift triggers immediate containment pause
@@ -193,7 +258,7 @@ export const STRENGTH_POLICIES: Record<AIStrength, RateLimitPolicy> = {
     capacity: 8,
     refillRatePerSec: 8 / 60,        // 8 calls/min sustained
     minCooldownMs: 8000,             // 8 seconds cooldown
-    maxOutputTokens: 512,
+    maxOutputTokens: 2048,           // Room for MEDIUM thinking + complete text responses
     cacheTTLMs: 180000,              // 3 minutes caching
     quotaFloorPercent: 10,           // Reserve 10% remaining quota floor
     maxConsecutiveDrifts: 2,         // Step down to Light on first drift, lock out on 2nd consecutive drift
@@ -206,7 +271,7 @@ export const STRENGTH_POLICIES: Record<AIStrength, RateLimitPolicy> = {
     capacity: 14,
     refillRatePerSec: 14 / 60,       // 14 calls/min sustained (recalibrated to prevent quota spikes & drift storms)
     minCooldownMs: 4000,             // 4 seconds cooldown
-    maxOutputTokens: 1024,
+    maxOutputTokens: 4096,           // Room for HIGH thinking + deep synthesis
     cacheTTLMs: 60000,               // 1 minute caching
     quotaFloorPercent: 6,            // Reserve 6% remaining quota floor
     maxConsecutiveDrifts: 3,         // Step down Heavy -> Medium -> Light, lock out at threshold
@@ -235,7 +300,7 @@ export class TokenBucketRateLimiter {
   private driftLockoutUntil: number = 0;
   private autoDownshiftedFrom: AIStrength | null = null;
 
-  constructor(initialStrength: AIStrength = "Light") {
+  constructor(initialStrength: AIStrength = "Medium") {
     this.currentStrength = initialStrength;
     const policy = STRENGTH_POLICIES[initialStrength];
     this.tokens = policy.capacity;
@@ -383,8 +448,31 @@ export class TokenBucketRateLimiter {
   }
 }
 
+export interface GeminiExecuteResponse {
+  text: string;
+  candidates: any[];
+  finishReason?: string | null;
+  usageMetadata: {
+    promptTokenCount?: number;
+    candidatesTokenCount?: number;
+    thoughtsTokenCount?: number;
+    totalTokenCount?: number;
+  } | null;
+  modelUsed: string;
+  latencyMs: number;
+}
+
+export interface GeminiVerificationResult {
+  ok: boolean;
+  statusCode: number;
+  modelUsed: string;
+  latencyMs?: number;
+  sampleText?: string;
+  error?: string;
+}
+
 class GeminiManager {
-  private ai: any = null;
+  private connectedKeyValid: boolean = false;
   private config: GeminiConfig | null = null;
   private callCount: number = 0;
   private totalRequests: number = 0;
@@ -394,8 +482,15 @@ class GeminiManager {
   private readonly MAX_QUOTA = 1000; // Refined precise quota for scientific tracking
   private listeners: (() => void)[] = [];
   private cachedManifest: SystemFetchManifest | null = null;
-  private rateLimiter: TokenBucketRateLimiter = new TokenBucketRateLimiter("Light");
+  private rateLimiter: TokenBucketRateLimiter = new TokenBucketRateLimiter("Medium");
+  private ttsRateLimiter: TokenBucketRateLimiter = new TokenBucketRateLimiter("Medium");
   private memoizationCache: Map<string, { result: any; timestamp: number }> = new Map();
+  private ttsCache: Map<string, { audio: string; timestamp: number }> = new Map();
+  private inFlightTtsRequests: Map<string, Promise<string | null>> = new Map();
+  private lastError: string | null = null;
+  private consecutiveApiErrors: number = 0;
+  private apiErrorCooldownUntil: number = 0;
+  private proxyEndpointConfirmed: boolean = false;
 
   /**
    * Subscribes to quota / usage changes.
@@ -426,15 +521,17 @@ class GeminiManager {
    */
   public async initialize(config: GeminiConfig): Promise<boolean> {
     try {
-      // Free tier defaults: Smart MP3 off, default mode 3-D+
-      const tier: AITier = config.tier || (config.apiKey.length > 20 ? "Paid" : "Free");
-      const defaultVisualsMode: AIVisualsMode = config.visualsMode || "3-D+";
+      const trimmedKey = normalizeGeminiApiKey(config.apiKey || "");
+      const tier: AITier = config.tier || (trimmedKey.length > 20 ? "Paid" : "Free");
+      const defaultVisualsMode: AIVisualsMode = config.visualsMode || "Simulated 3-D (recommended)";
       const isPaid = tier === "Paid";
+      const resolvedStrength: AIStrength = config.strength || "Medium";
 
       this.config = {
         ...config,
+        apiKey: trimmedKey,
         tier,
-        strength: config.strength || "Light",
+        strength: resolvedStrength,
         smartMP3: isPaid ? config.smartMP3 : false,
         visualsMode: defaultVisualsMode,
         ttsVoice: config.ttsVoice || "Kore",
@@ -446,7 +543,7 @@ class GeminiManager {
         systemInstructions: config.systemInstructions ?? "",
         instructionsFormat: config.instructionsFormat ?? "markdown",
         selectedModel: config.selectedModel ?? DEFAULT_GEMINI_MODEL,
-        generateLevelsOnDemand: config.generateLevelsOnDemand ?? false,
+        generateLevelsOnDemand: config.generateLevelsOnDemand ?? true,
         aiGeneratedOpossums: config.aiGeneratedOpossums ?? true,
         liveEnabled: config.liveEnabled ?? false,
         liveVoiceName: config.liveVoiceName ?? "Zephyr",
@@ -455,19 +552,22 @@ class GeminiManager {
         youtubeEnabled: config.youtubeEnabled ?? false
       };
 
-      this.rateLimiter.setStrength(this.config.strength);
+      this.rateLimiter.setStrength(resolvedStrength);
+      this.ttsRateLimiter.setStrength(resolvedStrength);
+      this.lastError = null;
+      this.consecutiveApiErrors = 0;
+      this.apiErrorCooldownUntil = 0;
 
-      if (config.apiKey) {
-        // Initialize cleanly for browser client-side execution without restricted headers
-        this.ai = new GoogleGenAI({ 
-          apiKey: config.apiKey 
-        });
-        
-        // Fetch requested system modules ahead of time
+      if (trimmedKey.length > 0) {
+        this.connectedKeyValid = true;
         this.refreshSystemManifest();
+      } else {
+        this.connectedKeyValid = false;
       }
-      
-      console.log(`Gemini Subsystem: Scientific Refinement Initialized (${tier} Tier, Model: ${this.config.selectedModel}, Strength: ${this.config.strength}, Visuals Mode: ${defaultVisualsMode}, TTS Voice: ${this.config.ttsVoice}).`);
+
+      console.log(
+        `Gemini Subsystem: Scientific Refinement Initialized (${tier} Tier, Model: ${this.config.selectedModel}, Strength: ${this.config.strength}, Visuals Mode: ${defaultVisualsMode}, TTS Voice: ${this.config.ttsVoice}).`
+      );
       this.notifyListeners();
       return true;
     } catch (error) {
@@ -491,66 +591,446 @@ class GeminiManager {
     };
   }
 
+  private isManagedFullstackHost(): boolean {
+    if (this.proxyEndpointConfirmed) return true;
+    if (typeof window === "undefined") return true;
+    const host = (window.location.hostname || "").toLowerCase();
+    return (
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host.endsWith(".run.app") ||
+      host.endsWith(".web.app")
+    );
+  }
+
   /**
-   * Generates speech audio for the given text using Gemini TTS models.
-   * Returns a base64 encoded WAV string or null if failed.
+   * Unified, deterministic server-backed Gemini execution dispatcher.
+   * Routes through /api/gemini/generate (official @google/genai Node SDK).
+   * Static-host browser fallback is permitted ONLY on genuine non-Node hosts,
+   * never on preview/localhost runtimes (preventing PROXY_GENERATION_DISABLED errors).
    */
-  public async generateSpeech(text: string): Promise<string | null> {
-    if (!this.ai || !this.config?.apiKey || !this.config.cloudTTS) return null;
-
-    // Check Quota Ceiling and Rate Limiter
-    const quota = this.getQuotaStatus();
-    const policy = this.rateLimiter.getPolicy();
-    if (quota.percent <= policy.quotaFloorPercent || quota.current <= 0) {
-      console.warn(`[Quota Protection] Hard ceiling active (${quota.percent}%). Speech generation paused.`);
-      return null;
+  public async executeGenerateContent(params: {
+    model?: string;
+    contents: any;
+    config?: Record<string, any>;
+    apiVersion?: "v1" | "v1beta";
+    bypassErrorCooldown?: boolean;
+    suppressGlobalBackoff?: boolean;
+    signal?: AbortSignal;
+  }): Promise<GeminiExecuteResponse> {
+    const apiKey = (this.config?.apiKey || "").trim();
+    if (!apiKey) {
+      throw new Error("Missing Gemini API Key. Configure your key in Insert AI.");
     }
 
-    const consumption = this.rateLimiter.tryConsume();
-    if (!consumption.allowed) {
-      console.warn(`[Quota Protection] Speech generation rate limited (${consumption.reason}).`);
-      return null;
+    if (params.signal?.aborted) {
+      throw new DOMException("Aborted", "AbortError");
     }
+
+    const now = Date.now();
+    if (!params.bypassErrorCooldown && !params.suppressGlobalBackoff && now < this.apiErrorCooldownUntil) {
+      const waitSec = Math.ceil((this.apiErrorCooldownUntil - now) / 1000);
+      throw new Error(`API error backoff active (${waitSec}s remaining): ${this.lastError || "Previous request failed"}`);
+    }
+
+    const targetModel = params.model || this.config?.selectedModel || DEFAULT_GEMINI_MODEL;
+    const requiresV1Beta =
+      params.apiVersion === "v1beta" ||
+      targetModel.includes("-tts") ||
+      Boolean(params.config?.speechConfig) ||
+      (Array.isArray(params.config?.responseModalities) && params.config.responseModalities.includes("AUDIO"));
+    const resolvedApiVersion: "v1" | "v1beta" = requiresV1Beta ? "v1beta" : "v1";
+
+    const startedAt = performance.now();
 
     try {
-      const voice = this.config.ttsVoice || "Kore";
-      const model = this.config.selectedModel?.includes("tts") 
-        ? this.config.selectedModel 
-        : "gemini-3.8-flash-lite-tts";
+      let data: any = null;
+      let usedStaticFallback = false;
 
-      const response = await this.ai.models.generateContent({
-        model,
-        contents: [
-          {
-            role: "user",
-            parts: [{ text }]
-          }
-        ],
-        config: {
-          responseModalities: ["AUDIO"],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: voice }
+      const proxyRes = await fetch("/api/gemini/generate", {
+        method: "POST",
+        signal: params.signal,
+        headers: {
+          "Content-Type": "application/json",
+          "x-gemini-api-key": apiKey
+        },
+        body: JSON.stringify({
+          model: targetModel,
+          contents: params.contents,
+          config: params.config,
+          apiVersion: resolvedApiVersion
+        })
+      });
+
+      const contentType = proxyRes.headers.get("content-type") || "";
+      const proxyReturnedJson = contentType.includes("application/json");
+      if (proxyReturnedJson) {
+        this.proxyEndpointConfirmed = true;
+      }
+
+      const isStaticHostFallbackEligible =
+        !this.isManagedFullstackHost() &&
+        (proxyRes.status === 404 ||
+          proxyRes.status === 405 ||
+          (proxyRes.ok && !proxyReturnedJson));
+
+      if (isStaticHostFallbackEligible) {
+        usedStaticFallback = true;
+      } else {
+        if (!proxyReturnedJson) {
+          const transientErr: any = new Error(
+            `Gemini backend proxy returned non-JSON response (HTTP ${proxyRes.status}); server may be restarting.`
+          );
+          transientErr.statusCode = proxyRes.status === 404 ? 503 : proxyRes.status || 503;
+          throw transientErr;
+        }
+
+        const parsed = await proxyRes.json();
+
+        if (!proxyRes.ok) {
+          const msg = parsed?.error || `Gemini Proxy Error (HTTP ${proxyRes.status})`;
+          const err: any = new Error(msg);
+          err.statusCode = proxyRes.status;
+          err.reason = parsed?.reason;
+          err.keyDiagnostic = parsed?.keyDiagnostic;
+          throw err;
+        }
+        data = parsed;
+      }
+
+      if (usedStaticFallback) {
+        // Pure static-host fallback (e.g. standalone static deploy without Node server)
+        const normalizedContents =
+          typeof params.contents === "string"
+            ? [{ role: "user", parts: [{ text: params.contents }] }]
+            : Array.isArray(params.contents)
+            ? params.contents
+            : [params.contents];
+
+        const generationConfig: Record<string, any> = params.config ? { ...params.config } : {};
+        const sysInstruction = generationConfig.systemInstruction;
+        delete generationConfig.systemInstruction;
+
+        const restBody: Record<string, any> = { contents: normalizedContents };
+        if (sysInstruction) {
+          restBody.systemInstruction =
+            typeof sysInstruction === "string"
+              ? { parts: [{ text: sysInstruction }] }
+              : sysInstruction;
+        }
+        if (Object.keys(generationConfig).length > 0) {
+          restBody.generationConfig = generationConfig;
+        }
+
+        const directUrl = `https://generativelanguage.googleapis.com/${resolvedApiVersion}/models/${targetModel}:generateContent`;
+        const directRes = await fetch(directUrl, {
+          method: "POST",
+          signal: params.signal,
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: JSON.stringify(restBody)
+        });
+
+        const directJson = await directRes.json().catch(() => ({}));
+        if (!directRes.ok) {
+          const msg = directJson?.error?.message || `Gemini API Error (HTTP ${directRes.status})`;
+          const err: any = new Error(msg);
+          err.statusCode = directRes.status;
+          throw err;
+        }
+        data = directJson;
+      }
+
+      const candidates = Array.isArray(data?.candidates) ? data.candidates : [];
+      const finishReason: string | null = data?.finishReason ?? candidates?.[0]?.finishReason ?? null;
+      const extractedText =
+        typeof data?.text === "string" && data.text.length > 0
+          ? data.text
+          : candidates?.[0]?.content?.parts?.find((p: any) => typeof p?.text === "string")?.text || "";
+
+      const usage = data?.usageMetadata || null;
+      const serializedInput = typeof params.contents === "string" ? params.contents : JSON.stringify(params.contents || "");
+      const actualInputTokens =
+        typeof usage?.promptTokenCount === "number"
+          ? usage.promptTokenCount
+          : Math.max(1, Math.ceil(serializedInput.length / 4));
+      const actualOutputTokens =
+        typeof usage?.candidatesTokenCount === "number"
+          ? usage.candidatesTokenCount + (typeof usage?.thoughtsTokenCount === "number" ? usage.thoughtsTokenCount : 0)
+          : Math.max(0, Math.ceil(extractedText.length / 4));
+
+      if (!params.suppressGlobalBackoff) {
+        this.consecutiveApiErrors = 0;
+        this.apiErrorCooldownUntil = 0;
+        this.lastError = null;
+      }
+      this.recordUsage(actualInputTokens, actualOutputTokens);
+
+      return {
+        text: extractedText,
+        candidates,
+        finishReason,
+        usageMetadata: usage,
+        modelUsed: data?.modelUsed || targetModel,
+        latencyMs: Math.round(performance.now() - startedAt)
+      };
+    } catch (error: any) {
+      if (error?.name === "AbortError") {
+        throw error;
+      }
+      if (!params.suppressGlobalBackoff) {
+        const statusCode = Number(error?.statusCode || error?.status || 500);
+        const errMsg = error?.message || "Unknown Gemini API Error";
+        const isTransient = statusCode === 502 || statusCode === 503 || statusCode === 504 || statusCode === 499;
+        this.lastError = errMsg;
+        if (isTransient) {
+          // Transient model demand spikes only warrant a short 2s pause, never a 15-60s lockout
+          this.apiErrorCooldownUntil = Date.now() + 2000;
+        } else {
+          this.consecutiveApiErrors += 1;
+          const backoffMs = Math.min(60000, 15000 * this.consecutiveApiErrors);
+          this.apiErrorCooldownUntil = Date.now() + backoffMs;
+        }
+        this.notifyListeners();
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Parses structured JSON payloads from Gemini text outputs cleanly,
+   * validating finishReason against MAX_TOKENS truncation and isolating balanced JSON blocks.
+   */
+  public parseJsonResponse<T = any>(rawText: string, finishReason?: string | null): T {
+    const cleaned = (rawText || "")
+      .replace(/^\s*```(?:json)?\s*/i, "")
+      .replace(/\s*```\s*$/i, "")
+      .trim();
+
+    if (!cleaned) {
+      throw new Error(
+        finishReason === "MAX_TOKENS"
+          ? "Gemini output hit MAX_TOKENS before generating JSON content."
+          : "Gemini returned an empty response instead of valid JSON."
+      );
+    }
+
+    const extractBalancedJson = (input: string): string => {
+      const startObj = input.indexOf("{");
+      const startArr = input.indexOf("[");
+      const start =
+        startObj === -1 ? startArr : startArr === -1 ? startObj : Math.min(startObj, startArr);
+      if (start === -1) return input;
+
+      let depth = 0;
+      let inString = false;
+      let escaped = false;
+      const openChar = input[start];
+      const closeChar = openChar === "{" ? "}" : "]";
+
+      for (let i = start; i < input.length; i += 1) {
+        const ch = input[i];
+        if (escaped) {
+          escaped = false;
+          continue;
+        }
+        if (ch === "\\" && inString) {
+          escaped = true;
+          continue;
+        }
+        if (ch === '"') {
+          inString = !inString;
+          continue;
+        }
+        if (!inString) {
+          if (ch === openChar) depth += 1;
+          else if (ch === closeChar) {
+            depth -= 1;
+            if (depth === 0) {
+              return input.slice(start, i + 1);
             }
           }
         }
-      });
-
-      const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-      if (base64Audio) {
-        this.incrementQuota();
-        return base64Audio;
       }
-      return null;
-    } catch (error) {
-      console.error("Gemini TTS Generation Failed:", error);
+      return input.slice(start);
+    };
+
+    const candidate = extractBalancedJson(cleaned);
+    try {
+      return JSON.parse(candidate) as T;
+    } catch (parseErr: any) {
+      if (finishReason === "MAX_TOKENS") {
+        throw new Error(`Gemini JSON output was truncated at MAX_TOKENS (${parseErr?.message || "unterminated JSON"}).`);
+      }
+      throw parseErr;
+    }
+  }
+
+  /**
+   * Honest connectivity verification check for the Insert AI "Test" action.
+   * Never reports fake success when Gemini returns an error.
+   */
+  public async verifyConnection(): Promise<GeminiVerificationResult> {
+    const selected = this.config?.selectedModel || DEFAULT_GEMINI_MODEL;
+    // If player selected a specialized TTS/Image/Live model for game features, test connectivity via a text model
+    const testModel =
+      selected.includes("-tts") || selected.includes("image") || selected.includes("nano-banana") || selected.includes("-live")
+        ? DEFAULT_GEMINI_MODEL
+        : selected;
+
+    try {
+      const result = await this.executeGenerateContent({
+        model: testModel,
+        contents: "Respond with OK",
+        config: this.buildModelRequestConfig(testModel, {
+          maxOutputTokens: 256,
+          thinkingLevel: ThinkingLevel.LOW
+        }),
+        bypassErrorCooldown: true
+      });
+      this.connectedKeyValid = true;
+      this.notifyListeners();
+      return {
+        ok: true,
+        statusCode: 200,
+        modelUsed: result.modelUsed,
+        latencyMs: result.latencyMs,
+        sampleText: result.text.trim()
+      };
+    } catch (error: any) {
+      const statusCode = Number(error?.statusCode) || 500;
+      const reason = typeof error?.reason === "string" ? error.reason : undefined;
+      const keyDiag = typeof error?.keyDiagnostic === "string" ? error.keyDiagnostic : undefined;
+      const baseMsg = error?.message || "Failed to connect to Gemini API.";
+      const isAuthFailure =
+        statusCode === 400 && (reason === "API_KEY_INVALID" || /API key not valid/i.test(baseMsg)) ||
+        statusCode === 401 ||
+        statusCode === 403;
+
+      if (isAuthFailure) {
+        this.connectedKeyValid = false;
+        this.notifyListeners();
+      }
+
+      const diagnosticParts = [
+        reason ? `[${reason}]` : null,
+        baseMsg,
+        keyDiag ? `(${keyDiag})` : null
+      ].filter(Boolean);
+
+      return {
+        ok: false,
+        statusCode,
+        modelUsed: testModel,
+        error: diagnosticParts.join(" ")
+      };
+    }
+  }
+
+  /**
+   * Generates speech audio for the given text using Gemini TTS models (v1beta) on an isolated
+   * rate-limiter channel with AbortSignal & in-flight deduplication so speech never overlaps or
+   * blocks structural arena/opossum generation.
+   */
+  public async generateSpeech(text: string, signal?: AbortSignal): Promise<string | null> {
+    if (!this.isReady() || !this.config?.cloudTTS) return null;
+    if (signal?.aborted) return null;
+
+    const cleanText = (text || "").trim();
+    if (!cleanText) return null;
+
+    const policy = this.ttsRateLimiter.getPolicy();
+    const voice = this.config.ttsVoice || "Kore";
+    const model = this.config.selectedModel?.includes("-tts")
+      ? this.config.selectedModel
+      : "gemini-3.8-flash-lite-tts";
+
+    // Protection 1: TTS Audio Memoization Cache (0 requests burnt for repeated UI phrases)
+    const ttsKey = `${model}:${voice}:${cleanText}`;
+    const cachedAudio = this.ttsCache.get(ttsKey);
+    if (cachedAudio && (Date.now() - cachedAudio.timestamp) < policy.cacheTTLMs) {
+      return cachedAudio.audio;
+    }
+
+    // Protection 2: Share an existing identical in-flight request if already fetching
+    const existingInFlight = this.inFlightTtsRequests.get(ttsKey);
+    if (existingInFlight) {
+      return existingInFlight;
+    }
+
+    // Protection 3: Pause cleanly during API error backoff so failing keys fall back to local TTS
+    if (Date.now() < this.apiErrorCooldownUntil) {
       return null;
     }
+
+    // Protection 4: Check Quota Ceiling and isolated TTS Rate Limiter
+    const quota = this.getQuotaStatus();
+    if (quota.percent <= policy.quotaFloorPercent || quota.current <= 0) {
+      return null;
+    }
+
+    const consumption = this.ttsRateLimiter.tryConsume();
+    if (!consumption.allowed) {
+      return null;
+    }
+
+    const requestPromise = (async (): Promise<string | null> => {
+      try {
+        const response = await this.executeGenerateContent({
+          model,
+          apiVersion: "v1beta",
+          suppressGlobalBackoff: true,
+          signal,
+          contents: [
+            {
+              role: "user",
+              parts: [{ text: cleanText }]
+            }
+          ],
+          config: {
+            responseModalities: ["AUDIO"],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: voice }
+              }
+            }
+          }
+        });
+
+        if (signal?.aborted) return null;
+
+        const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+        if (base64Audio) {
+          if (this.ttsCache.size >= 60) {
+            const oldestKey = this.ttsCache.keys().next().value;
+            if (oldestKey) this.ttsCache.delete(oldestKey);
+          }
+          this.ttsCache.set(ttsKey, { audio: base64Audio, timestamp: Date.now() });
+          return base64Audio;
+        }
+        return null;
+      } catch (error: any) {
+        if (error?.name === "AbortError") {
+          return null;
+        }
+        console.warn("Gemini TTS Generation suppressed -> local Web Speech:", error?.message || error);
+        return null;
+      } finally {
+        this.inFlightTtsRequests.delete(ttsKey);
+      }
+    })();
+
+    this.inFlightTtsRequests.set(ttsKey, requestPromise);
+    return requestPromise;
   }
 
   /**
    * Builds model-compatible generation config respecting Gemini 4 parameter constraints
    * (omits deprecated temperature/topP/topK on Gemini 4 models and applies calibrated ThinkingLevel).
+   * Ensures structured JSON requests receive LOW reasoning overhead + generous token headroom
+   * so thinking tokens never truncate schema output.
    */
   public buildModelRequestConfig(
     modelId: string,
@@ -559,6 +1039,7 @@ class GeminiManager {
       maxOutputTokens?: number;
       responseMimeType?: string;
       temperature?: number;
+      thinkingLevel?: ThinkingLevel;
     }
   ): Record<string, any> {
     const policy = this.rateLimiter.getPolicy();
@@ -571,9 +1052,15 @@ class GeminiManager {
       modelId === "gemini-3.8-flash" ||
       modelId === "gemini-3.1-pro-preview";
     const isGemini4Family = modelId.startsWith("gemini-4-");
+    const isStructuredJson = options?.responseMimeType === "application/json";
+
+    const requestedMaxTokens = options?.maxOutputTokens ?? policy.maxOutputTokens;
+    const effectiveMaxTokens = isStructuredJson
+      ? Math.max(requestedMaxTokens, 6144)
+      : requestedMaxTokens;
 
     const reqConfig: Record<string, any> = {
-      maxOutputTokens: options?.maxOutputTokens ?? policy.maxOutputTokens
+      maxOutputTokens: effectiveMaxTokens
     };
 
     if (options?.systemInstruction) {
@@ -586,8 +1073,10 @@ class GeminiManager {
       reqConfig.temperature = options.temperature;
     }
     if (isGemini4Reasoning || isGemini3Reasoning) {
+      const chosenThinking =
+        options?.thinkingLevel ?? (isStructuredJson ? ThinkingLevel.LOW : policy.thinkingLevel);
       reqConfig.thinkingConfig = {
-        thinkingLevel: policy.thinkingLevel
+        thinkingLevel: chosenThinking
       };
     }
 
@@ -642,7 +1131,7 @@ class GeminiManager {
    * Executes a live interactive AI query with telemetry context and multimodal reasoning.
    */
   public async askLive(prompt: string, context: string): Promise<string> {
-    if (!this.ai || !this.config?.apiKey) {
+    if (!this.isReady()) {
       return `[Offline Mode] You are riding securely through the sanctuary. (Prompt received: "${prompt}")`;
     }
 
@@ -675,12 +1164,11 @@ class GeminiManager {
     }
 
     try {
-      this.incrementQuota();
-      const model = this.config.selectedModel || DEFAULT_GEMINI_MODEL;
+      const model = this.config!.selectedModel || DEFAULT_GEMINI_MODEL;
 
       const systemInstruction = `You are the mystical, wise voice of Opossum Ride Adventure, assisting a fairy or elf rider. You possess complete telemetry knowledge of the sanctuary. Keep responses immersive, vivid, helpful, and concise (under 50 words) so they can be spoken aloud seamlessly.`;
 
-      const response = await this.ai.models.generateContent({
+      const response = await this.executeGenerateContent({
         model,
         contents: [
           {
@@ -720,7 +1208,7 @@ class GeminiManager {
       return "The sanctuary winds whisper softly, but the connection was brief. Please try speaking again.";
     } catch (error: any) {
       console.error("Gemini Live Query Error:", error);
-      return "I encountered a minor atmospheric interference while contacting the Gemini Live servers.";
+      return `Gemini Live atmospheric interference: ${error?.message || "Unable to reach endpoint."}`;
     }
   }
 
@@ -750,8 +1238,8 @@ class GeminiManager {
    * Resolves issues where functions were not being updated or parsed correctly.
    */
   public updateFunctionManifest(functions: any[]) {
-    if (!this.ai || !this.config) return;
-    console.log("Gemini: Updating Scientific Function Manifest...");
+    if (!this.isReady() || !this.config) return;
+    console.log("Gemini: Updating Scientific Function Manifest...", functions.length);
   }
 
   /**
@@ -787,8 +1275,8 @@ class GeminiManager {
     environment: string;
     isOpossumEvent: boolean;
   }): Promise<number> {
-    if (!this.ai || !this.config) {
-      // Fallback to local random roll if not ready
+    if (!this.isReady() || Date.now() < this.apiErrorCooldownUntil) {
+      // Fallback to deterministic local physics roll if not ready or API circuit breaker open
       return Math.floor(Math.random() * 6);
     }
 
@@ -818,9 +1306,8 @@ class GeminiManager {
       4: Territorial Dispute (Fighting another moose)
       5: Environmental Interaction (Echo reaction/Halt)`;
 
-      this.incrementQuota();
-      const model = this.config.selectedModel || DEFAULT_GEMINI_MODEL;
-      const result = await this.ai.models.generateContent({
+      const model = this.config!.selectedModel || DEFAULT_GEMINI_MODEL;
+      const result = await this.executeGenerateContent({
         model,
         contents: prompt,
         config: this.buildModelRequestConfig(model, { maxOutputTokens: policy.maxOutputTokens })
@@ -861,7 +1348,7 @@ class GeminiManager {
     levelNumber?: number;
     worldNumber?: number;
   }): Promise<any> {
-    if (!this.ai || !this.config?.apiKey) {
+    if (!this.isReady() || !this.config?.apiKey) {
       return null;
     }
 
@@ -897,12 +1384,14 @@ class GeminiManager {
 Never depict weapons striking anyone; only depict their destruction, dismantling, and creative recycling.`
         : "";
 
+      const activeVisualsMode = this.config.visualsMode || "Simulated 3-D (recommended)";
       const prompt = `${instructions}
 ${disarmamentPromptAddendum}
 
 TASK: Generate a procedural level layout sequence for theme "${context.theme}".
 Level: ${currentLevel} (World: ${currentWorld}). Length: ${context.length || 10} segments. Difficulty: ${context.difficulty || "Standard"}.
-Inspirations: Blend real-world geological phenomena (e.g. Grand Canyon, Giant's Causeway, Redwood Forest, Mount Fuji) and imaginative fictional/fantasy realms (e.g. Luminescent Crystal Caverns, Cloudtop Sky Citadel, Atlantis Coral Trench).
+Rendering Mode: ${activeVisualsMode} (optimize horizon planes, curvature, banking, and obstacle cues cleanly for ${activeVisualsMode}).
+Inspirations: Blend real-world geological phenomena and imaginative fictional/fantasy realms freely and originally without repeating templates.
 Use active Building_Blocks knowledge base (bridges >= 30ft, 3-4 lanes, paths, random materials, nature features, Sabine reverberation acoustics, aerodynamic air density).
 Include roaming Feral Pigs (Boars and Sows) with customized foraging speeds, coordinates, and habitats (garden, cave, orchard, farm, trail).
 
@@ -938,27 +1427,20 @@ Respond strictly with a JSON object:
         return null;
       }
 
-      const quota = this.getQuotaStatus();
       const policy = this.rateLimiter.getPolicy();
+      const quota = this.getQuotaStatus();
       if (quota.percent <= policy.quotaFloorPercent || quota.current <= 0) {
-        console.warn(`[Quota Shield Active] Returning safe fallback arena (Quota at ${quota.percent}%).`);
-        return GeminiSafety.DriftsFound.getSafeFallbackArena();
+        throw new Error(`Quota Shield active (${quota.percent}% remaining). Adjust strength or wait to generate real Gemini arena layouts.`);
       }
 
-      const consumption = this.rateLimiter.tryConsume();
-      if (!consumption.allowed) {
-        console.warn(`[Rate Limit / Drift Shield] ${consumption.reason}. Using safe fallback arena.`);
-        return GeminiSafety.DriftsFound.getSafeFallbackArena();
-      }
-
-      this.incrementQuota();
       const model = this.config.selectedModel || DEFAULT_GEMINI_MODEL;
-      const response = await this.ai.models.generateContent({
+      const response = await this.executeGenerateContent({
         model,
         contents: prompt,
         config: this.buildModelRequestConfig(model, {
           responseMimeType: "application/json",
-          maxOutputTokens: Math.max(policy.maxOutputTokens, 2048)
+          maxOutputTokens: Math.max(policy.maxOutputTokens, 8192),
+          thinkingLevel: ThinkingLevel.LOW
         })
       });
 
@@ -979,9 +1461,7 @@ Respond strictly with a JSON object:
 
       this.recordCleanResponse();
 
-      const jsonMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/);
-      const jsonText = jsonMatch ? jsonMatch[1].trim() : text.trim();
-      const parsedArena = JSON.parse(jsonText);
+      const parsedArena = this.parseJsonResponse(text, response.finishReason);
 
       // Enforce Pure 3-D Precision Geometry Sanitization & Instantiate Feral Pigs across all generated segments
       if (parsedArena && Array.isArray(parsedArena.segments)) {
@@ -1164,6 +1644,7 @@ Respond strictly with a JSON object:
       this.config.strength = strength;
     }
     this.rateLimiter.setStrength(strength);
+    this.ttsRateLimiter.setStrength(strength);
     this.notifyListeners();
   }
 
@@ -1194,26 +1675,31 @@ Respond strictly with a JSON object:
       tier: this.config?.tier || "Free",
       strength: rateStatus.strength,
       driftStatus: rateStatus,
-      visualsMode: this.config?.visualsMode || "3-D+",
+      visualsMode: this.config?.visualsMode || "Simulated 3-D (recommended)",
       smartMP3: this.config?.smartMP3 || false,
       selectedModel: this.config?.selectedModel || DEFAULT_GEMINI_MODEL,
       fetchBuildingBlocksEnabled: this.config?.fetchBuildingBlocksEnabled ?? true,
       fetchItemsEnabled: this.config?.fetchItemsEnabled ?? true,
       fetchSoundEnabled: this.config?.fetchSoundEnabled ?? true,
       fetchVisualsEnabled: this.config?.fetchVisualsEnabled ?? true,
-      generateLevelsOnDemand: this.config?.generateLevelsOnDemand ?? false,
+      generateLevelsOnDemand: this.config?.generateLevelsOnDemand ?? true,
       aiGeneratedOpossums: this.config?.aiGeneratedOpossums ?? true,
       liveEnabled: this.config?.liveEnabled ?? false,
       liveVoiceName: this.config?.liveVoiceName ?? "Zephyr",
       liveScreencastEnabled: this.config?.liveScreencastEnabled ?? false,
       liveSilenceThresholdSeconds: this.config?.liveSilenceThresholdSeconds ?? 2.5,
       youtubeEnabled: this.config?.youtubeEnabled ?? false,
+      lastError: this.lastError,
+      apiErrorBackoffRemainingSec:
+        Date.now() < this.apiErrorCooldownUntil
+          ? Math.ceil((this.apiErrorCooldownUntil - Date.now()) / 1000)
+          : 0,
       isConnected: this.isReady()
     };
   }
 
   public isReady(): boolean {
-    return !!this.ai && !!this.config?.apiKey;
+    return this.connectedKeyValid && !!this.config?.apiKey;
   }
 
   public getConfig(): GeminiConfig | null {
@@ -1221,15 +1707,20 @@ Respond strictly with a JSON object:
   }
 
   /**
-   * Access the raw AI client for specialized modules.
+   * Lightweight server-proxied adapter for subsystems. Zero fake token increments.
    */
-  public getClient(): any {
-    this.recordUsage(150, 100);
-    return this.ai;
-  }
-
-  private incrementQuota() {
-    this.recordUsage(100, 50);
+  public getClient(): { models: { generateContent: (args: { model?: string; contents: any; config?: Record<string, any> }) => Promise<GeminiExecuteResponse> } } | null {
+    if (!this.isReady()) return null;
+    return {
+      models: {
+        generateContent: (args) =>
+          this.executeGenerateContent({
+            model: args.model,
+            contents: args.contents,
+            config: args.config
+          })
+      }
+    };
   }
 
   private notifyListeners() {

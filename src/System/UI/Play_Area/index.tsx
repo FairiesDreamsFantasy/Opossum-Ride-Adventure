@@ -723,15 +723,17 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
           opponentFrequency: 0.5 + (levelId * 0.15),
           colorHue: (levelId * 73) % 360
         };
-      } catch (e) {
-        console.error("AI Level Generation Failed, falling back to local:", e);
+      } catch (e: any) {
+        const errReason = e?.message || "Gemini endpoint unreachable";
+        console.error("AI Level Generation Failed:", errReason, e);
         setAiProgressPercent(100);
-        setAiLoadingStatus("Applying Fallback Wilderness Arena...");
+        setAiLoadingStatus(`AI Arena Generation Diagnostic: ${errReason}`);
+        setStatusMessage(`AI Arena Generation Diagnostic: ${errReason} — Local stage loaded safely.`);
         levelObj = generateLevelForWorld(worldId, levelId);
       } finally {
         setTimeout(() => {
           setIsAiGenerating(false);
-        }, 300);
+        }, 700);
       }
     } else {
       levelObj = generateLevelForWorld(worldId, levelId);

@@ -18,6 +18,8 @@ import {
   SystemInstructionFormat, 
   AVAILABLE_GEMINI_MODELS,
   TTSVoice,
+  normalizeGeminiApiKey,
+  inspectApiKeyShape,
   GeminiShoppingModal,
   GeminiPlayBooksModal,
   GeminiYouTubeModal
@@ -29,7 +31,8 @@ export interface ExternalAIModalProps {
 
 export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => {
   const [apiKey, setApiKey] = useState("");
-  const [strength, setStrength] = useState<"Light" | "Medium" | "Heavy">("Light");
+  const [showApiKey, setShowApiKey] = useState(false);
+  const [strength, setStrength] = useState<"Light" | "Medium" | "Heavy">("Medium");
   const [showShoppingModal, setShowShoppingModal] = useState(false);
   const [showBooksModal, setShowBooksModal] = useState(false);
   const [showYouTubeModal, setShowYouTubeModal] = useState(false);
@@ -37,11 +40,12 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
   const [ttsVoice, setTtsVoice] = useState<TTSVoice>("Kore");
   const [smartVisuals, setSmartVisuals] = useState(true);
   const [smartMP3, setSmartMP3] = useState(false);
-  const [visualsMode, setVisualsMode] = useState<AIVisualsMode>("3-D+");
+  const [visualsMode, setVisualsMode] = useState<AIVisualsMode>("Simulated 3-D (recommended)");
   const [isTesting, setIsTesting] = useState(false);
   const [status, setStatus] = useState<"Idle" | "Connected" | "Error">("Idle");
   const [isConfigured, setIsConfigured] = useState(false);
   const [selectedTier, setSelectedTier] = useState<AITier>("Free");
+  const [notice, setNotice] = useState<{ type: "success" | "error" | "info"; text: string } | null>(null);
 
   // Fetch toggles
   const [fetchBuildingBlocks, setFetchBuildingBlocks] = useState(true);
@@ -59,7 +63,7 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
   const [selectedModel, setSelectedModel] = useState(DEFAULT_GEMINI_MODEL);
 
   // Generation switches
-  const [generateLevelsOnDemand, setGenerateLevelsOnDemand] = useState(false);
+  const [generateLevelsOnDemand, setGenerateLevelsOnDemand] = useState(true);
   const [aiGeneratedOpossums, setAiGeneratedOpossums] = useState(true);
   const [liveEnabled, setLiveEnabled] = useState(false);
   const [youtubeEnabled, setYoutubeEnabled] = useState(false);
@@ -76,7 +80,7 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
     const existing = GeminiSystem.getConfig();
     if (existing) {
       setApiKey(existing.apiKey || "");
-      setStrength(existing.strength || "Light");
+      setStrength(existing.strength || "Medium");
       setCloudTTS(existing.cloudTTS ?? true);
       setTtsVoice(existing.ttsVoice || "Kore");
       setSmartVisuals(existing.smartVisuals ?? true);
@@ -119,14 +123,21 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
   // Switches appear automatically once an API key is set/connected or tested
   const showAdjustableSwitches = (status === "Connected" || isConfigured) && hasApiKey;
 
+  const keyShape = inspectApiKeyShape(apiKey);
+
   const handleSet = async () => {
-    if (!apiKey.trim()) {
-      alert("Scientific Alert: Please enter an API key before establishing connection.");
+    const cleanKey = normalizeGeminiApiKey(apiKey);
+    if (cleanKey !== apiKey) {
+      setApiKey(cleanKey);
+    }
+    if (!cleanKey) {
+      setNotice({ type: "error", text: "Please enter a Gemini API key before establishing connection." });
       return;
     }
+    setNotice(null);
     playProceduralSound("tick");
     const config: GeminiConfig = {
-      apiKey: apiKey.trim(),
+      apiKey: cleanKey,
       strength,
       cloudTTS,
       ttsVoice,
@@ -156,18 +167,19 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
       onClose();
     } else {
       setStatus("Error");
-      alert("AI Configuration Error: Please verify your API key and network connection.");
+      setNotice({ type: "error", text: "AI Configuration Error: Please verify your API key and parameters." });
     }
   };
 
   const handleClear = () => {
     setApiKey("");
-    setStrength("Light");
+    setStrength("Medium");
     setStatus("Idle");
     setIsConfigured(false);
     setSelectedTier("Free");
     setCloudTTS(true);
     setTtsVoice("Kore");
+    setVisualsMode("Simulated 3-D (recommended)");
     setFetchBuildingBlocks(true);
     setFetchItems(true);
     setFetchSound(true);
@@ -176,18 +188,19 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
     setSystemInstructions("");
     setInstructionsFormat("markdown");
     setSelectedModel(DEFAULT_GEMINI_MODEL);
-    setGenerateLevelsOnDemand(false);
+    setGenerateLevelsOnDemand(true);
     setAiGeneratedOpossums(true);
     setLiveEnabled(false);
+    setNotice({ type: "info", text: "AI configuration cleared cleanly. Sanctuary returned to local offline mode." });
 
     GeminiSystem.initialize({
       apiKey: "",
-      strength: "Light",
+      strength: "Medium",
       cloudTTS: true,
       ttsVoice: "Kore",
       smartVisuals: true,
       smartMP3: false,
-      visualsMode: "3-D+",
+      visualsMode: "Simulated 3-D (recommended)",
       tier: "Free",
       fetchBuildingBlocksEnabled: true,
       fetchItemsEnabled: true,
@@ -197,7 +210,7 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
       systemInstructions: "",
       instructionsFormat: "markdown",
       selectedModel: DEFAULT_GEMINI_MODEL,
-      generateLevelsOnDemand: false,
+      generateLevelsOnDemand: true,
       aiGeneratedOpossums: true,
       liveEnabled: false
     });
@@ -205,16 +218,21 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
   };
 
   const handleTest = async () => {
-    if (!apiKey) {
-      alert("Scientific Alert: No API key detected for testing.");
+    const cleanKey = normalizeGeminiApiKey(apiKey);
+    if (cleanKey !== apiKey) {
+      setApiKey(cleanKey);
+    }
+    if (!cleanKey) {
+      setNotice({ type: "error", text: "No API key entered for connection testing." });
       return;
     }
 
     setIsTesting(true);
+    setNotice({ type: "info", text: `Verifying genuine Gemini API connectivity (${keyShape.maskedPreview})...` });
     playProceduralSound("chatter");
     
     const initSuccess = await GeminiSystem.initialize({ 
-      apiKey: apiKey.trim(), 
+      apiKey: cleanKey, 
       strength, 
       cloudTTS, 
       ttsVoice,
@@ -237,21 +255,30 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
     if (!initSuccess) {
       setIsTesting(false);
       setStatus("Error");
-      alert("AI Provider Test: Initialization failed. Check scientific parameters.");
+      setIsConfigured(false);
+      setNotice({ type: "error", text: "Initialization failed. Check API key format and scientific parameters." });
       return;
     }
 
-    await GeminiSystem.resolveScientificReaction({
-      mooseName: "Test Moose",
-      monkeyName: "Test Monkey",
-      environment: "Lab",
-      isOpossumEvent: false
-    });
-
+    const verification = await GeminiSystem.verifyConnection();
     setIsTesting(false);
-    setStatus("Connected");
-    setIsConfigured(true);
-    alert("AI Provider Test: Scientific connection established.");
+
+    if (verification.ok) {
+      setStatus("Connected");
+      setIsConfigured(true);
+      playProceduralSound("tick");
+      setNotice({
+        type: "success",
+        text: `Verified live connection (${verification.modelUsed}, ${verification.latencyMs}ms). Adjustable switches unlocked.`
+      });
+    } else {
+      setStatus("Error");
+      setIsConfigured(false);
+      setNotice({
+        type: "error",
+        text: `Connection Test Failed (HTTP ${verification.statusCode}): ${verification.error}`
+      });
+    }
   };
 
   const stats = GeminiSystem.getDetailedStats();
@@ -302,14 +329,40 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
           <div className="space-y-3 bg-black/40 p-4 rounded border border-green-900">
             <div className="flex flex-col gap-1">
               <label htmlFor="gemini_key" className="text-[10px] font-bold uppercase text-green-600">Google Gemini API Key:</label>
-              <input
-                id="gemini_key"
-                type="password"
-                value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
-                placeholder="Enter Gemini API Key..."
-                className="bg-black border border-green-800 rounded px-3 py-2 text-white focus:border-green-400 outline-none w-full"
-              />
+              <div className="flex items-stretch gap-2">
+                <input
+                  id="gemini_key"
+                  name="gemini-external-api-key"
+                  type={showApiKey ? "text" : "password"}
+                  autoComplete="new-password"
+                  spellCheck={false}
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  data-lpignore="true"
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  placeholder="Paste AIza... Gemini API Key..."
+                  className="bg-black border border-green-800 rounded px-3 py-2 text-white focus:border-green-400 outline-none w-full font-mono text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowApiKey((prev) => !prev);
+                    playProceduralSound("tick");
+                  }}
+                  aria-label={showApiKey ? "Hide Gemini API Key" : "Show Gemini API Key"}
+                  className="cursor-pointer bg-zinc-900 hover:bg-zinc-800 text-green-300 border border-green-800 px-3 py-2 rounded text-[11px] font-bold uppercase shrink-0 min-h-[44px]"
+                >
+                  {showApiKey ? "Hide" : "Show"}
+                </button>
+              </div>
+              {hasApiKey && (
+                <div className={`text-[10px] font-mono mt-1 ${keyShape.warning ? "text-amber-300" : "text-emerald-400"}`}>
+                  {keyShape.warning
+                    ? `Format Check (${keyShape.maskedPreview}): ${keyShape.warning}`
+                    : `Detected Key Shape: ${keyShape.maskedPreview} — valid Google AIza prefix`}
+                </div>
+              )}
             </div>
 
             <div className="flex flex-col gap-1 pt-2">
@@ -376,6 +429,22 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
                 {isConfigured ? "Save Changes" : "Set"}
               </button>
             </div>
+
+            {notice && (
+              <div
+                role="status"
+                aria-live="polite"
+                className={`mt-2 p-3 rounded border text-xs font-mono ${
+                  notice.type === "error"
+                    ? "bg-red-950/70 border-red-600 text-red-200"
+                    : notice.type === "success"
+                    ? "bg-emerald-950/70 border-emerald-500 text-emerald-200"
+                    : "bg-zinc-900 border-green-800 text-green-300"
+                }`}
+              >
+                {notice.text}
+              </div>
+            )}
           </div>
         </section>
 
@@ -807,7 +876,7 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
             AI Visuals Mode
           </h2>
           <p className="text-[10px] text-green-500 mb-3">
-            Select a scientific rendering system. The 3-D+ system is the default setting for optimal perspective projection, spatial curvature, and lighting depth.
+            Select a scientific rendering system. The Simulated 3-D (recommended) mode is the default setting so Gemini can generate arenas cleanly with calibrated perspective and spatial curvature.
           </p>
 
           <div className="flex flex-col gap-2">
@@ -968,8 +1037,14 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
           <div className="bg-black/60 p-4 rounded border border-green-900">
             <h3 className="text-sm font-bold uppercase text-green-300 mb-2">Real-Time Quota &amp; Token Statistics</h3>
             <p className="text-[10px] text-green-500 leading-relaxed mb-3">
-              This screen-reader accessible stat feed updates in real-time. Connected Status: {status === "Connected" ? "ACTIVE_LINK" : "DISCONNECTED"}. Active Model: {stats.selectedModel}. Strength: {stats.strength} (Thinking: {rateLimiterStatus.thinkingLevel}).
+              This screen-reader accessible stat feed updates in real-time. Connected Status: {status === "Connected" ? "ACTIVE_LINK" : status === "Error" ? "ERROR" : "DISCONNECTED"}. Active Model: {stats.selectedModel}. Strength: {stats.strength} (Thinking: {rateLimiterStatus.thinkingLevel}).
             </p>
+            {stats.lastError && (
+              <p className="text-[10px] text-red-300 bg-red-950/50 border border-red-800 rounded p-2 mb-3">
+                Last API Diagnostic: {stats.lastError}
+                {stats.apiErrorBackoffRemainingSec > 0 ? ` (Backoff pause: ${stats.apiErrorBackoffRemainingSec}s)` : ""}
+              </p>
+            )}
             <div className="text-[10px] font-mono grid grid-cols-2 md:grid-cols-3 gap-3">
               <div className="bg-zinc-900/60 p-2 rounded border border-green-900/50">
                 <span className="text-green-600 block">TOTAL REQUESTS:</span>

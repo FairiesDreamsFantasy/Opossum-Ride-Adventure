@@ -5,7 +5,7 @@
 
 import { SmartLevelConfig } from "../Smart_Levels";
 import { FeralPigManager, FeralPigEntity } from "../../../../../Characters/Pigs/Feral";
-import { GeminiMaps, RealWorldArenaBlueprint } from "../Maps";
+import { BiomeType, GeminiEarth, GeminiMaps, GeminiStreetView, RealWorldArenaBlueprint } from "../Maps";
 
 export interface SmartArenaConfig {
   id: number;
@@ -17,6 +17,17 @@ export interface SmartArenaConfig {
   hotspots: { x: number; y: number; type: string }[];
 }
 
+const VALID_BIOMES: BiomeType[] = [
+  "Boreal Forest",
+  "Appalachian Woodland",
+  "Alpine Ridge",
+  "Subtropical Rainforest",
+  "Redwood Coast",
+  "Savannah Scrub",
+  "Mountain Hollow",
+  "Wetland Marsh"
+];
+
 /**
  * Gemini-powered Smart Arena Generation.
  * Orchestrates multi-level campaigns with consistent themes and strategic hotspots.
@@ -26,43 +37,74 @@ export class SmartArenas {
   private static usedThemes: string[] = [];
 
   public static async generateArena(
-    arenaId: number, 
+    arenaId: number,
     onProgress?: (percent: number, status: string) => void
   ): Promise<SmartArenaConfig> {
-    const { GeminiSystem, DEFAULT_GEMINI_MODEL, GeminiSafety } = await import("../index");
-    if (!GeminiSystem.isReady() || GeminiSystem.getRateLimiterStatus().isDriftLockoutActive) {
-      onProgress?.(100, "Local Arena Initialized");
-      return this.generateFallbackArena(arenaId);
+    const { GeminiSystem, DEFAULT_GEMINI_MODEL, GeminiSafety, ThinkingLevel } = await import("../index");
+    const config = GeminiSystem.getConfig();
+    const onDemandEnabled = config?.generateLevelsOnDemand ?? true;
+
+    // Local procedural generation is strictly reserved for Offline Mode or when on-demand AI generation is toggled OFF
+    if (!GeminiSystem.isReady() || !onDemandEnabled) {
+      onProgress?.(100, !onDemandEnabled ? "Offline Procedural Arena Initialized (AI Arenas OFF)" : "Offline Procedural Arena Initialized");
+      return this.generateOfflineProceduralArena(arenaId);
     }
 
-    try {
-      onProgress?.(15, "Connecting to Gemini 4 Hydrogen AI Engine...");
+    const rateStatus = GeminiSystem.getRateLimiterStatus();
+    if (rateStatus.isDriftLockoutActive) {
+      throw new Error(`Safety drift quarantine active (${rateStatus.driftLockoutRemainingSec}s remaining). Active Gemini arena synthesis paused.`);
+    }
 
-      const prompt = `Generate a high-fidelity, scientifically plausible game Arena for "Opossum Ride Adventure" powered by advanced mathematics and computer science.
+    const backoffSec = GeminiSystem.getDetailedStats().apiErrorBackoffRemainingSec;
+    if (backoffSec > 0) {
+      throw new Error(`Gemini API cooldown active (${backoffSec}s remaining). Please retry shortly.`);
+    }
+
+    const activeVisualsMode = config?.visualsMode || "Simulated 3-D (recommended)";
+    const selectedModel = config?.selectedModel || DEFAULT_GEMINI_MODEL;
+
+    onProgress?.(15, `Connecting to ${selectedModel} (${activeVisualsMode})...`);
+
+    const prompt = `Generate a high-fidelity, scientifically plausible game Arena for "Opossum Ride Adventure" powered by advanced mathematics and computer science.
       Arena ID: ${arenaId}.
+      Active Rendering Mode: ${activeVisualsMode} (optimize sky gradients, sightlines, horizon geometry, curvature cues, and scenery layers for ${activeVisualsMode}).
       Previously Used Themes (FORBIDDEN - DO NOT REPEAT): ${this.usedThemes.join(", ") || "None"}.
       
       Requirements:
-      1. INSPIRATION: Blend real-world natural monuments (e.g., Grand Canyon, Giant's Causeway, Redwood Forest, Mount Fuji, Yellowstone Geyser Basin, Victoria Falls, Norwegian Fjords, Swiss Alps) with imaginative fictional/fantasy realms (e.g., Luminescent Crystal Caverns, Cloudtop Sky Citadel, Atlantis Coral Trench, Starlight Nebula Highlands, Enchanted Emerald Canopy, Floating Island of Zephyr, Cybernetic Obsidian Grid).
+      1. INSPIRATION: Blend real-world natural monuments with imaginative realms (geological, botanical, cosmic, subterranean, or architectural) cleanly and originally.
       2. Define 3 progressive levels within this arena with increasing difficulty and unique biomechanics.
-      3. Create a unique, descriptive "placeId" with the prefix "ai_gen_" (e.g. "ai_gen_crystal_palace", "ai_gen_redwood_canopy", "ai_gen_obsidian_ridge"). Do NOT use existing core place IDs like garden, forest, floor_foyer, etc.
+      3. Create a unique, descriptive "placeId" with the prefix "ai_gen_" (e.g. "ai_gen_basalt_arch", "ai_gen_amber_canopy"). Do NOT use existing core place IDs like garden, forest, floor_foyer, etc.
       4. "theme" within each level should be a short evocative word.
       5. "surfaceType" within each level should be a descriptive phrase matching the physical substrate.
       6. "acoustics": Ultra-precise acoustical environment parameters derived from Sabine's equation (RT60 decay time in seconds: 0.2 - 3.5s, Helmholtz resonance frequency in Hz: 40 - 240Hz, surface sound absorption coefficient alpha: 0.05 - 0.85, atmospheric Doppler clarity: 0.7 - 1.0).
-      7. "longDescription": A 3-4 sentence detailed atmospheric description of the level's environment, acoustics, and scientific context (e.g. geological features, atmospheric pressure in kPa, air density in kg/m^3, friction coefficients, microclimate temperature).
+      7. "longDescription": A concise 2-sentence scientific atmospheric description specifying geological strata, atmospheric pressure (kPa), air density (kg/m^3), friction coefficient, and acoustics.
       8. "visuals": Define dynamic scenery and optical Rayleigh scattering sky parameters:
          - "skyColor": Hex color of the zenith sky.
          - "horizonColor": Hex color at the horizon.
-         - "scenery": A list of 3-5 unique object types to populate the background (e.g. "basalt_column", "crystal_cluster", "redwood_giant", "aurora_streamer", "floating_island").
+         - "scenery": A list of 3-5 unique object types to populate the background.
          - "fogDensity": 0.005 to 0.12.
          - "ambientLight": 0.35 to 1.0.
-      9. Place 5 strategic hotspots (x: 0-2000, y: 0-1000) for items or events.
+      9. "locationTelemetry": Bespoke geophysical telemetry matching this arena ("placeName", "region", "country", "biome" from ["Boreal Forest","Appalachian Woodland","Alpine Ridge","Subtropical Rainforest","Redwood Coast","Savannah Scrub","Mountain Hollow","Wetland Marsh"], "latitude", "longitude", "elevationMeters", "airDensityKgM3", "baseFriction", "reverbDecaySec", "helmholtzHz").
+      10. Place 5 strategic hotspots (x: 0-2000, y: 0-1000) for items or events.
       
       Respond ONLY with a valid JSON object:
       {
-        "name": "Arena Name (e.g. Giant's Causeway Basalt Spire / Luminescent Crystal Caverns)",
+        "name": "Unique Arena Name",
         "theme": "Atmospheric Theme Description",
         "inspirationType": "Real-World / Fictional Synthesis",
+        "locationTelemetry": {
+          "placeName": "Distinct Landmark",
+          "region": "Geographic Region",
+          "country": "Country or Realm",
+          "biome": "Alpine Ridge",
+          "latitude": 45.2,
+          "longitude": -121.7,
+          "elevationMeters": 1420,
+          "airDensityKgM3": 1.06,
+          "baseFriction": 0.84,
+          "reverbDecaySec": 1.35,
+          "helmholtzHz": 88
+        },
         "levels": [
           { 
             "name": "Level 1 Name", 
@@ -72,8 +114,9 @@ export class SmartArenas {
             "windSpeed": 2.5, 
             "mooseDensity": 0.4, 
             "monkeyAggression": 0.2, 
+            "feralPigDensity": 0.35,
             "surfaceType": "hexagonal basalt columns / damp pine needles", 
-            "longDescription": "Detailed 3-4 sentence narrative grounded in geological acoustics and microclimate physics...",
+            "longDescription": "Concise 2-sentence scientific summary grounded in geological acoustics and microclimate physics.",
             "acoustics": {
               "reverbDecaySec": 1.45,
               "helmholtzHz": 85,
@@ -94,78 +137,131 @@ export class SmartArenas {
         ]
       }`;
 
-      onProgress?.(35, "Synthesizing Arena Topography, Geology & Microclimate Physics...");
-      const client = GeminiSystem.getClient();
-      if (!client) throw new Error("Gemini not initialized");
+    onProgress?.(35, "Synthesizing Arena Topography, Geology & Microclimate Physics...");
 
-      onProgress?.(60, "Calculating Sabine Reverberation Tensors & Biomechanical Surface Friction...");
-      const selectedModel = GeminiSystem.getConfig()?.selectedModel || DEFAULT_GEMINI_MODEL;
-      const result = await client.models.generateContent({
-        model: selectedModel,
-        contents: prompt,
-        config: GeminiSystem.buildModelRequestConfig(selectedModel, {
-          responseMimeType: "application/json",
-          maxOutputTokens: 2048
-        })
-      });
-      const rawText = result.text || "";
-      const postCheck = GeminiSafety.validateOutput(rawText, "SMART_ARENAS_GENERATION");
-      if (postCheck.violationDetected) {
-        GeminiSystem.recordDriftIncident({
-          modelId: selectedModel,
-          userPrompt: prompt,
-          rawOutput: rawText,
-          sourceModule: "SMART_ARENAS_GENERATION",
-          violationRules: postCheck.reasons
+    let lastErr: unknown = null;
+    const maxAttempts = 3;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      try {
+        onProgress?.(45 + attempt * 12, "Calculating Sabine Reverberation Tensors & Simulated 3-D Scenery...");
+        const result = await GeminiSystem.executeGenerateContent({
+          model: selectedModel,
+          contents: prompt,
+          config: GeminiSystem.buildModelRequestConfig(selectedModel, {
+            responseMimeType: "application/json",
+            maxOutputTokens: 8192,
+            thinkingLevel: ThinkingLevel.LOW
+          })
         });
-        onProgress?.(100, "Applying Safe Fallback Scientific Arena Blueprint...");
-        return this.generateFallbackArena(arenaId);
-      }
 
-      const text = rawText.replace(/```json|```/g, "").trim();
-      const parsed = JSON.parse(text);
-      GeminiSystem.recordCleanResponse();
-
-      onProgress?.(85, "Populating Markovian Moose, Monkey & Feral Pig Behavioral Matrices...");
-      this.usedThemes.push(parsed.name);
-      if (this.usedThemes.length > 20) this.usedThemes.shift(); // Keep history manageable
-
-      const arena: SmartArenaConfig = {
-        ...parsed,
-        id: arenaId,
-        isAIGenerated: true,
-        realWorldBlueprint: GeminiMaps.generateArenaBlueprint(arenaId),
-        levels: parsed.levels.map((l: any, i: number) => {
-          const lvlId = (arenaId * 3) + i + 1;
-          const density = typeof l.feralPigDensity === "number" ? l.feralPigDensity : 0.4;
-          const pigCount = Math.max(1, Math.round(density * 5));
-          const spawnedPigs: FeralPigEntity[] = [];
-          for (let p = 0; p < pigCount; p++) {
-            const seed = lvlId * 500 + p * 31;
-            const gender = p % 2 === 0 ? "Boar" : "Sow";
-            const x = 250 + (p * 400);
-            spawnedPigs.push(FeralPigManager.spawnFeralPig(seed, gender, "trail", x, 0));
-          }
+        const rawText = result.text || "";
+        const postCheck = GeminiSafety.validateOutput(rawText, "SMART_ARENAS_GENERATION");
+        if (postCheck.violationDetected) {
+          GeminiSystem.recordDriftIncident({
+            modelId: selectedModel,
+            userPrompt: prompt,
+            rawOutput: rawText,
+            sourceModule: "SMART_ARENAS_GENERATION",
+            violationRules: postCheck.reasons
+          });
+          onProgress?.(100, "Safety Drift Quarantined — Containment Blueprint Applied");
           return {
-            ...l,
-            id: lvlId,
-            feralPigDensity: density,
-            feralPigs: spawnedPigs
+            ...this.generateOfflineProceduralArena(arenaId),
+            isAIGenerated: false
           };
-        })
-      };
+        }
 
-      this.arenaHistory.push(arena);
-      onProgress?.(100, "Arena Blueprint Synthesis Complete!");
-      return arena;
-    } catch (error) {
-      console.warn("Gemini Arena Generation Failed, using fallback:", error);
-      onProgress?.(100, "Applying Fallback Scientific Wilderness Arena Blueprint...");
-      return this.generateFallbackArena(arenaId);
+        const parsed = GeminiSystem.parseJsonResponse(rawText, result.finishReason);
+        if (!parsed || typeof parsed.name !== "string" || !Array.isArray(parsed.levels) || parsed.levels.length === 0) {
+          throw new Error("Incomplete arena JSON structure returned by Gemini.");
+        }
+
+        GeminiSystem.recordCleanResponse();
+        onProgress?.(85, "Populating Markovian Moose, Monkey & Feral Pig Behavioral Matrices...");
+        this.usedThemes.push(parsed.name);
+        if (this.usedThemes.length > 20) this.usedThemes.shift();
+
+        const telemetry = parsed.locationTelemetry;
+        let blueprint: RealWorldArenaBlueprint;
+        if (telemetry && typeof telemetry.placeName === "string") {
+          const matchedBiome = VALID_BIOMES.includes(telemetry.biome) ? telemetry.biome : "Alpine Ridge";
+          const baseElev = typeof telemetry.elevationMeters === "number" ? telemetry.elevationMeters : 650;
+          const streetViewVector = GeminiStreetView.generatePanoVector(matchedBiome, 2000);
+          blueprint = {
+            placeName: telemetry.placeName,
+            region: telemetry.region || "Procedural Sanctuary Sector",
+            country: telemetry.country || "Global Reserve",
+            biome: matchedBiome,
+            coordinates: {
+              lat: typeof telemetry.latitude === "number" ? telemetry.latitude : 38.5,
+              lng: typeof telemetry.longitude === "number" ? telemetry.longitude : -78.3,
+              altitudeMeters: baseElev
+            },
+            elevationProfile: GeminiEarth.generateElevationProfile(baseElev, Math.max(40, Math.round(baseElev * 0.14)), 2000, 25),
+            streetViewVector,
+            acoustics: {
+              reverbDecaySec: typeof telemetry.reverbDecaySec === "number" ? telemetry.reverbDecaySec : (parsed.levels[0]?.acoustics?.reverbDecaySec ?? 1.2),
+              helmholtzHz: typeof telemetry.helmholtzHz === "number" ? telemetry.helmholtzHz : (parsed.levels[0]?.acoustics?.helmholtzHz ?? 85),
+              absorptionAlpha: parsed.levels[0]?.acoustics?.absorptionAlpha ?? 0.22,
+              canopyEchoClarity: Number((1 - streetViewVector.canopyDensity * 0.4).toFixed(2))
+            },
+            environmentalPhysics: {
+              baseFriction: typeof telemetry.baseFriction === "number" ? telemetry.baseFriction : 0.85,
+              airDensityKgM3: typeof telemetry.airDensityKgM3 === "number" ? telemetry.airDensityKgM3 : 1.18,
+              windVelocityMs: typeof parsed.levels[0]?.windSpeed === "number" ? parsed.levels[0].windSpeed : 3.2,
+              gravityMs2: Number((((parsed.levels[0]?.gravity ?? 1) as number) * 9.81).toFixed(2))
+            }
+          };
+        } else {
+          blueprint = GeminiMaps.generateArenaBlueprint(arenaId);
+        }
+
+        const arena: SmartArenaConfig = {
+          ...parsed,
+          id: arenaId,
+          isAIGenerated: true,
+          realWorldBlueprint: blueprint,
+          levels: parsed.levels.map((l: any, i: number) => {
+            const lvlId = (arenaId * 3) + i + 1;
+            const density = typeof l.feralPigDensity === "number" ? l.feralPigDensity : 0.4;
+            const pigCount = Math.max(1, Math.round(density * 5));
+            const spawnedPigs: FeralPigEntity[] = [];
+            for (let p = 0; p < pigCount; p += 1) {
+              const seed = lvlId * 500 + p * 31;
+              const gender = p % 2 === 0 ? "Boar" : "Sow";
+              const x = 250 + (p * 400);
+              spawnedPigs.push(FeralPigManager.spawnFeralPig(seed, gender, "trail", x, 0));
+            }
+            return {
+              ...l,
+              id: lvlId,
+              feralPigDensity: density,
+              feralPigs: spawnedPigs
+            };
+          })
+        };
+
+        this.arenaHistory.push(arena);
+        onProgress?.(100, "Arena Blueprint Synthesis Complete!");
+        return arena;
+      } catch (error: any) {
+        lastErr = error;
+        const status = Number(error?.statusCode ?? error?.status ?? error?.httpStatus);
+        if (status === 400 || status === 401 || status === 403 || status === 429) {
+          break;
+        }
+        if (attempt < maxAttempts) {
+          onProgress?.(45, "Retrying Gemini Arena Synthesis...");
+          await new Promise((r) => setTimeout(r, 600 * attempt));
+        }
+      }
     }
+
+    throw lastErr instanceof Error ? lastErr : new Error("Gemini Arena synthesis failed.");
   }
 
-  private static generateFallbackArena(id: number): SmartArenaConfig {
+  private static generateOfflineProceduralArena(id: number): SmartArenaConfig {
     const seed = id * 10007 + 42;
     // Pseudorandom function (Mulberry32) for building arenas deterministically
     let prngA = seed;

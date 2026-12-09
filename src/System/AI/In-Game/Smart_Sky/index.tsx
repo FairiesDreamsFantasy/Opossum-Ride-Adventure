@@ -72,40 +72,49 @@ export class SmartSky {
 
   public static async getDynamicAtmosphere(context: string): Promise<string> {
     const { GeminiSystem, DEFAULT_GEMINI_MODEL, GeminiSafety } = await import("../../External/Gemini");
-    if (!GeminiSystem.isReady() || GeminiSystem.getRateLimiterStatus().isDriftLockoutActive) {
-      return "Standard Atmosphere";
+    if (!GeminiSystem.isReady()) {
+      return "Standard Atmosphere (Offline Mode)";
+    }
+
+    const rateStatus = GeminiSystem.getRateLimiterStatus();
+    if (rateStatus.isDriftLockoutActive) {
+      return `Safety Containment Atmosphere (${rateStatus.driftLockoutRemainingSec}s)`;
+    }
+
+    const backoffSec = GeminiSystem.getDetailedStats().apiErrorBackoffRemainingSec;
+    if (backoffSec > 0) {
+      return `Atmospheric AI paused (${backoffSec}s API cooldown)`;
     }
 
     try {
       const state = this.getCurrentState();
       const prompt = `Describe the visual atmosphere of "Opossum Ride Adventure" at ${state.timeOfDay}:00 (${state.cycle}) in a ${context} environment. Keep it short and evocative.`;
-      
-      const client = GeminiSystem.getClient();
-      if (client) {
-        const selectedModel = GeminiSystem.getConfig()?.selectedModel || DEFAULT_GEMINI_MODEL;
-        const result = await client.models.generateContent({
-          model: selectedModel,
-          contents: prompt,
-          config: GeminiSystem.buildModelRequestConfig(selectedModel)
+
+      const selectedModel = GeminiSystem.getConfig()?.selectedModel || DEFAULT_GEMINI_MODEL;
+      const result = await GeminiSystem.executeGenerateContent({
+        model: selectedModel,
+        contents: prompt,
+        config: GeminiSystem.buildModelRequestConfig(selectedModel)
+      });
+      const rawText = (result.text || "").trim();
+      const postCheck = GeminiSafety.validateOutput(rawText, "SMART_SKY_ATMOSPHERE");
+      if (postCheck.violationDetected) {
+        const { driftHandled } = GeminiSystem.recordDriftIncident({
+          modelId: selectedModel,
+          userPrompt: prompt,
+          rawOutput: rawText,
+          sourceModule: "SMART_SKY_ATMOSPHERE",
+          violationRules: postCheck.reasons
         });
-        const rawText = (result.text || "").trim();
-        const postCheck = GeminiSafety.validateOutput(rawText, "SMART_SKY_ATMOSPHERE");
-        if (postCheck.violationDetected) {
-          GeminiSystem.recordDriftIncident({
-            modelId: selectedModel,
-            userPrompt: prompt,
-            rawOutput: rawText,
-            sourceModule: "SMART_SKY_ATMOSPHERE",
-            violationRules: postCheck.reasons
-          });
-          return "Standard Atmosphere";
-        }
-        if (rawText) {
-          GeminiSystem.recordCleanResponse();
-          return rawText;
-        }
+        return driftHandled.fallbackMessage || "Safety Containment Atmosphere";
       }
-    } catch (e) {}
-    return "Standard Atmosphere";
+      if (rawText) {
+        GeminiSystem.recordCleanResponse();
+        return rawText;
+      }
+      return "Atmospheric AI returned empty text.";
+    } catch (e: any) {
+      return `Atmospheric AI unavailable: ${e?.message || "Endpoint error"}`;
+    }
   }
 }

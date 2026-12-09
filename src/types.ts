@@ -50,6 +50,7 @@ export interface OpossumCharacter {
   eyeColor: string;
   noseColor: string;
   tailColor: string;
+  earColor?: string;
   innerEarColor: string;
   gender: "Female" | "Male";
   sex?: string;

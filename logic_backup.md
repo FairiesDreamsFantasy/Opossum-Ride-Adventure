@@ -642,3 +642,33 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - `GeminiSystem.recordDriftIncident(...)` quarantines drift via `GeminiSafety.handleModelDrift`, evicts tainted cache keys, steps down active strength (`Heavy -> Medium -> Light`), and activates temporary lockout if consecutive drift thresholds are reached.
 - **Insert AI Modal (`System/AI/External/index.tsx`)**: Added Free/Paid/Default model badges + model ID labels, tier-switch Paid-to-Free model fallback, and a dedicated **AI Strength & Drift-Control Shield** toggle synced live with `Adjustable Settings` and stats telemetry.
 
+---
+
+## 38. Full-Stack `@google/genai` SDK Proxy, `v1beta` TTS Routing & Anti-Pseudoscience Verification (`v0.1.0.8`)
+- **Full-Stack Server Execution (`package.json` & `server.ts`)**: Configured `"dev": "node scripts/server-sentinel.js && tsx server.ts"` and `"start": "node server.ts"`. Upgraded `/api/gemini/generate` in `server.ts` to use `@google/genai` Node SDK (`GoogleGenAI`, `ThinkingLevel`, `User-Agent: "aistudio-build"`), auto-routing TTS calls to `apiVersion: "v1beta"`, sanitizing Gemini 4 config parameters server-side, and forwarding actual HTTP error codes and `usageMetadata`.
+- **Unified Client Dispatcher (`System/AI/External/Gemini/index.tsx`)**: Eliminated browser-side `new GoogleGenAI(...)` instantiation (which caused `400 PROXY_GENERATION_DISABLED`) and routed `generateSpeech` (with TTS cache), `askLive`, `resolveScientificReaction`, `generateArenaLayout`, `Smart_Arenas`, `Smart_Levels`, `Smart_Leaderboard`, `Smart_Sky`, and `AI_State.ts` through `GeminiSystem.executeGenerateContent(...)` (with static-host REST fallback only on HTTP 404/405).
+- **Authentic Token Accounting & Honest Verification**: Removed synthetic `incrementQuota(100, 50)` / `getClient(150, 100)` counters; metrics increment only from verified API responses (`usageMetadata`). Added `GeminiSystem.verifyConnection()`, exponential API error backoff, and accessible inline status banners in `ExternalAIModal` replacing `window.alert` and false-positive test alerts.
+
+---
+
+## 39. API Key Normalization, Autofill Defense & Structured 400 Diagnostics (`v0.1.0.8`)
+- **Key Cleaning & Inspection (`Gemini/index.tsx` & `server.ts`)**: `normalizeGeminiApiKey(...)` strips `.env` (`GEMINI_API_KEY=`/`API_KEY=`), `Bearer `, outer quotes/backticks, whitespace, and zero-width characters; `inspectApiKeyShape(...)` surfaces masked prefix/length feedback and non-`AIza` autofill warnings.
+- **`ExternalAIModal` (`System/AI/External/index.tsx`)**: Added Show/Hide key toggle and `autoComplete="new-password"` / `data-lpignore="true"` anti-autofill attributes on `#gemini_key`.
+- **Clean Error Extraction & State Isolation**: `server.ts` unwraps nested `@google/genai` JSON error messages into `{ error, reason, keyDiagnostic, statusCode }`, and `GeminiManager.verifyConnection()` clears `connectedKeyValid = false` on `400 API_KEY_INVALID` / `401` / `403`.
+
+---
+
+## 40. Medium Default Strength, Simulated 3-D Default, AI Arenas ON, Single-Channel Cloud TTS & Dynamic Opossum Prototypes (`v0.1.0.8`)
+- **System Defaults (`Gemini/index.tsx` & `External/index.tsx`)**: Set `generateLevelsOnDemand = true`, `visualsMode = "Simulated 3-D (recommended)"`, and `strength = "Medium"` by default across initial state, `GeminiSystem.initialize(...)`, `getDetailedStats()`, and modal resets.
+- **Single-Channel Abortable Cloud TTS (`System/Sound/TTS/index.tsx` & `GeminiManager`)**: Replaced fire-and-forget async `new Audio(data:...)` playback with sequence-gated `AbortController` fetches, `Blob` (`audio/wav`) object URLs cleaned up on `ended`/`error`/`stopSpeaking()`, single-slot non-interrupt queueing, in-flight deduplication, and an isolated `ttsRateLimiter` synced with `setStrength(...)`. Aborted fetches bypass `consecutiveApiErrors` backoff cleanly.
+- **No Arbitrary Active-Key Fallbacks (`Smart_Arenas/`, `Smart_Levels/`, `Smart_Leaderboard/`, `Smart_Sky/`, `Play_Area/index.tsx`)**: Offline procedural generators run only when disconnected or `generateLevelsOnDemand` is OFF; safety containment (`DriftsFound`) triggers strictly on `postCheck.violationDetected`. Active-key synthesis passes `visualsMode`, requests bespoke `locationTelemetry` blueprints, retries transient errors, and exposes real diagnostics cleanly if an active key fails.
+- **Dynamic 4-Prototype Opossums & Chromatic/Biometric Fidelity (`AI_State.ts`, `Graphics_Display/`, `AI-Generated/index.tsx`, `utils/ai-conversion.ts`, `Characters/Opossums/AI-Generated/Drawing.ts`, `types.ts`)**: Removed literal `INITIAL_SCIENTIFIC_PROTOTYPES` clones, static `["Diamond Earring"]` overwrites, `Math.random()` inside React JSX, and hardcoded canvas/Tailwind gray fills; replaced with Mulberry32 math-seeded 4 prototypes (`synthesizeProceduralPrototypes`), Gemini `regeneratePrototypes()`, `resolveOpossumColorHex(...)`, and dynamic biometric scaling.
+
+---
+
+## 41. Transient 503 Retry Pipeline, Preview Proxy Guard & JSON Reasoning Headroom (`v0.1.0.8`)
+- **Server Proxy (`server.ts`)**: `POST /api/gemini/generate` retries transient `502`/`503`/`504` (`UNAVAILABLE`) errors up to 2 additional times with jittered delay (respecting `req.on("close")`) and returns `finishReason` alongside `text`, `candidates`, and `usageMetadata`.
+- **Iframe Proxy Isolation & Backoff Tuning (`System/AI/External/Gemini/index.tsx`)**: Guarded `isStaticHostFallbackEligible` with `!this.isManagedFullstackHost()` so `.run.app` / `localhost` / confirmed-proxy runtimes never fall back to blocked browser `generativelanguage.googleapis.com` calls (`PROXY_GENERATION_DISABLED`). Added `suppressGlobalBackoff` for Cloud TTS and reduced transient 5xx backoff to 2s.
+- **Balanced JSON Parser & Token Budgets (`Gemini/index.tsx`, `Smart_Arenas/`, `Smart_Levels/`, `AI_State.ts`)**: Added `GeminiSystem.parseJsonResponse(...)`, increased `STRENGTH_POLICIES` `maxOutputTokens` (`1024`/`2048`/`4096`), enforced `ThinkingLevel.LOW` + `6144`–`8192` token budgets on structured JSON synthesis, and verified `statusCode` inspection inside retry loops.
+
+
