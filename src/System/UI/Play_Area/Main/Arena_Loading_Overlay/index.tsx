@@ -8,6 +8,7 @@ import React from "react";
 export interface ArenaLoadingOverlayProps {
   progressPercent: number;
   loadingStatus: string;
+  modelName?: string;
 }
 
 /**
@@ -16,7 +17,8 @@ export interface ArenaLoadingOverlayProps {
  */
 export const ArenaLoadingOverlay: React.FC<ArenaLoadingOverlayProps> = ({
   progressPercent,
-  loadingStatus
+  loadingStatus,
+  modelName = "Gemini 4 Hydrogen"
 }) => {
   const currentPercent = Math.min(100, Math.max(0, Math.round(progressPercent)));
 
@@ -64,7 +66,7 @@ export const ArenaLoadingOverlay: React.FC<ArenaLoadingOverlayProps> = ({
           {loadingStatus || "Synthesizing Arena Blueprint..."}
         </p>
         <p className="text-[11px] text-green-600/90 font-mono tracking-tight">
-          [Model: Gemini 3.5 Flash | Bandwidth: Optimized | Quota Monitored]
+          [Model: {modelName} | Bandwidth: Optimized | Quota Monitored]
         </p>
       </div>
 

@@ -217,6 +217,10 @@ export class SmartArenaAIgenerator {
           realWorldBlueprint: blueprint,
           levels: parsed.levels.map((l: any, i: number) => {
             const lvlId = (arenaId * 3) + i + 1;
+            const rawPid = typeof l?.placeId === "string" && l.placeId.trim() ? l.placeId.trim() : `ai_gen_sector_${lvlId}`;
+            const normalizedPid = rawPid.toLowerCase().startsWith("ai_gen_")
+              ? rawPid
+              : `ai_gen_${rawPid.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || `sector_${lvlId}`}`;
             const density = typeof l.feralPigDensity === "number" ? l.feralPigDensity : 0.4;
             const pigCount = Math.max(1, Math.round(density * 5));
             const spawnedPigs: FeralPigEntity[] = [];
@@ -229,6 +233,15 @@ export class SmartArenaAIgenerator {
             return {
               ...l,
               id: lvlId,
+              placeId: normalizedPid,
+              surfaceType: (typeof l?.surfaceType === "string" && l.surfaceType.trim()) ? l.surfaceType : archetype.surfaceType,
+              visuals: {
+                fogDensity: typeof l?.visuals?.fogDensity === "number" ? l.visuals.fogDensity : 0.025,
+                skyColor: l?.visuals?.skyColor || skyTemplate.zenithColor,
+                horizonColor: l?.visuals?.horizonColor || skyTemplate.horizonColor,
+                scenery: Array.isArray(l?.visuals?.scenery) ? l.visuals.scenery : ["terrain_ridge", "ambient_flora"],
+                ambientLight: typeof l?.visuals?.ambientLight === "number" ? l.visuals.ambientLight : 0.85
+              },
               feralPigDensity: density,
               feralPigs: spawnedPigs
             };

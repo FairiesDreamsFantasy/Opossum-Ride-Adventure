@@ -694,3 +694,16 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - `Simple_Template/` (`Archetypes.ts`, `index.ts`, `AGENTS.md`)
   - `Skies/` (`Archetypes.ts`, `index.ts`, `AGENTS.md`)
 - **Procedural Baseline Seeding (`Generator.ts`)**: `ArenaTemplateRegistry` provides pre-calibrated Sabine reverberation constants, surface kinetic friction, and Rayleigh sky colors into prompt generation, reducing model token usage and accelerating synthesis while keeping every arena procedural and unique.
+
+---
+
+## 44. AI-Generated Arena State Preservation & Surface Propagation (`v0.1.0.9`)
+- **Single-Source Level Ownership (`App.tsx` & `Play_Area/index.tsx`)**: `PlayArea.startLevel()` exclusively updates `currentLevel` for both AI-generated (`ai_gen_*`) and local stages; removed the overwriting `App.tsx` `useEffect([currentWorldId, currentLevelId])` that reverted AI levels back to `garden` after generation.
+- **Type-Safe `AIGeneratedPlace` & `VisualHUD` Surface Binding**: Built a resolved `PlaceDefinition` using `currentArena.name`, `currentLevel.surfaceType`, and `currentLevel.visuals.skyColor`, preventing blank `SURFACE:` UI output and clearing stale `currentArena` state outside active AI stages.
+- **Generator, Physics, Audio & Render Alignment**: Normalized `ai_gen_` IDs/surfaces in `SmartArenaAIgenerator`, propagated `currentLevel.surfaceType` into `Physics` footsteps and stage narration, guarded `arena.levels[levelInArena]` bounds, updated `ArenaLoadingOverlay` to show the active model, and rendered a procedural ground plane below `horizonY` in `renderStandardLevel`.
+
+---
+
+## 45. Gemini `Defaults/` Subsystem & Strict Cloud TTS `OFF` Preservation (`v0.1.0.9`)
+- **Dedicated `Defaults/` Architecture (`src/System/AI/External/Gemini/Defaults/`)**: Added `GeminiDefaults.ts`, `index.ts`, and `AGENTS.md`. Centralizes canonical types (`AIVisualsMode`, `AITier`, `SystemInstructionFormat`, `TTSVoice`, `AIStrength`, `GeminiConfig`), `DEFAULT_GEMINI_MODEL` (`"gemini-4-hydrogen"`), frozen `GEMINI_DEFAULT_VALUES` (`cloudTTS: false`), `createDefaultGeminiConfig(...)`, and `resolveGeminiConfigWithDefaults(...)`.
+- **Strict Cloud TTS `OFF` Enforcement (`Gemini/index.tsx` & `External/index.tsx`)**: Removed `existing.cloudTTS ?? true` on config hydration, replaced `setCloudTTS(true)` in `handleClear()` with `createDefaultGeminiConfig()`, bound `ttsVoice` updates to `GeminiSystem.setSmartTTS(cloudTTS, v)`, and routed `GeminiManager.initialize(...)` and `getDetailedStats()` through `GEMINI_DEFAULT_VALUES` / `resolveGeminiConfigWithDefaults(...)` so Cloud TTS stays `OFF` unless explicitly enabled by the player.

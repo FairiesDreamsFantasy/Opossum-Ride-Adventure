@@ -1089,6 +1089,16 @@ export function renderStandardLevel(
       ctx.closePath();
       ctx.fill();
     }
+  } else if (!wireframe) {
+    const pid = (currentLevel.placeId || "").toLowerCase();
+    const isAiArena = pid.startsWith("ai_gen_");
+    const groundTop = activePlace?.groundColor || (isAiArena ? `hsl(${currentLevel.colorHue || 200}, 28%, 18%)` : "#14532d");
+    const groundBottom = isAiArena ? `hsl(${currentLevel.colorHue || 200}, 35%, 8%)` : "#052e16";
+    const floorGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+    floorGrad.addColorStop(0, groundTop);
+    floorGrad.addColorStop(1, groundBottom);
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, horizonY, width, height - horizonY);
   }
 
   // 3. Structural Wooden Beams (Portal Framing for Mine Tunnels)

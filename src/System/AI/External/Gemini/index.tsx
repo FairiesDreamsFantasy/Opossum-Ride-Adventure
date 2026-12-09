@@ -59,6 +59,18 @@ import { GeminiMaps } from "./Maps";
 import { FeralPigManager, FeralPigEntity } from "../../../../Characters/Pigs/Feral";
 import { GeminiExternalPythonValidator } from "./Python";
 import { GeminiExternalGOOrchestrator } from "./GO";
+import {
+  AIVisualsMode,
+  AITier,
+  SystemInstructionFormat,
+  TTSVoice,
+  AIStrength,
+  GeminiConfig,
+  DEFAULT_GEMINI_MODEL,
+  GEMINI_DEFAULT_VALUES,
+  createDefaultGeminiConfig,
+  resolveGeminiConfigWithDefaults
+} from "./Defaults";
 
 export * from "./Security";
 export * from "./Safety";
@@ -83,31 +95,13 @@ export * from "./Lens";
 export * from "./ChromeCast";
 export * from "./Components/Menus";
 export * from "./AIErrorBoundary";
+export * from "./Defaults";
 
 /**
  * Gemini External AI Subsystem
  * Orchestrates client-side integration for player-provided API keys.
  * Includes "Scientific Refinement" for function parsing, dynamic block fetching, and smart media.
  */
-
-export type AIVisualsMode = 
-  | "Pixelations Only" 
-  | "2-D Only" 
-  | "Simulated 3-D (recommended)" 
-  | "Split 3-D" 
-  | "3-D (mathematical)" 
-  | "3-D+" 
-  | "High Power 3-D" 
-  | "Very High Power 3-D" 
-  | "Ultra-High Power 3-D";
-
-export type AITier = "Free" | "Paid";
-export type SystemInstructionFormat = "markdown" | "html" | "text";
-
-export type TTSVoice = "Puck" | "Charon" | "Kore" | "Fenrir" | "Zephyr";
-export type AIStrength = "Light" | "Medium" | "Heavy";
-
-export const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
 
 /**
  * Strips accidental .env prefixes, Bearer prefixes, outer quotes, whitespace, and zero-width characters
@@ -164,32 +158,6 @@ export function inspectApiKeyShape(raw: string): ApiKeyShapeDiagnostic {
     looksValidGoogleKey: startsWithAIza && !hasInternalWhitespace && len >= 30,
     warning
   };
-}
-
-export interface GeminiConfig {
-  apiKey: string;
-  strength: AIStrength;
-  cloudTTS: boolean;
-  ttsVoice: TTSVoice;
-  smartVisuals: boolean;
-  smartMP3: boolean;
-  visualsMode?: AIVisualsMode;
-  tier?: AITier;
-  fetchBuildingBlocksEnabled?: boolean;
-  fetchItemsEnabled?: boolean;
-  fetchSoundEnabled?: boolean;
-  fetchVisualsEnabled?: boolean;
-  fetchLocalArenasEnabled?: boolean;
-  systemInstructions?: string;
-  instructionsFormat?: SystemInstructionFormat;
-  selectedModel?: string;
-  generateLevelsOnDemand?: boolean;
-  aiGeneratedOpossums?: boolean;
-  liveEnabled?: boolean;
-  liveVoiceName?: string;
-  liveScreencastEnabled?: boolean;
-  liveSilenceThresholdSeconds?: number;
-  youtubeEnabled?: boolean;
 }
 
 export interface ModelOption {
@@ -522,38 +490,11 @@ class GeminiManager {
   public async initialize(config: GeminiConfig): Promise<boolean> {
     try {
       const trimmedKey = normalizeGeminiApiKey(config.apiKey || "");
-      const tier: AITier = config.tier || (trimmedKey.length > 20 ? "Paid" : "Free");
-      const defaultVisualsMode: AIVisualsMode = config.visualsMode || "Simulated 3-D (recommended)";
-      const isPaid = tier === "Paid";
-      const resolvedStrength: AIStrength = config.strength || "Medium";
+      const resolvedConfig = resolveGeminiConfigWithDefaults(config, trimmedKey);
+      this.config = resolvedConfig;
 
-      this.config = {
-        ...config,
-        apiKey: trimmedKey,
-        tier,
-        strength: resolvedStrength,
-        smartMP3: isPaid ? config.smartMP3 : false,
-        visualsMode: defaultVisualsMode,
-        ttsVoice: config.ttsVoice || "Kore",
-        fetchBuildingBlocksEnabled: config.fetchBuildingBlocksEnabled ?? true,
-        fetchItemsEnabled: config.fetchItemsEnabled ?? true,
-        fetchSoundEnabled: config.fetchSoundEnabled ?? true,
-        fetchVisualsEnabled: config.fetchVisualsEnabled ?? true,
-        fetchLocalArenasEnabled: config.fetchLocalArenasEnabled ?? true,
-        systemInstructions: config.systemInstructions ?? "",
-        instructionsFormat: config.instructionsFormat ?? "markdown",
-        selectedModel: config.selectedModel ?? DEFAULT_GEMINI_MODEL,
-        generateLevelsOnDemand: config.generateLevelsOnDemand ?? true,
-        aiGeneratedOpossums: config.aiGeneratedOpossums ?? true,
-        liveEnabled: config.liveEnabled ?? false,
-        liveVoiceName: config.liveVoiceName ?? "Zephyr",
-        liveScreencastEnabled: config.liveScreencastEnabled ?? false,
-        liveSilenceThresholdSeconds: config.liveSilenceThresholdSeconds ?? 2.5,
-        youtubeEnabled: config.youtubeEnabled ?? false
-      };
-
-      this.rateLimiter.setStrength(resolvedStrength);
-      this.ttsRateLimiter.setStrength(resolvedStrength);
+      this.rateLimiter.setStrength(resolvedConfig.strength);
+      this.ttsRateLimiter.setStrength(resolvedConfig.strength);
       this.lastError = null;
       this.consecutiveApiErrors = 0;
       this.apiErrorCooldownUntil = 0;
@@ -566,7 +507,7 @@ class GeminiManager {
       }
 
       console.log(
-        `Gemini Subsystem: Scientific Refinement Initialized (${tier} Tier, Model: ${this.config.selectedModel}, Strength: ${this.config.strength}, Visuals Mode: ${defaultVisualsMode}, TTS Voice: ${this.config.ttsVoice}).`
+        `Gemini Subsystem: Scientific Refinement Initialized (${resolvedConfig.tier} Tier, Model: ${resolvedConfig.selectedModel}, Strength: ${resolvedConfig.strength}, Cloud TTS: ${resolvedConfig.cloudTTS ? "ON" : "OFF"}, Visuals Mode: ${resolvedConfig.visualsMode}, TTS Voice: ${resolvedConfig.ttsVoice}).`
       );
       this.notifyListeners();
       return true;
@@ -1672,23 +1613,25 @@ Respond strictly with a JSON object:
       currentQuotaCalls: quota.current,
       maxQuotaCalls: quota.max,
       quotaPercent: quota.percent,
-      tier: this.config?.tier || "Free",
+      tier: this.config?.tier || GEMINI_DEFAULT_VALUES.tier,
       strength: rateStatus.strength,
       driftStatus: rateStatus,
-      visualsMode: this.config?.visualsMode || "Simulated 3-D (recommended)",
-      smartMP3: this.config?.smartMP3 || false,
+      cloudTTS: this.config?.cloudTTS ?? GEMINI_DEFAULT_VALUES.cloudTTS,
+      ttsVoice: this.config?.ttsVoice || GEMINI_DEFAULT_VALUES.ttsVoice,
+      visualsMode: this.config?.visualsMode || GEMINI_DEFAULT_VALUES.visualsMode,
+      smartMP3: this.config?.smartMP3 ?? GEMINI_DEFAULT_VALUES.smartMP3,
       selectedModel: this.config?.selectedModel || DEFAULT_GEMINI_MODEL,
-      fetchBuildingBlocksEnabled: this.config?.fetchBuildingBlocksEnabled ?? true,
-      fetchItemsEnabled: this.config?.fetchItemsEnabled ?? true,
-      fetchSoundEnabled: this.config?.fetchSoundEnabled ?? true,
-      fetchVisualsEnabled: this.config?.fetchVisualsEnabled ?? true,
-      generateLevelsOnDemand: this.config?.generateLevelsOnDemand ?? true,
-      aiGeneratedOpossums: this.config?.aiGeneratedOpossums ?? true,
-      liveEnabled: this.config?.liveEnabled ?? false,
-      liveVoiceName: this.config?.liveVoiceName ?? "Zephyr",
-      liveScreencastEnabled: this.config?.liveScreencastEnabled ?? false,
-      liveSilenceThresholdSeconds: this.config?.liveSilenceThresholdSeconds ?? 2.5,
-      youtubeEnabled: this.config?.youtubeEnabled ?? false,
+      fetchBuildingBlocksEnabled: this.config?.fetchBuildingBlocksEnabled ?? GEMINI_DEFAULT_VALUES.fetchBuildingBlocksEnabled,
+      fetchItemsEnabled: this.config?.fetchItemsEnabled ?? GEMINI_DEFAULT_VALUES.fetchItemsEnabled,
+      fetchSoundEnabled: this.config?.fetchSoundEnabled ?? GEMINI_DEFAULT_VALUES.fetchSoundEnabled,
+      fetchVisualsEnabled: this.config?.fetchVisualsEnabled ?? GEMINI_DEFAULT_VALUES.fetchVisualsEnabled,
+      generateLevelsOnDemand: this.config?.generateLevelsOnDemand ?? GEMINI_DEFAULT_VALUES.generateLevelsOnDemand,
+      aiGeneratedOpossums: this.config?.aiGeneratedOpossums ?? GEMINI_DEFAULT_VALUES.aiGeneratedOpossums,
+      liveEnabled: this.config?.liveEnabled ?? GEMINI_DEFAULT_VALUES.liveEnabled,
+      liveVoiceName: this.config?.liveVoiceName ?? GEMINI_DEFAULT_VALUES.liveVoiceName,
+      liveScreencastEnabled: this.config?.liveScreencastEnabled ?? GEMINI_DEFAULT_VALUES.liveScreencastEnabled,
+      liveSilenceThresholdSeconds: this.config?.liveSilenceThresholdSeconds ?? GEMINI_DEFAULT_VALUES.liveSilenceThresholdSeconds,
+      youtubeEnabled: this.config?.youtubeEnabled ?? GEMINI_DEFAULT_VALUES.youtubeEnabled,
       lastError: this.lastError,
       apiErrorBackoffRemainingSec:
         Date.now() < this.apiErrorCooldownUntil
@@ -1795,6 +1738,8 @@ Respond strictly with a JSON object:
   public readonly Maps = GeminiMaps;
   public readonly PythonValidator = GeminiExternalPythonValidator;
   public readonly GOOrchestrator = GeminiExternalGOOrchestrator;
+  public readonly Defaults = GEMINI_DEFAULT_VALUES;
+  public readonly createDefaultConfig = createDefaultGeminiConfig;
 }
 
 export const GeminiSystem = new GeminiManager();

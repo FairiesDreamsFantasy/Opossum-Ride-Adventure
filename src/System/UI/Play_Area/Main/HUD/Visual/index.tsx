@@ -29,7 +29,8 @@ export const VisualHUD: React.FC<VisualHUDProps> = ({
 }) => {
   if (!showVisualHUD) return null;
 
-  const currentPlace = PlaceResolver.resolvePlace(currentLevel.placeId);
+  const currentPlace = PlaceResolver.resolvePlace(currentLevel.placeId, currentLevel.name);
+  const displaySurface = currentLevel.surfaceType || currentPlace.surfaceType;
   const fontClass = largeText ? "text-xs md:text-sm font-bold animate-pulse" : "text-[10px]";
 
   return (
@@ -42,7 +43,7 @@ export const VisualHUD: React.FC<VisualHUDProps> = ({
 
       <div className={`absolute top-3 right-3 bg-black/75 border border-green-900 px-3 py-1.5 rounded text-right font-mono text-green-500 ${fontClass}`}>
         <p>PLACE: {currentPlace.name}</p>
-        <p>SURFACE: {currentPlace.surfaceType}</p>
+        <p>SURFACE: {displaySurface}</p>
         <p>SOUNDTRACK: {currentPlace.footstepSound}</p>
       </div>
     </>

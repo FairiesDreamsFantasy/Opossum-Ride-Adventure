@@ -156,10 +156,7 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // Update level object when currentWorldId or currentLevelId changes
-  useEffect(() => {
-    setCurrentLevel(generateLevelForWorld(currentWorldId, currentLevelId));
-  }, [currentWorldId, currentLevelId]);
+  // PlayArea.startLevel() owns level transitions (both AI-generated and local World 1-4 levels).
 
   // View state router
   const renderContent = () => {

@@ -494,3 +494,16 @@ To protect the standardization of the accessibility system, the following mandat
     9. `Skies/`: Optical Rayleigh/Mie scattering sky profiles (Golden Hour, Midnight Aurora, Azure Noon, Purple Dusk).
 *   **Procedural Seeding & Reasoning Acceleration**: `ArenaTemplateRegistry.sampleArchetype(arenaId)` and `sampleSky(arenaId)` inject baseline Sabine acoustic constants, surface friction parameters, and optical sky gradients directly into `SmartArenaAIgenerator.generateArena(...)`. This dramatically reduces Gemini's reasoning overhead while guaranteeing authentic, dynamic procedural generation.
 *   **100% `AGENTS.md` Protection**: Every template subfolder is fortified with local `AGENTS.md` mandates under the 1,000,000,000,000% Ultra-Broad Protection Standard.
+
+---
+
+### 42. AI-Generated Arena State Integrity, Surface Propagation & Render Parity (`v0.1.0.9`)
+*   **Elimination of `App.tsx` Local Arena Overwrite**: Removed the redundant `useEffect([currentWorldId, currentLevelId])` in `src/App.tsx` that immediately overwrote AI-generated `currentLevel` objects (`ai_gen_*`) with local packaged `generateLevelForWorld(...)` (`garden`) 94ms after `PlayArea.startLevel()` initialized an AI arena.
+*   **`AIGeneratedPlace` Surface & Telemetry Binding (`Play_Area/index.tsx`)**: Replaced the unsafe `currentArena as any` prop with a complete `PlaceDefinition` constructed from `currentLevel.placeId`, `currentArena.name`, `currentLevel.surfaceType`, and `currentLevel.visuals.skyColor`, resolving blank `SURFACE:` readouts and clearing `currentArena` cleanly on Level 0, Worlds 2–4, or local fallbacks.
+*   **Surface, Acoustic, and Render Parity (`Smart_Arenas/Generator.ts`, `Physics/index.tsx`, `VisualHUD`, `Graphical_Renderer/index.tsx`, `Arena_Loading_Overlay/index.tsx`)**: Normalized `ai_gen_` `placeId` and `surfaceType` fields in `SmartArenaAIgenerator`, propagated `currentLevel.surfaceType` into `VisualHUD`, level-enter speech, and `updateStandardPhysics` footsteps, added AI-aware porch exit narration, bound active `selectedModel` in `ArenaLoadingOverlay`, and added ground-plane shading for `ai_gen_*` arenas in `renderStandardLevel`.
+
+---
+
+### 43. Gemini Defaults Subsystem & Strict Cloud TTS OFF Preservation (`v0.1.0.9`)
+*   **Dedicated `Defaults/` Module (`src/System/AI/External/Gemini/Defaults/`)**: Created `GeminiDefaults.ts`, `index.ts`, and `AGENTS.md` (protected under the 1,000,000,000,000% Ultra-Broad Protection Standard) exporting `GEMINI_DEFAULT_VALUES` (frozen immutable canonical defaults with `cloudTTS: false`), `createDefaultGeminiConfig(...)`, and `resolveGeminiConfigWithDefaults(...)`.
+*   **Strict Cloud TTS `OFF` (`false`) Default Preservation (`System/AI/External/Gemini/index.tsx` & `System/AI/External/index.tsx`)**: Eliminated the `existing.cloudTTS ?? true` and `handleClear()` `setCloudTTS(true)` regressions in `ExternalAIModal`, bound voice-change sync to `GeminiSystem.setSmartTTS(cloudTTS, v)`, and wired `GeminiManager.initialize(...)` and `getDetailedStats()` directly to `GEMINI_DEFAULT_VALUES` and `resolveGeminiConfigWithDefaults(...)` so Cloud TTS remains `OFF` by default unless explicitly toggled `ON` by the player.

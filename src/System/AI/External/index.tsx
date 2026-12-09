@@ -14,6 +14,8 @@ import {
   AITier, 
   AIStrength,
   DEFAULT_GEMINI_MODEL,
+  GEMINI_DEFAULT_VALUES,
+  createDefaultGeminiConfig,
   STRENGTH_POLICIES,
   SystemInstructionFormat, 
   AVAILABLE_GEMINI_MODELS,
@@ -32,41 +34,41 @@ export interface ExternalAIModalProps {
 export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => {
   const [apiKey, setApiKey] = useState("");
   const [showApiKey, setShowApiKey] = useState(false);
-  const [strength, setStrength] = useState<"Light" | "Medium" | "Heavy">("Medium");
+  const [strength, setStrength] = useState<"Light" | "Medium" | "Heavy">(GEMINI_DEFAULT_VALUES.strength);
   const [showShoppingModal, setShowShoppingModal] = useState(false);
   const [showBooksModal, setShowBooksModal] = useState(false);
   const [showYouTubeModal, setShowYouTubeModal] = useState(false);
-  const [cloudTTS, setCloudTTS] = useState(false);
-  const [ttsVoice, setTtsVoice] = useState<TTSVoice>("Kore");
-  const [smartVisuals, setSmartVisuals] = useState(true);
-  const [smartMP3, setSmartMP3] = useState(false);
-  const [visualsMode, setVisualsMode] = useState<AIVisualsMode>("Simulated 3-D (recommended)");
+  const [cloudTTS, setCloudTTS] = useState(GEMINI_DEFAULT_VALUES.cloudTTS);
+  const [ttsVoice, setTtsVoice] = useState<TTSVoice>(GEMINI_DEFAULT_VALUES.ttsVoice);
+  const [smartVisuals, setSmartVisuals] = useState(GEMINI_DEFAULT_VALUES.smartVisuals);
+  const [smartMP3, setSmartMP3] = useState(GEMINI_DEFAULT_VALUES.smartMP3);
+  const [visualsMode, setVisualsMode] = useState<AIVisualsMode>(GEMINI_DEFAULT_VALUES.visualsMode);
   const [isTesting, setIsTesting] = useState(false);
   const [status, setStatus] = useState<"Idle" | "Connected" | "Error">("Idle");
   const [isConfigured, setIsConfigured] = useState(false);
-  const [selectedTier, setSelectedTier] = useState<AITier>("Free");
+  const [selectedTier, setSelectedTier] = useState<AITier>(GEMINI_DEFAULT_VALUES.tier);
   const [notice, setNotice] = useState<{ type: "success" | "error" | "info"; text: string } | null>(null);
 
   // Fetch toggles
-  const [fetchBuildingBlocks, setFetchBuildingBlocks] = useState(true);
-  const [fetchItems, setFetchItems] = useState(true);
-  const [fetchSound, setFetchSound] = useState(true);
-  const [fetchVisuals, setFetchVisuals] = useState(true);
-  const [fetchLocalArenas, setFetchLocalArenas] = useState(true);
+  const [fetchBuildingBlocks, setFetchBuildingBlocks] = useState(GEMINI_DEFAULT_VALUES.fetchBuildingBlocksEnabled);
+  const [fetchItems, setFetchItems] = useState(GEMINI_DEFAULT_VALUES.fetchItemsEnabled);
+  const [fetchSound, setFetchSound] = useState(GEMINI_DEFAULT_VALUES.fetchSoundEnabled);
+  const [fetchVisuals, setFetchVisuals] = useState(GEMINI_DEFAULT_VALUES.fetchVisualsEnabled);
+  const [fetchLocalArenas, setFetchLocalArenas] = useState(GEMINI_DEFAULT_VALUES.fetchLocalArenasEnabled);
 
   // System instructions & format
-  const [systemInstructions, setSystemInstructions] = useState("");
-  const [instructionsFormat, setInstructionsFormat] = useState<SystemInstructionFormat>("markdown");
+  const [systemInstructions, setSystemInstructions] = useState(GEMINI_DEFAULT_VALUES.systemInstructions);
+  const [instructionsFormat, setInstructionsFormat] = useState<SystemInstructionFormat>(GEMINI_DEFAULT_VALUES.instructionsFormat);
   const [isInstructionsExpanded, setIsInstructionsExpanded] = useState(false);
 
   // Model selection
   const [selectedModel, setSelectedModel] = useState(DEFAULT_GEMINI_MODEL);
 
   // Generation switches
-  const [generateLevelsOnDemand, setGenerateLevelsOnDemand] = useState(true);
-  const [aiGeneratedOpossums, setAiGeneratedOpossums] = useState(true);
-  const [liveEnabled, setLiveEnabled] = useState(false);
-  const [youtubeEnabled, setYoutubeEnabled] = useState(false);
+  const [generateLevelsOnDemand, setGenerateLevelsOnDemand] = useState(GEMINI_DEFAULT_VALUES.generateLevelsOnDemand);
+  const [aiGeneratedOpossums, setAiGeneratedOpossums] = useState(GEMINI_DEFAULT_VALUES.aiGeneratedOpossums);
+  const [liveEnabled, setLiveEnabled] = useState(GEMINI_DEFAULT_VALUES.liveEnabled);
+  const [youtubeEnabled, setYoutubeEnabled] = useState(GEMINI_DEFAULT_VALUES.youtubeEnabled);
 
   // Check if gameplay is currently active
   const [isGameActive, setIsGameActive] = useState(false);
@@ -80,11 +82,11 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
     const existing = GeminiSystem.getConfig();
     if (existing) {
       setApiKey(existing.apiKey || "");
-      setStrength(existing.strength || "Medium");
-      setCloudTTS(existing.cloudTTS ?? true);
-      setTtsVoice(existing.ttsVoice || "Kore");
-      setSmartVisuals(existing.smartVisuals ?? true);
-      setSmartMP3(existing.smartMP3 ?? false);
+      setStrength(existing.strength || GEMINI_DEFAULT_VALUES.strength);
+      setCloudTTS(existing.cloudTTS ?? GEMINI_DEFAULT_VALUES.cloudTTS);
+      setTtsVoice(existing.ttsVoice || GEMINI_DEFAULT_VALUES.ttsVoice);
+      setSmartVisuals(existing.smartVisuals ?? GEMINI_DEFAULT_VALUES.smartVisuals);
+      setSmartMP3(existing.smartMP3 ?? GEMINI_DEFAULT_VALUES.smartMP3);
       if (existing.visualsMode) setVisualsMode(existing.visualsMode);
       if (existing.tier) setSelectedTier(existing.tier);
       if (existing.fetchBuildingBlocksEnabled !== undefined) setFetchBuildingBlocks(existing.fetchBuildingBlocksEnabled);
@@ -172,48 +174,32 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
   };
 
   const handleClear = () => {
-    setApiKey("");
-    setStrength("Medium");
+    const defaults = createDefaultGeminiConfig();
+    setApiKey(defaults.apiKey);
+    setStrength(defaults.strength);
     setStatus("Idle");
     setIsConfigured(false);
-    setSelectedTier("Free");
-    setCloudTTS(true);
-    setTtsVoice("Kore");
-    setVisualsMode("Simulated 3-D (recommended)");
-    setFetchBuildingBlocks(true);
-    setFetchItems(true);
-    setFetchSound(true);
-    setFetchVisuals(true);
-    setFetchLocalArenas(true);
-    setSystemInstructions("");
-    setInstructionsFormat("markdown");
-    setSelectedModel(DEFAULT_GEMINI_MODEL);
-    setGenerateLevelsOnDemand(true);
-    setAiGeneratedOpossums(true);
-    setLiveEnabled(false);
+    setSelectedTier(defaults.tier || "Free");
+    setCloudTTS(defaults.cloudTTS);
+    setTtsVoice(defaults.ttsVoice);
+    setSmartVisuals(defaults.smartVisuals);
+    setSmartMP3(defaults.smartMP3);
+    setVisualsMode(defaults.visualsMode || "Simulated 3-D (recommended)");
+    setFetchBuildingBlocks(defaults.fetchBuildingBlocksEnabled ?? true);
+    setFetchItems(defaults.fetchItemsEnabled ?? true);
+    setFetchSound(defaults.fetchSoundEnabled ?? true);
+    setFetchVisuals(defaults.fetchVisualsEnabled ?? true);
+    setFetchLocalArenas(defaults.fetchLocalArenasEnabled ?? true);
+    setSystemInstructions(defaults.systemInstructions || "");
+    setInstructionsFormat(defaults.instructionsFormat || "markdown");
+    setSelectedModel(defaults.selectedModel || DEFAULT_GEMINI_MODEL);
+    setGenerateLevelsOnDemand(defaults.generateLevelsOnDemand ?? true);
+    setAiGeneratedOpossums(defaults.aiGeneratedOpossums ?? true);
+    setLiveEnabled(defaults.liveEnabled ?? false);
+    setYoutubeEnabled(defaults.youtubeEnabled ?? false);
     setNotice({ type: "info", text: "AI configuration cleared cleanly. Sanctuary returned to local offline mode." });
 
-    GeminiSystem.initialize({
-      apiKey: "",
-      strength: "Medium",
-      cloudTTS: false,
-      ttsVoice: "Kore",
-      smartVisuals: true,
-      smartMP3: false,
-      visualsMode: "Simulated 3-D (recommended)",
-      tier: "Free",
-      fetchBuildingBlocksEnabled: true,
-      fetchItemsEnabled: true,
-      fetchSoundEnabled: true,
-      fetchVisualsEnabled: true,
-      fetchLocalArenasEnabled: true,
-      systemInstructions: "",
-      instructionsFormat: "markdown",
-      selectedModel: DEFAULT_GEMINI_MODEL,
-      generateLevelsOnDemand: true,
-      aiGeneratedOpossums: true,
-      liveEnabled: false
-    });
+    GeminiSystem.initialize(defaults);
     playProceduralSound("tick");
   };
 
@@ -952,7 +938,7 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
                           onChange={(e) => {
                             const v = e.target.value as any;
                             setTtsVoice(v);
-                            GeminiSystem.setSmartTTS(true, v);
+                            GeminiSystem.setSmartTTS(cloudTTS, v);
                             playProceduralSound("tick");
                           }}
                           className="bg-black border border-green-800 rounded px-1 text-[10px] text-green-200 h-[36px]"
