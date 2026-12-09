@@ -519,3 +519,14 @@ To protect the standardization of the accessibility system, the following mandat
     *   `C_Plus_Plus/`: `Types.ts`, `FormantSynthesizer.ts`, `CrossfadeEnvelope.ts`, re-exported via `C_Plus_Plus/index.ts`.
     *   `Web_Assembly/`: `BufferAllocator.ts`, `ImpulseConvolver.ts`, re-exported via `Web_Assembly/index.ts`.
 *   **Zero Deletions & Anti-Shadow Compliance**: All existing `AGENTS.md` shields, `General/index.tsx` files, and legacy class entry points (`TTS_DSP_Logic`, `TTS_Master_Volume_Control_Logic`, `TTS_Panner_Logic`, `TTSPhonemeKernelCPP`, `TTSWasmBufferRouter`) remain preserved with 100% mathematical and acoustic fidelity.
+
+---
+
+### 45. Gemini Subsystem Flat Files, 57% Arena Freeze Fix & Shadow Folder Cleanup (`v0.1.0.9`)
+*   **Gemini Subsystem Flat Files (`src/System/AI/External/Gemini/`)**: Structured monolithic `Gemini/index.tsx` into dedicated, single-purpose flat modules (`Models.ts`, `RateLimiter.ts`, `ProxyClient.ts`, `Subsystems.ts`, `GeminiManager.ts`) while keeping `index.tsx` as a clean public barrel re-exporting all models, rate limiters, proxy executors, and 45+ specialized submodules.
+*   **Resolution of 57% Freeze & Non-JSON Proxy Cooldown Trap (`ProxyClient.ts` & `Generator.ts`)**:
+    *   Explicitly marked non-JSON proxy gateway responses (e.g. preview container wake-up holding pages) with `statusCode = 503` and `isTransient = true` in `ProxyClient.ts` and `GeminiManager.ts`.
+    *   Replaced the punitive 15s–60s consecutive lockout for transient container wake-ups with a bounded 2-second pause (`Date.now() + 2000`).
+    *   Added `bypassErrorCooldown: true` in `SmartArenaAIgenerator.generateArena` retry attempts so in-flight arena requests are never blocked by transient locks.
+    *   Added an active progress heartbeat pulse (advancing smoothly from 57% through 80% while awaiting Gemini model synthesis) with interval cleanup, completely eliminating visual loading freezes.
+*   **Shadow Folder Clearance**: Purged the redundant, unused shadow directory `src/System/AI/External/Gemini/Arena/` that shadowed the authentic `Arenas/` submodule, ensuring strict anti-shadow directory integrity.

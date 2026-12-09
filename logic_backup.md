@@ -725,3 +725,18 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - `Panner/` (`PannerConfig.ts`, `PannerNodeFactory.ts`, wired with `Panner/General/index.tsx` & `Panner/index.tsx`)
   - `C_Plus_Plus/` (`Types.ts`, `FormantSynthesizer.ts`, `CrossfadeEnvelope.ts`, composed in `C_Plus_Plus/index.ts`)
   - `Web_Assembly/` (`BufferAllocator.ts`, `ImpulseConvolver.ts`, composed in `Web_Assembly/index.ts`)
+
+---
+
+## 47. Gemini Subsystem Flat Files, 57% Freeze Elimination & Shadow Folder Clearance (`v0.1.0.9`)
+- **Gemini Subsystem Flat Files (`src/System/AI/External/Gemini/`)**:
+  - `Models.ts` (`ThinkingLevel`, `normalizeGeminiApiKey`, `inspectApiKeyShape`, `AVAILABLE_GEMINI_MODELS`, `AVAILABLE_TTS_VOICES`)
+  - `RateLimiter.ts` (`RateLimitPolicy`, `STRENGTH_POLICIES`, `DriftEnforcementResult`, `TokenBucketRateLimiter`)
+  - `ProxyClient.ts` (`GeminiExecuteResponse`, `GeminiVerificationResult`, `isManagedFullstackHost`, `executeGeminiProxyCall`, `parseGeminiJsonResponse`)
+  - `Subsystems.ts` (Aggregated bindings for all specialized modules)
+  - `GeminiManager.ts` (`GeminiManager` class)
+  - `index.tsx` (Preserved public barrel)
+- **Elimination of 57% Loading Freeze & Non-JSON Proxy Lockout**:
+  - `ProxyClient.ts` sets `statusCode = 503` and `isTransient = true` whenever the proxy returns non-JSON during server wake-up, enforcing a short 2s backoff rather than a 15–60s lockout.
+  - `Smart_Arenas/Generator.ts` adds `bypassErrorCooldown: true` on retries and a 450ms progress heartbeat pulse between 57% and 80% while awaiting synthesis, preventing the overlay from freezing.
+- **Shadow Folder Purge**: Removed the redundant, unreferenced `src/System/AI/External/Gemini/Arena/` shadow directory.

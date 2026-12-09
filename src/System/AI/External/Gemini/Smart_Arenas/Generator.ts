@@ -136,11 +136,29 @@ export class SmartArenaAIgenerator {
     const maxAttempts = 3;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      let subPercent = 45 + attempt * 12;
+      onProgress?.(subPercent, "Calculating Sabine Reverberation Tensors & Simulated 3-D Scenery...");
+
+      const heartbeatTimer = setInterval(() => {
+        if (subPercent < 80) {
+          subPercent += 1;
+          let label = "Calculating Sabine Reverberation Tensors & Simulated 3-D Scenery...";
+          if (subPercent >= 74) {
+            label = "Finalizing Terrain Elevation & Biome Telemetry Matrix...";
+          } else if (subPercent >= 68) {
+            label = "Structuring Markovian Opponents & Opossum Waypoint Splines...";
+          } else if (subPercent >= 62) {
+            label = "Simulating 3-D Horizon & Optical Rayleigh/Mie Scattering...";
+          }
+          onProgress?.(subPercent, label);
+        }
+      }, 450);
+
       try {
-        onProgress?.(45 + attempt * 12, "Calculating Sabine Reverberation Tensors & Simulated 3-D Scenery...");
         const result = await GeminiSystem.executeGenerateContent({
           model: selectedModel,
           contents: prompt,
+          bypassErrorCooldown: true, // In-flight arena synthesis should not be blocked by transient cooldowns
           config: GeminiSystem.buildModelRequestConfig(selectedModel, {
             responseMimeType: "application/json",
             maxOutputTokens: 8192,
@@ -148,6 +166,7 @@ export class SmartArenaAIgenerator {
           })
         });
 
+        clearInterval(heartbeatTimer);
         const rawText = result.text || "";
         const postCheck = GeminiSafety.validateOutput(rawText, "SMART_ARENAS_GENERATION");
         if (postCheck.violationDetected) {
@@ -252,6 +271,7 @@ export class SmartArenaAIgenerator {
         onProgress?.(100, "Arena Blueprint Synthesis Complete!");
         return arena;
       } catch (error: any) {
+        clearInterval(heartbeatTimer);
         lastErr = error;
         const status = Number(error?.statusCode ?? error?.status ?? error?.httpStatus);
         if (status === 400 || status === 401 || status === 403 || status === 429) {
