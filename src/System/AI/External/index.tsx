@@ -36,7 +36,7 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
   const [showShoppingModal, setShowShoppingModal] = useState(false);
   const [showBooksModal, setShowBooksModal] = useState(false);
   const [showYouTubeModal, setShowYouTubeModal] = useState(false);
-  const [cloudTTS, setCloudTTS] = useState(true);
+  const [cloudTTS, setCloudTTS] = useState(false);
   const [ttsVoice, setTtsVoice] = useState<TTSVoice>("Kore");
   const [smartVisuals, setSmartVisuals] = useState(true);
   const [smartMP3, setSmartMP3] = useState(false);
@@ -196,7 +196,7 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
     GeminiSystem.initialize({
       apiKey: "",
       strength: "Medium",
-      cloudTTS: true,
+      cloudTTS: false,
       ttsVoice: "Kore",
       smartVisuals: true,
       smartMP3: false,

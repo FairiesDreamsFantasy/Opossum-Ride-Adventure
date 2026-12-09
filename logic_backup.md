@@ -672,3 +672,11 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 - **Balanced JSON Parser & Token Budgets (`Gemini/index.tsx`, `Smart_Arenas/`, `Smart_Levels/`, `AI_State.ts`)**: Added `GeminiSystem.parseJsonResponse(...)`, increased `STRENGTH_POLICIES` `maxOutputTokens` (`1024`/`2048`/`4096`), enforced `ThinkingLevel.LOW` + `6144`–`8192` token budgets on structured JSON synthesis, and verified `statusCode` inspection inside retry loops.
 
 
+---
+
+## 42. Version 0.1.0.9 & Advanced Subsystem Modularization (`v0.1.0.9`)
+- **Version 0.1.0.9 Master Update**: Upgraded version identifier to `0.1.0.9` across `package.json`, `VERSION.txt`, and `VersionRegistry`.
+- **Insert AI Cloud TTS Default OFF**: Set Cloud TTS to `Off` (`false`) by default in `ExternalAIModal`.
+- **Smart Arenas Modularization (`Smart_Arenas/`)**: Split into clean flat files (`Types.ts`, `Offline.ts`, `Generator.ts`, `index.ts`).
+- **Gemini Cloud NPCs Module (`System/AI/External/Gemini/Characters/`)**: Created dedicated cloud NPC rendering and generation files (`Types.ts`, `CloudNPCRenderer.ts`, `NPCGenerator.ts`, `index.ts`).
+- **Accessibility Category Modularization (`System/AI/External/Gemini/Category/Accessibility/`)**: Modularized into flat files (`AccessibilityConfig.ts`, `AccessibilityRouter.ts`, `AccessibilityState.ts`, `index.ts`).
