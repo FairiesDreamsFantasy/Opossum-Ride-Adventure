@@ -707,3 +707,21 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 ## 45. Gemini `Defaults/` Subsystem & Strict Cloud TTS `OFF` Preservation (`v0.1.0.9`)
 - **Dedicated `Defaults/` Architecture (`src/System/AI/External/Gemini/Defaults/`)**: Added `GeminiDefaults.ts`, `index.ts`, and `AGENTS.md`. Centralizes canonical types (`AIVisualsMode`, `AITier`, `SystemInstructionFormat`, `TTSVoice`, `AIStrength`, `GeminiConfig`), `DEFAULT_GEMINI_MODEL` (`"gemini-4-hydrogen"`), frozen `GEMINI_DEFAULT_VALUES` (`cloudTTS: false`), `createDefaultGeminiConfig(...)`, and `resolveGeminiConfigWithDefaults(...)`.
 - **Strict Cloud TTS `OFF` Enforcement (`Gemini/index.tsx` & `External/index.tsx`)**: Removed `existing.cloudTTS ?? true` on config hydration, replaced `setCloudTTS(true)` in `handleClear()` with `createDefaultGeminiConfig()`, bound `ttsVoice` updates to `GeminiSystem.setSmartTTS(cloudTTS, v)`, and routed `GeminiManager.initialize(...)` and `getDetailedStats()` through `GEMINI_DEFAULT_VALUES` / `resolveGeminiConfigWithDefaults(...)` so Cloud TTS stays `OFF` unless explicitly enabled by the player.
+
+---
+
+## 46. `System/Sound/TTS/` & Internal Submodules Flat-File Refactor (`v0.1.0.9`)
+- **Root TTS Flat Architecture (`src/System/Sound/TTS/`)**:
+  - `AudioContextSingleton.ts` (`getSharedAudioContext`)
+  - `TTSState.ts` (`ttsRuntimeState`, cooldown/spacing/guard constants, `isSpeechEnabled`, `isGenericCrashSoundEnabled`, `setGenericCrashSoundEnabled`)
+  - `CloudAudioPipeline.ts` (`base64WavToObjectUrl`, `cleanupActiveCloudAudio`, `cancelPendingSpeechPipeline`, `isCloudChannelBusy`)
+  - `WebSpeechEngine.ts` (`drainNextQueuedSpeech`, `speakWithWebSpeech`, `dispatchSingleChannelSpeech`, `speakWords`, `setSpeechEnabled`, `stopSpeaking`, `registerSpeechInterruptShortcut`)
+  - `AnimalNarrativeGate.ts` (`canSpeakAnimalNarrative`, `recordAnimalNarrativeSpoken`, `speakAnimalNarrative`)
+  - `ProceduralSoundPool.ts` (`pruneTtsVoices`, `enforceTtsVoiceLimit`, `playProceduralSound`)
+  - `index.tsx` preserved as the public barrel re-exporting all root and submodule APIs.
+- **Internal Submodule Flat Files**:
+  - `DSP/` (`DSPConfig.ts`, `DSPFilterFactory.ts`, wired with `DSP/General/index.tsx` & `DSP/index.tsx`)
+  - `Master_Volume_Control/` (`VolumeConfig.ts`, `VolumeNodeFactory.ts`, wired with `Master_Volume_Control/General/index.tsx` & `Master_Volume_Control/index.tsx`)
+  - `Panner/` (`PannerConfig.ts`, `PannerNodeFactory.ts`, wired with `Panner/General/index.tsx` & `Panner/index.tsx`)
+  - `C_Plus_Plus/` (`Types.ts`, `FormantSynthesizer.ts`, `CrossfadeEnvelope.ts`, composed in `C_Plus_Plus/index.ts`)
+  - `Web_Assembly/` (`BufferAllocator.ts`, `ImpulseConvolver.ts`, composed in `Web_Assembly/index.ts`)

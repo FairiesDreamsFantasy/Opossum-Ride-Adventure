@@ -507,3 +507,15 @@ To protect the standardization of the accessibility system, the following mandat
 ### 43. Gemini Defaults Subsystem & Strict Cloud TTS OFF Preservation (`v0.1.0.9`)
 *   **Dedicated `Defaults/` Module (`src/System/AI/External/Gemini/Defaults/`)**: Created `GeminiDefaults.ts`, `index.ts`, and `AGENTS.md` (protected under the 1,000,000,000,000% Ultra-Broad Protection Standard) exporting `GEMINI_DEFAULT_VALUES` (frozen immutable canonical defaults with `cloudTTS: false`), `createDefaultGeminiConfig(...)`, and `resolveGeminiConfigWithDefaults(...)`.
 *   **Strict Cloud TTS `OFF` (`false`) Default Preservation (`System/AI/External/Gemini/index.tsx` & `System/AI/External/index.tsx`)**: Eliminated the `existing.cloudTTS ?? true` and `handleClear()` `setCloudTTS(true)` regressions in `ExternalAIModal`, bound voice-change sync to `GeminiSystem.setSmartTTS(cloudTTS, v)`, and wired `GeminiManager.initialize(...)` and `getDetailedStats()` directly to `GEMINI_DEFAULT_VALUES` and `resolveGeminiConfigWithDefaults(...)` so Cloud TTS remains `OFF` by default unless explicitly toggled `ON` by the player.
+
+---
+
+### 44. `System/Sound/TTS/` & Internal Audio Submodules Flat-File Modularization (`v0.1.0.9`)
+*   **Root `TTS/` Flat Files (`src/System/Sound/TTS/`)**: Split monolithic `TTS/index.tsx` cleanly into dedicated single-purpose modules (`AudioContextSingleton.ts`, `TTSState.ts`, `CloudAudioPipeline.ts`, `WebSpeechEngine.ts`, `AnimalNarrativeGate.ts`, `ProceduralSoundPool.ts`) while preserving `TTS/index.tsx` as a non-shadowed barrel re-exporting all existing APIs, screen-reader safeguards, 9.0s animal narrative cooldown, `Control`-key interrupt shortcut, and 32-voice Web Audio pool intact.
+*   **Internal TTS Submodule Flat Files**:
+    *   `DSP/`: `DSPConfig.ts` (`4000 Hz` highshelf, `+0.85 dB`), `DSPFilterFactory.ts`, wired through `DSP/General/index.tsx` & `DSP/index.tsx`.
+    *   `Master_Volume_Control/`: `VolumeConfig.ts` (`1.0` gain), `VolumeNodeFactory.ts`, wired through `Master_Volume_Control/General/index.tsx` & `Master_Volume_Control/index.tsx`.
+    *   `Panner/`: `PannerConfig.ts` (all 8 spatial acoustic constants), `PannerNodeFactory.ts`, wired through `Panner/General/index.tsx` & `Panner/index.tsx`.
+    *   `C_Plus_Plus/`: `Types.ts`, `FormantSynthesizer.ts`, `CrossfadeEnvelope.ts`, re-exported via `C_Plus_Plus/index.ts`.
+    *   `Web_Assembly/`: `BufferAllocator.ts`, `ImpulseConvolver.ts`, re-exported via `Web_Assembly/index.ts`.
+*   **Zero Deletions & Anti-Shadow Compliance**: All existing `AGENTS.md` shields, `General/index.tsx` files, and legacy class entry points (`TTS_DSP_Logic`, `TTS_Master_Volume_Control_Logic`, `TTS_Panner_Logic`, `TTSPhonemeKernelCPP`, `TTSWasmBufferRouter`) remain preserved with 100% mathematical and acoustic fidelity.
