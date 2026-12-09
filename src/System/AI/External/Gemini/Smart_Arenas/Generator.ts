@@ -7,6 +7,7 @@ import { FeralPigManager, FeralPigEntity } from "../../../../../Characters/Pigs/
 import { BiomeType, GeminiEarth, GeminiMaps, GeminiStreetView, RealWorldArenaBlueprint } from "../Maps";
 import { SmartArenaConfig } from "./Types";
 import { SmartArenaOfflineGenerator } from "./Offline";
+import { ArenaTemplateRegistry } from "./Templates";
 
 const VALID_BIOMES: BiomeType[] = [
   "Boreal Forest",
@@ -49,28 +50,34 @@ export class SmartArenaAIgenerator {
     const activeVisualsMode = config?.visualsMode || "Simulated 3-D (recommended)";
     const selectedModel = config?.selectedModel || DEFAULT_GEMINI_MODEL;
 
-    onProgress?.(15, `Connecting to ${selectedModel} (${activeVisualsMode})...`);
+    // Sample procedural baseline template & sky for accelerated, low-token generation
+    const archetype = ArenaTemplateRegistry.sampleArchetype(arenaId);
+    const skyTemplate = ArenaTemplateRegistry.sampleSky(arenaId);
 
-    const prompt = `Generate a high-fidelity, scientifically plausible game Arena for "Opossum Ride Adventure" powered by advanced mathematics and computer science.
-      Arena ID: ${arenaId}.
+    onProgress?.(15, `Connecting to ${selectedModel} (${activeVisualsMode} - ${archetype.category})...`);
+
+    const prompt = `Generate a high-fidelity, scientifically plausible procedural game Arena for "Opossum Ride Adventure".
+      Arena ID: ${arenaId}. Category Seed: ${archetype.category} ("${archetype.name}").
       Active Rendering Mode: ${activeVisualsMode} (optimize sky gradients, sightlines, horizon geometry, curvature cues, and scenery layers for ${activeVisualsMode}).
       Previously Used Themes (FORBIDDEN - DO NOT REPEAT): ${this.usedThemes.join(", ") || "None"}.
       
+      Procedural Guidance & Baseline Parameters:
+      - Inspiration Seed: ${archetype.narrativeSeed}
+      - Recommended Surface Substrate: ${archetype.surfaceType}
+      - Sabine Acoustic Baseline: RT60 ~${archetype.acoustics.reverbDecaySec}s, Helmholtz resonance ~${archetype.acoustics.helmholtzHz}Hz, absorption alpha ~${archetype.acoustics.absorptionAlpha}.
+      - Atmospheric Optical Sky: Zenith ${skyTemplate.zenithColor}, Horizon ${skyTemplate.horizonColor}, Time of Day "${skyTemplate.timeOfDayLabel}".
+      - Geological Baseline: Biome "${archetype.locationHint.biome}", Elevation ${archetype.locationHint.elevationMeters}m, Air Density ${archetype.locationHint.airDensityKgM3} kg/m^3.
+      
       Requirements:
-      1. INSPIRATION: Blend real-world natural monuments with imaginative realms (geological, botanical, cosmic, subterranean, or architectural) cleanly and originally.
+      1. Synthesize a distinct and original arena dynamically (do not just copy the seed verbatim).
       2. Define 3 progressive levels within this arena with increasing difficulty and unique biomechanics.
       3. Create a unique, descriptive "placeId" with the prefix "ai_gen_" (e.g. "ai_gen_basalt_arch", "ai_gen_amber_canopy"). Do NOT use existing core place IDs like garden, forest, floor_foyer, etc.
       4. "theme" within each level should be a short evocative word.
       5. "surfaceType" within each level should be a descriptive phrase matching the physical substrate.
-      6. "acoustics": Ultra-precise acoustical environment parameters derived from Sabine's equation (RT60 decay time in seconds: 0.2 - 3.5s, Helmholtz resonance frequency in Hz: 40 - 240Hz, surface sound absorption coefficient alpha: 0.05 - 0.85, atmospheric Doppler clarity: 0.7 - 1.0).
+      6. "acoustics": Ultra-precise acoustical environment parameters derived from Sabine's equation (RT60: 0.2 - 3.5s, Helmholtz: 40 - 240Hz, absorption alpha: 0.05 - 0.85, Doppler clarity: 0.7 - 1.0).
       7. "longDescription": A concise 2-sentence scientific atmospheric description specifying geological strata, atmospheric pressure (kPa), air density (kg/m^3), friction coefficient, and acoustics.
-      8. "visuals": Define dynamic scenery and optical Rayleigh scattering sky parameters:
-         - "skyColor": Hex color of the zenith sky.
-         - "horizonColor": Hex color at the horizon.
-         - "scenery": A list of 3-5 unique object types to populate the background.
-         - "fogDensity": 0.005 to 0.12.
-         - "ambientLight": 0.35 to 1.0.
-      9. "locationTelemetry": Bespoke geophysical telemetry matching this arena ("placeName", "region", "country", "biome" from ["Boreal Forest","Appalachian Woodland","Alpine Ridge","Subtropical Rainforest","Redwood Coast","Savannah Scrub","Mountain Hollow","Wetland Marsh"], "latitude", "longitude", "elevationMeters", "airDensityKgM3", "baseFriction", "reverbDecaySec", "helmholtzHz").
+      8. "visuals": Define dynamic scenery and optical Rayleigh scattering sky parameters ("skyColor", "horizonColor", "scenery": 3-5 unique object types, "fogDensity": 0.005 to 0.12, "ambientLight": 0.35 to 1.0).
+      9. "locationTelemetry": Bespoke geophysical telemetry ("placeName", "region", "country", "biome", "latitude", "longitude", "elevationMeters", "airDensityKgM3", "baseFriction", "reverbDecaySec", "helmholtzHz").
       10. Place 5 strategic hotspots (x: 0-2000, y: 0-1000) for items or events.
       
       Respond ONLY with a valid JSON object:

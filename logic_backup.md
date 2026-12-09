@@ -680,3 +680,17 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 - **Smart Arenas Modularization (`Smart_Arenas/`)**: Split into clean flat files (`Types.ts`, `Offline.ts`, `Generator.ts`, `index.ts`).
 - **Gemini Cloud NPCs Module (`System/AI/External/Gemini/Characters/`)**: Created dedicated cloud NPC rendering and generation files (`Types.ts`, `CloudNPCRenderer.ts`, `NPCGenerator.ts`, `index.ts`).
 - **Accessibility Category Modularization (`System/AI/External/Gemini/Category/Accessibility/`)**: Modularized into flat files (`AccessibilityConfig.ts`, `AccessibilityRouter.ts`, `AccessibilityState.ts`, `index.ts`).
+---
+
+## 43. Smart Arenas 9-Category Scientific Templates Suite (`v0.1.0.9`)
+- **Templates Directory Architecture (`Smart_Arenas/Templates/`)**: Structured into 9 dedicated modular categories:
+  - `Inspirations/` (`Archetypes.ts`, `index.ts`, `AGENTS.md`)
+  - `Urban/` (`Archetypes.ts`, `index.ts`, `AGENTS.md`)
+  - `Animals_and_Nature/` (`Archetypes.ts`, `index.ts`, `AGENTS.md`)
+  - `Science_Fiction/` (`Archetypes.ts`, `index.ts`, `AGENTS.md`)
+  - `Arts_and_Crafts/` (`Archetypes.ts`, `index.ts`, `AGENTS.md`)
+  - `Travel/` (`Archetypes.ts`, `index.ts`, `AGENTS.md`)
+  - `Idren-Friendly_Inspired/` (`Archetypes.ts`, `index.ts`, `AGENTS.md`)
+  - `Simple_Template/` (`Archetypes.ts`, `index.ts`, `AGENTS.md`)
+  - `Skies/` (`Archetypes.ts`, `index.ts`, `AGENTS.md`)
+- **Procedural Baseline Seeding (`Generator.ts`)**: `ArenaTemplateRegistry` provides pre-calibrated Sabine reverberation constants, surface kinetic friction, and Rayleigh sky colors into prompt generation, reducing model token usage and accelerating synthesis while keeping every arena procedural and unique.
