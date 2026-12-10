@@ -764,3 +764,29 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - `googleAiLearnFromGenerations: true` (ON required), `preserveArenasLocalStorage: false` (OFF default), `gcsPreserveArenas: true` (ON default).
   - `"View Saved Arenas"` button placed exclusively in `GeminiToolboxMenu`, opening `SavedAIArenasModal` to view predictable arena names and load them cleanly into `PlayArea.startLevel(...)`.
 
+---
+
+## 50. Gemini Timeout Calibration, Transient 504 Guard & Fast GCS Probe (`v0.1.0.9`)
+- **Proxy & Server Timing (`ProxyClient.ts`, `GeminiManager.ts`, `server.ts`)**:
+  - `executeGeminiProxyCall`: default `timeoutMs = 90000` (with `120000` passed by `SmartArenas` and `SmartLevels`), linked external `AbortSignal`, and structured `GeminiTimeoutError` (`statusCode = 504`, `isTransient = true`).
+  - `GeminiManager`: forwards `timeoutMs` and classifies `timed out` / `deadline` / `network` / `504` as transient (`2s` micro-pause instead of `15s–60s` backoff lockout).
+  - `server.ts`: `180s` Express `req`/`res`/`server.requestTimeout`, `115s` `@google/genai` `httpOptions.timeout`, client-close `abortSignal`, and elapsed-time guard (`< 85s`) on transient SDK retries.
+- **Fast GCS Pre-Check & Smooth Synthesis (`GCP/BucketClient.ts`, `GCP/index.tsx`, `Cloud_Storage/Client.ts`, `Smart_Arenas/Generator.ts`, `Opossum_Selection_Screen/General/AI_State.ts`)**:
+  - Pre-generation GCS bucket lookup bounded to `3000ms` with early abort on 404/network error; `SmartArenaAIgenerator` passes `timeoutMs: 120000` and extends progress heartbeat smoothly up to `92%`.
+  - Background `regeneratePrototypes()` uses `suppressGlobalBackoff: true` and `timeoutMs: 90000` so background character updates never block gameplay arena generation.
+
+---
+
+## 51. Node 22 `res.on("close")` Proxy Abort Fix & 180s Arena Headroom (`v0.1.0.9`)
+- **`server.ts` Socket Lifecycle Fix**: Replaced `req.on("close")` with `res.on("close")` (`if (!res.writableEnded)`) so Node 22's stream completion after `express.json()` no longer falsely aborts `serverAbortController` and leaves responses hanging.
+- **Ample Arena Headroom**: Expanded server request/socket timeouts to `240000ms`, SDK `httpOptions.timeout` to `175000ms` (with `120000ms` retry elapsed guard), and `Smart_Arenas` / `Smart_Levels` / `GeminiManager.generateArenaLayout` client `timeoutMs` to `180000ms`.
+
+---
+
+## 52. NDJSON Streaming Liveness Watchdog, Adaptive Fallback & Zero-Hang Progress (`v0.1.0.9`)
+- **Unbounded Streaming with Liveness Heartbeats (`server.ts`, `ProxyClient.ts`, `GeminiManager.ts`)**:
+  - `/api/gemini/generate` supports `stream: true` using `ai.models.generateContentStream` over `application/x-ndjson` with `2000ms` keepalive heartbeats, `server.requestTimeout = 0`, and `600000ms` upstream SDK socket timeout.
+  - `ProxyClient.ts` resets its `60000ms` inactivity watchdog on every heartbeat/token chunk instead of enforcing arbitrary `180s/240s` wall-clock failures.
+  - On transient `503`/`504` high-demand errors, `server.ts` executes jittered exponential retries and falls back smoothly across valid tier-matched models (`FREE_MODEL_RESILIENCE_CHAIN` / `PAID_MODEL_RESILIENCE_CHAIN`).
+- **Telemetry-Driven UI & Error Recovery (`Smart_Arenas/Types.ts`, `Smart_Arenas/Generator.ts`, `Arena_Loading_Overlay/index.tsx`, `Play_Area/index.tsx`)**:
+  - `ArenaGenerationMeta` streams real `elapsedMs`, `charsReceived`, `activeModel`, `attempt`, and `phase`; waiting and streaming progress follow monotonic exponential/saturation curves while retries count down live and failed runs transition cleanly to `0%` fallback without hanging.

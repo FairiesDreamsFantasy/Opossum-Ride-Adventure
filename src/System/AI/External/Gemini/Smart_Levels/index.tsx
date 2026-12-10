@@ -120,6 +120,9 @@ export class SmartLevels {
         const result = await GeminiSystem.executeGenerateContent({
           model: selectedModel,
           contents: prompt,
+          bypassErrorCooldown: true,
+          stream: true,
+          inactivityTimeoutMs: 60000,
           config: GeminiSystem.buildModelRequestConfig(selectedModel, {
             responseMimeType: "application/json",
             maxOutputTokens: 6144,

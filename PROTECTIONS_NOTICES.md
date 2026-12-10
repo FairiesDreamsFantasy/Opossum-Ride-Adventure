@@ -560,3 +560,30 @@ To protect the standardization of the accessibility system, the following mandat
 *   **Saved AI Arenas Modal (`src/System/UI/Modal/Saved_AI_Arenas/` & `GeminiToolboxMenu`)**:
     *   Created `SavedAIArenasModal` (`System/UI/Modal/Saved_AI_Arenas/index.tsx` + `AGENTS.md`) and wired the `"View Saved Arenas"` button exclusively inside the **Gemini Toolbox** menu (`Gemini/Components/Menus/index.tsx`), allowing players to inspect RAM disk diagnostics and load saved/shared arenas from RAM Disk, Local Storage, or GCS Bucket directly into `PlayArea`.
 
+---
+
+### 48. Gemini Timeout Headroom Calibration, Transient 504 Guard & Fast GCS Probes (`v0.1.0.9`)
+*   **Client & Server Timeout Headroom (`ProxyClient.ts`, `GeminiManager.ts`, `server.ts`)**:
+    *   Increased default `ProxyClient.ts` timeout from `35s` to `90s` (`timeoutMs` configurable up to `120s` for multi-level `SmartArenas` and `SmartLevels` synthesis).
+    *   Explicitly tagged client-side request timeouts as `GeminiTimeoutError` with `statusCode = 504` and `isTransient = true`, and expanded `GeminiManager.ts` transient matching (`/timeout|timed out|deadline|econnreset|network/i`) so slow inferences trigger only a brief `2s` pause rather than punitive `15s–60s` global lockouts.
+    *   Configured `server.ts` `/api/gemini/generate` with `180s` Express request/socket timeouts, `115s` `@google/genai` `httpOptions.timeout`, client-disconnect `AbortController` propagation (`abortSignal`), and elapsed-time retry gating (`< 85s`).
+*   **Arena, GCS & Background Prototype Isolation (`Smart_Arenas/Generator.ts`, `Smart_Levels/index.tsx`, `Cloud_Storage/Client.ts`, `GCP/BucketClient.ts`, `Opossum_Selection_Screen/General/AI_State.ts`)**:
+    *   Added configurable `timeoutMs` to GCS listing/downloads and bounded pre-generation GCS checks (`loadArenaById(arenaId, 3000)`) with immediate exit on 404/network error so Gemini starts immediately.
+    *   Extended the `SmartArenaAIgenerator` progress heartbeat smoothly through `92%` across long synthesis runs and isolated background `regeneratePrototypes()` with `suppressGlobalBackoff: true` so background opossum updates never block arena generation.
+
+---
+
+### 49. Node 22 Proxy Socket Disconnect Fix (`res.on('close')`) & 180s Arena Headroom (`v0.1.0.9`)
+*   **Root-Cause Fix in `server.ts`**: Replaced `req.on("close")` with `res.on("close")` (guarded by `!res.writableEnded`) inside `/api/gemini/generate`. Under Node 22 (`v22.23.5`), `req.on("close")` fires as soon as `express.json()` finishes consuming the request body stream—falsely triggering `clientAborted = true` and aborting the upstream `@google/genai` request while silently hanging the HTTP response until the client timer expired.
+*   **Expanded Scientific Timeout Headroom**: Raised Express/HTTP server timeouts (`req`/`res`/`server.requestTimeout = 240000ms`), SDK `httpOptions.timeout = 175000ms`, and `Smart_Arenas` / `Smart_Levels` / `GeminiManager.generateArenaLayout` `timeoutMs = 180000ms` so complex multi-level arenas always have ample completion headroom.
+
+---
+
+### 50. NDJSON Streaming Liveness Watchdog, Adaptive Overload Fallback & Zero-Hang Progress (`v0.1.0.9`)
+*   **End-to-End Streaming Architecture (`server.ts`, `ProxyClient.ts`, `GeminiManager.ts`)**:
+    *   Added true chunked NDJSON streaming (`stream: true`, `ai.models.generateContentStream`) with `2000ms` keepalive heartbeat frames and `10-minute` (`600000ms`) upstream SDK socket budgets, removing arbitrary `180s/240s` wall-clock Node server cutoffs (`server.requestTimeout = 0`, `req.setTimeout(0)`, `res.setTimeout(0)`).
+    *   Replaced `ProxyClient.ts` wall-clock aborts with a socket liveness watchdog (`inactivityTimeoutMs = 60000`) that resets on every heartbeat/token chunk, eliminating proxy idle drops and premature cuts regardless of total synthesis duration.
+    *   Added resilient exponential-backoff retry scheduling and tier-aware overload fallback routing (`FREE_MODEL_RESILIENCE_CHAIN` / `PAID_MODEL_RESILIENCE_CHAIN`) when the active model hits transient `503`/`504` high demand.
+*   **Monotonic Asymptotic Progress & Zero-Hang Overlay (`Smart_Arenas/Types.ts`, `Smart_Arenas/Generator.ts`, `Smart_Levels/index.tsx`, `AI_State.ts`, `Arena_Loading_Overlay/index.tsx`, `Play_Area/index.tsx`)**:
+    *   Replaced guessed fixed-interval timers with `ArenaGenerationMeta` stream telemetry and monotonic saturation math (`22% -> 43%` during reasoning, `44% -> 94%` driven by real received JSON chars).
+    *   Added live retry countdowns and clean failure state (`HALTED` / `0%` amber state instead of hanging or showing 100% on error) so percentages never stall when attempts fail.

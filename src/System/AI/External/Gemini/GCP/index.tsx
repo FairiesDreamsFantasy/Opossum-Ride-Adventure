@@ -92,20 +92,22 @@ export class GeminiGcpService {
     return result;
   }
 
-  public async listArenaObjects(): Promise<{ result: GcpSyncResult; items: GcsListedObjectItem[] }> {
+  public async listArenaObjects(timeoutMs?: number): Promise<{ result: GcpSyncResult; items: GcsListedObjectItem[] }> {
     const outcome = await listGcsBucketObjects(
       this.configStore.getBucketConfig(),
-      this.configStore.getVolatileCredentials()
+      this.configStore.getVolatileCredentials(),
+      timeoutMs
     );
     this.lastSyncResult = outcome.result;
     return outcome;
   }
 
-  public async downloadObjectText(objectName: string): Promise<{ result: GcpSyncResult; text: string | null }> {
+  public async downloadObjectText(objectName: string, timeoutMs?: number): Promise<{ result: GcpSyncResult; text: string | null }> {
     const outcome = await downloadGcsObjectText(
       this.configStore.getBucketConfig(),
       this.configStore.getVolatileCredentials(),
-      objectName
+      objectName,
+      timeoutMs
     );
     this.lastSyncResult = outcome.result;
     return outcome;

@@ -5,7 +5,7 @@
 
 import { FeralPigManager, FeralPigEntity } from "../../../../../Characters/Pigs/Feral";
 import { BiomeType, GeminiEarth, GeminiMaps, GeminiStreetView, RealWorldArenaBlueprint } from "../Maps";
-import { SmartArenaConfig, StoredArenaSummary } from "./Types";
+import { SmartArenaConfig, StoredArenaSummary, ArenaGenerationMeta } from "./Types";
 import { SmartArenaOfflineGenerator } from "./Offline";
 import { ArenaTemplateRegistry } from "./Templates";
 import { buildPredictableArenaName } from "./Naming";
@@ -101,7 +101,7 @@ export class SmartArenaAIgenerator {
 
   public static async generateArena(
     arenaId: number,
-    onProgress?: (percent: number, status: string) => void,
+    onProgress?: (percent: number, status: string, meta?: ArenaGenerationMeta) => void,
     options?: { forceRegenerate?: boolean }
   ): Promise<SmartArenaConfig> {
     const { GeminiSystem, DEFAULT_GEMINI_MODEL, GeminiSafety, ThinkingLevel } = await import("../index");
@@ -140,7 +140,7 @@ export class SmartArenaAIgenerator {
       if (gcsCfg.enabled && (GeminiGcp.hasWriteCredentials() || gcsCfg.bucketName.trim())) {
         try {
           onProgress?.(20, `Checking gs://${gcsCfg.bucketName} for saved arena...`);
-          const gcsHit = await GeminiCloudStorageClient.loadArenaById(arenaId);
+          const gcsHit = await GeminiCloudStorageClient.loadArenaById(arenaId, 3000);
           if (gcsHit) {
             SmartArenaRamDisk.put(gcsHit);
             onProgress?.(100, `Loaded ${gcsHit.predictableName || gcsHit.name} from GCS Bucket`);
@@ -169,7 +169,19 @@ export class SmartArenaAIgenerator {
     const archetype = ArenaTemplateRegistry.sampleArchetype(arenaId);
     const skyTemplate = ArenaTemplateRegistry.sampleSky(arenaId);
 
-    onProgress?.(15, `Connecting to ${selectedModel} (${activeVisualsMode} - ${archetype.category})...`);
+    const buildStartedAt = Date.now();
+    onProgress?.(
+      18,
+      `Connecting to ${selectedModel} (${activeVisualsMode} - ${archetype.category})...`,
+      {
+        phase: "connecting",
+        elapsedMs: 0,
+        charsReceived: 0,
+        activeModel: selectedModel,
+        attempt: 1,
+        maxAttempts: 3
+      }
+    );
 
     const prompt = `Generate a high-fidelity, scientifically plausible procedural game Arena for "Opossum Ride Adventure".
       Arena ID: ${arenaId}. Category Seed: ${archetype.category} ("${archetype.name}").
@@ -245,35 +257,89 @@ export class SmartArenaAIgenerator {
         ]
       }`;
 
-    onProgress?.(35, "Synthesizing Arena Topography, Geology & Microclimate Physics...");
-
     let lastErr: unknown = null;
     const maxAttempts = 3;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-      let subPercent = 45 + attempt * 12;
-      onProgress?.(subPercent, "Calculating Sabine Reverberation Tensors & Simulated 3-D Scenery...");
+      let currentModel = selectedModel;
+      let charsReceived = 0;
+      let currentPercent = 22;
+      const attemptStartedAt = Date.now();
 
-      const heartbeatTimer = setInterval(() => {
-        if (subPercent < 80) {
-          subPercent += 1;
-          let label = "Calculating Sabine Reverberation Tensors & Simulated 3-D Scenery...";
-          if (subPercent >= 74) {
-            label = "Finalizing Terrain Elevation & Biome Telemetry Matrix...";
-          } else if (subPercent >= 68) {
-            label = "Structuring Markovian Opponents & Opossum Waypoint Splines...";
-          } else if (subPercent >= 62) {
-            label = "Simulating 3-D Horizon & Optical Rayleigh/Mie Scattering...";
-          }
-          onProgress?.(subPercent, label);
-        }
-      }, 450);
+      const computeMonotonicPercent = (elapsedMs: number, chars: number): number => {
+        // Real asymptotic saturation math: waiting saturates asymptotically toward 43%,
+        // while live streamed JSON tokens drive progress smoothly from 44% -> 94%.
+        const computed =
+          chars > 0
+            ? 44 + Math.round(50 * (chars / (chars + 1600)))
+            : 22 + Math.round(21 * (1 - Math.exp(-elapsedMs / 16000)));
+        currentPercent = Math.max(currentPercent, Math.min(94, computed));
+        return currentPercent;
+      };
+
+      onProgress?.(currentPercent, "Opening Resilient Gemini Arena Synthesis Stream...", {
+        phase: "waiting",
+        elapsedMs: Date.now() - buildStartedAt,
+        charsReceived: 0,
+        activeModel: currentModel,
+        attempt,
+        maxAttempts
+      });
 
       try {
         const result = await GeminiSystem.executeGenerateContent({
           model: selectedModel,
           contents: prompt,
           bypassErrorCooldown: true, // In-flight arena synthesis should not be blocked by transient cooldowns
+          stream: true,
+          inactivityTimeoutMs: 60000, // Only stall-abort if socket goes dark for 60s with zero heartbeats/tokens
+          onStreamProgress: (evt) => {
+            const totalElapsed = Date.now() - buildStartedAt;
+            const attemptElapsed = Date.now() - attemptStartedAt;
+            if (evt.model) {
+              currentModel = evt.model;
+            }
+            if (typeof evt.chars === "number" && evt.chars > charsReceived) {
+              charsReceived = evt.chars;
+            }
+
+            if (evt.type === "retry") {
+              const targetNext = evt.nextModel || currentModel;
+              const waitSec = ((evt.delayMs || 1500) / 1000).toFixed(1);
+              currentPercent = Math.max(22, Math.min(currentPercent, 36));
+              onProgress?.(
+                currentPercent,
+                `Upstream ${evt.statusCode || 503} on ${currentModel} — Switching to ${targetNext} in ${waitSec}s...`,
+                {
+                  phase: "retrying",
+                  elapsedMs: totalElapsed,
+                  charsReceived: 0,
+                  activeModel: targetNext,
+                  attempt,
+                  maxAttempts,
+                  detail: evt.message
+                }
+              );
+              return;
+            }
+
+            const pct = computeMonotonicPercent(attemptElapsed, charsReceived);
+            const isStreaming = charsReceived > 0 || evt.phase === "streaming";
+            const label = isStreaming
+              ? `Streaming Geological Blueprint & Biome Matrices (${charsReceived.toLocaleString()} chars)...`
+              : attemptElapsed > 25000
+              ? `Synthesizing Deep Arena Physics & Acoustics (${Math.round(totalElapsed / 1000)}s elapsed)...`
+              : "Calculating Sabine Reverberation Tensors & Simulated 3-D Scenery...";
+
+            onProgress?.(pct, label, {
+              phase: isStreaming ? "streaming" : "waiting",
+              elapsedMs: totalElapsed,
+              charsReceived,
+              activeModel: currentModel,
+              attempt,
+              maxAttempts
+            });
+          },
           config: GeminiSystem.buildModelRequestConfig(selectedModel, {
             responseMimeType: "application/json",
             maxOutputTokens: 8192,
@@ -281,18 +347,25 @@ export class SmartArenaAIgenerator {
           })
         });
 
-        clearInterval(heartbeatTimer);
         const rawText = result.text || "";
+        const actualModelUsed = result.modelUsed || currentModel;
         const postCheck = GeminiSafety.validateOutput(rawText, "SMART_ARENAS_GENERATION");
         if (postCheck.violationDetected) {
           GeminiSystem.recordDriftIncident({
-            modelId: selectedModel,
+            modelId: actualModelUsed,
             userPrompt: prompt,
             rawOutput: rawText,
             sourceModule: "SMART_ARENAS_GENERATION",
             violationRules: postCheck.reasons
           });
-          onProgress?.(100, "Safety Drift Quarantined — Containment Blueprint Applied");
+          onProgress?.(100, "Safety Drift Quarantined — Containment Blueprint Applied", {
+            phase: "complete",
+            elapsedMs: Date.now() - buildStartedAt,
+            charsReceived: rawText.length,
+            activeModel: actualModelUsed,
+            attempt,
+            maxAttempts
+          });
           return {
             ...SmartArenaOfflineGenerator.generateOfflineProceduralArena(arenaId),
             isAIGenerated: false
@@ -305,7 +378,14 @@ export class SmartArenaAIgenerator {
         }
 
         GeminiSystem.recordCleanResponse();
-        onProgress?.(85, "Populating Markovian Moose, Monkey & Feral Pig Behavioral Matrices...");
+        onProgress?.(96, "Populating Markovian Moose, Monkey & Feral Pig Behavioral Matrices...", {
+          phase: "parsing",
+          elapsedMs: Date.now() - buildStartedAt,
+          charsReceived: rawText.length,
+          activeModel: actualModelUsed,
+          attempt,
+          maxAttempts
+        });
         this.usedThemes.push(parsed.name);
         if (this.usedThemes.length > 20) this.usedThemes.shift();
 
@@ -406,22 +486,56 @@ export class SmartArenaAIgenerator {
           });
         }
 
-        onProgress?.(100, `Arena Blueprint Complete (${predictableName})!`);
+        onProgress?.(100, `Arena Blueprint Complete (${predictableName})!`, {
+          phase: "complete",
+          elapsedMs: Date.now() - buildStartedAt,
+          charsReceived: rawText.length,
+          activeModel: actualModelUsed,
+          attempt,
+          maxAttempts
+        });
         return arena;
       } catch (error: any) {
-        clearInterval(heartbeatTimer);
         lastErr = error;
         const status = Number(error?.statusCode ?? error?.status ?? error?.httpStatus);
-        if (status === 400 || status === 401 || status === 403 || status === 429) {
+        const errMsg = error?.message || "Transient synthesis interruption";
+        if (status === 400 || status === 401 || status === 403) {
           break;
         }
         if (attempt < maxAttempts) {
-          onProgress?.(45, "Retrying Gemini Arena Synthesis...");
-          await new Promise((r) => setTimeout(r, 600 * attempt));
+          const waitTotalMs = 1500 * attempt;
+          const waitStart = Date.now();
+          while (Date.now() - waitStart < waitTotalMs) {
+            const remSec = ((waitTotalMs - (Date.now() - waitStart)) / 1000).toFixed(1);
+            onProgress?.(
+              15,
+              `Attempt ${attempt} interrupted (${errMsg.slice(0, 60)}) — Re-synchronizing in ${remSec}s...`,
+              {
+                phase: "retrying",
+                elapsedMs: Date.now() - buildStartedAt,
+                charsReceived: 0,
+                activeModel: selectedModel,
+                attempt: attempt + 1,
+                maxAttempts,
+                detail: errMsg
+              }
+            );
+            await new Promise((r) => setTimeout(r, 250));
+          }
         }
       }
     }
 
-    throw lastErr instanceof Error ? lastErr : new Error("Gemini Arena synthesis failed.");
+    const finalMsg = lastErr instanceof Error ? lastErr.message : "Gemini Arena synthesis failed.";
+    onProgress?.(0, `Arena Synthesis Halted: ${finalMsg}`, {
+      phase: "error",
+      elapsedMs: Date.now() - buildStartedAt,
+      charsReceived: 0,
+      activeModel: selectedModel,
+      attempt: maxAttempts,
+      maxAttempts,
+      detail: finalMsg
+    });
+    throw lastErr instanceof Error ? lastErr : new Error(finalMsg);
   }
 }

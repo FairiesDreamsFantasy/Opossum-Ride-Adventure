@@ -8,6 +8,24 @@ import { RealWorldArenaBlueprint } from "../Maps";
 
 export type ArenaStorageSource = "ram_disk" | "local_storage" | "gcs_bucket";
 
+export interface ArenaGenerationMeta {
+  phase:
+    | "gcs_probe"
+    | "connecting"
+    | "waiting"
+    | "streaming"
+    | "retrying"
+    | "parsing"
+    | "complete"
+    | "error";
+  elapsedMs: number;
+  charsReceived: number;
+  activeModel: string;
+  attempt: number;
+  maxAttempts: number;
+  detail?: string;
+}
+
 export interface SmartArenaConfig {
   id: number;
   name: string;

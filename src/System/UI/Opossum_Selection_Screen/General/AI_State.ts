@@ -465,6 +465,9 @@ Respond strictly with a valid JSON object:
           const res = await GeminiSystem.executeGenerateContent({
             model: selectedModel,
             contents: [{ role: "user", parts: [{ text: GeminiSafety.wrapSystemInstructions(protoPrompt) }] }],
+            suppressGlobalBackoff: true,
+            stream: true,
+            inactivityTimeoutMs: 60000,
             config: GeminiSystem.buildModelRequestConfig(selectedModel, {
               responseMimeType: "application/json",
               maxOutputTokens: 8192,
@@ -757,6 +760,8 @@ Do not include markdown outside of the JSON block.`;
       const execRes = await GeminiSystem.executeGenerateContent({
         model: selectedModel,
         contents: [{ role: "user", parts: [{ text: fullInstruction }] }],
+        stream: true,
+        inactivityTimeoutMs: 60000,
         config: GeminiSystem.buildModelRequestConfig(selectedModel, {
           responseMimeType: "application/json",
           maxOutputTokens: 6144,

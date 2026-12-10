@@ -27,6 +27,7 @@ import type { GcsBucketConfig, GcpVolatileCredentials } from "./GCP/Types";
 import {
   GeminiExecuteResponse,
   GeminiVerificationResult,
+  GeminiStreamProgressEvent,
   executeGeminiProxyCall,
   parseGeminiJsonResponse
 } from "./ProxyClient";
@@ -183,6 +184,10 @@ export class GeminiManager {
     bypassErrorCooldown?: boolean;
     suppressGlobalBackoff?: boolean;
     signal?: AbortSignal;
+    timeoutMs?: number;
+    stream?: boolean;
+    inactivityTimeoutMs?: number;
+    onStreamProgress?: (event: GeminiStreamProgressEvent) => void;
   }): Promise<GeminiExecuteResponse> {
     const apiKey = (this.config?.apiKey || "").trim();
     if (!apiKey) {
@@ -207,6 +212,10 @@ export class GeminiManager {
         config: params.config,
         apiVersion: params.apiVersion,
         signal: params.signal,
+        timeoutMs: params.timeoutMs,
+        stream: params.stream,
+        inactivityTimeoutMs: params.inactivityTimeoutMs,
+        onStreamProgress: params.onStreamProgress,
         proxyEndpointConfirmed: this.proxyEndpointConfirmed,
         onProxyConfirmed: () => {
           this.proxyEndpointConfirmed = true;
@@ -236,11 +245,11 @@ export class GeminiManager {
           statusCode === 503 ||
           statusCode === 504 ||
           statusCode === 499 ||
-          /non-JSON response|server may be restarting|gateway|timeout|econnreset/i.test(errMsg);
+          /non-JSON response|server may be restarting|gateway|timeout|timed out|deadline|econnreset|network/i.test(errMsg);
 
         this.lastError = errMsg;
         if (isTransient) {
-          // Transient demand spikes or server wake-ups only warrant a brief 2s pause, never a 15-60s lockout
+          // Transient demand spikes, timeouts, or server wake-ups only warrant a brief 2s pause, never a 15-60s lockout
           this.apiErrorCooldownUntil = Date.now() + 2000;
         } else {
           this.consecutiveApiErrors += 1;
@@ -768,6 +777,9 @@ Respond strictly with a JSON object:
       const response = await this.executeGenerateContent({
         model,
         contents: prompt,
+        bypassErrorCooldown: true,
+        stream: true,
+        inactivityTimeoutMs: 60000,
         config: this.buildModelRequestConfig(model, {
           responseMimeType: "application/json",
           maxOutputTokens: Math.max(policy.maxOutputTokens, 8192),
