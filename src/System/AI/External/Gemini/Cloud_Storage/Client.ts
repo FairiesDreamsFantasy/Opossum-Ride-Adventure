@@ -22,8 +22,8 @@ export const GeminiCloudStorageClient = {
     return { sync, predictableName, objectName };
   },
 
-  async listSharedArenas(): Promise<CloudArenaListResult> {
-    const { result, items } = await GeminiGcp.listArenaObjects();
+  async listSharedArenas(timeoutMs?: number): Promise<CloudArenaListResult> {
+    const { result, items } = await GeminiGcp.listArenaObjects(timeoutMs);
     const arenas: StoredArenaSummary[] = items.map((item) => {
       const baseFile = item.name.split("/").pop() || item.name;
       const cleanPredictable = baseFile.replace(/\.json$/i, "");
@@ -47,25 +47,28 @@ export const GeminiCloudStorageClient = {
     return { sync: result, arenas };
   },
 
-  async loadArenaByObjectName(objectName: string): Promise<SmartArenaConfig | null> {
-    const { result, text } = await GeminiGcp.downloadObjectText(objectName);
+  async loadArenaByObjectName(objectName: string, timeoutMs?: number): Promise<SmartArenaConfig | null> {
+    const { result, text } = await GeminiGcp.downloadObjectText(objectName, timeoutMs);
     if (!result.ok || !text) return null;
     return deserializeArenaFromCloud(text);
   },
 
-  async loadArenaById(arenaId: number): Promise<SmartArenaConfig | null> {
+  async loadArenaById(arenaId: number, timeoutMs?: number): Promise<SmartArenaConfig | null> {
     const cfg = GeminiGcp.getStorageConfig();
     if (!cfg.enabled) return null;
 
     // 1. Check bucket listing for matching predictable prefix (handles slug differences cleanly)
-    const listed = await this.listSharedArenas();
+    const listed = await this.listSharedArenas(timeoutMs);
     const match = listed.arenas.find((a) => a.arenaId === arenaId && a.objectName);
     if (match?.objectName) {
-      return this.loadArenaByObjectName(match.objectName);
+      return this.loadArenaByObjectName(match.objectName, timeoutMs);
+    }
+    if (listed.sync.statusCode === 404 || listed.sync.statusCode === 0) {
+      return null;
     }
 
     // 2. Fallback direct predictable path probe when listing permission is restricted
     const fallbackObject = buildPredictableGcsObjectName(cfg.objectPrefix, arenaId);
-    return this.loadArenaByObjectName(fallbackObject);
+    return this.loadArenaByObjectName(fallbackObject, timeoutMs);
   }
 };

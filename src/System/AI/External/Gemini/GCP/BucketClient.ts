@@ -129,7 +129,8 @@ export async function uploadGcsObjectBytes(
 
 export async function listGcsBucketObjects(
   config: GcsBucketConfig,
-  creds: GcpVolatileCredentials
+  creds: GcpVolatileCredentials,
+  timeoutMs: number = GCS_TIMEOUT_MS
 ): Promise<{ result: GcpSyncResult; items: GcsListedObjectItem[] }> {
   if (!config.enabled) {
     return {
@@ -147,7 +148,7 @@ export async function listGcsBucketObjects(
   }
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), GCS_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), Math.max(500, timeoutMs));
 
   try {
     const headers: Record<string, string> = {};
@@ -213,7 +214,8 @@ export async function listGcsBucketObjects(
 export async function downloadGcsObjectText(
   config: GcsBucketConfig,
   creds: GcpVolatileCredentials,
-  objectName: string
+  objectName: string,
+  timeoutMs: number = GCS_TIMEOUT_MS
 ): Promise<{ result: GcpSyncResult; text: string | null }> {
   if (!config.enabled) {
     return {
@@ -231,7 +233,7 @@ export async function downloadGcsObjectText(
   }
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), GCS_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), Math.max(500, timeoutMs));
 
   try {
     const headers: Record<string, string> = {};

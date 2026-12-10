@@ -60,7 +60,7 @@ import {
   createInitialRadarCursorState
 } from "../../AI/In-Game";
 import { GeminiSystem, AIErrorBoundary } from "../../AI/External/Gemini";
-import { SmartArenaConfig } from "../../AI/External/Gemini/Smart_Arenas";
+import { SmartArenaConfig, ArenaGenerationMeta } from "../../AI/External/Gemini/Smart_Arenas";
 import { AIGeneratedLevel } from "../../../World/1/Levels/AI-Generated_Levels";
 import { AIGeneratedPlace } from "../../../Arena/AI-Generated";
 import { FloorFoyerDescription } from "../../../World/1/Levels/Level_0/Manor/1st_Floor/Floor_Foyer/Description";
@@ -279,6 +279,9 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
   const [isAiGenerating, setIsAiGenerating] = useState<boolean>(false);
   const [aiProgressPercent, setAiProgressPercent] = useState<number>(0);
   const [aiLoadingStatus, setAiLoadingStatus] = useState<string>("Initializing Arena Blueprint...");
+  const [aiLoadingMeta, setAiLoadingMeta] = useState<ArenaGenerationMeta | null>(null);
+  const [aiLoadingError, setAiLoadingError] = useState<boolean>(false);
+  const aiOverlayHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [customTrackId, setCustomTrackId] = useState<string | null>(null);
 
   // Helper Measured_Distance_Value to make system modular and dynamic
@@ -699,8 +702,16 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
     const shouldGenerateAI =
       Boolean(preloadedArena) ||
       (worldId === 1 && levelId > 0 && GeminiSystem.isReady() && (GeminiSystem.getConfig()?.generateLevelsOnDemand ?? true));
+    if (aiOverlayHideTimerRef.current) {
+      clearTimeout(aiOverlayHideTimerRef.current);
+      aiOverlayHideTimerRef.current = null;
+    }
+
     if (shouldGenerateAI) {
+      let synthesisFailed = false;
       setIsAiGenerating(!preloadedArena);
+      setAiLoadingError(false);
+      setAiLoadingMeta(null);
       setAiProgressPercent(preloadedArena ? 100 : 10);
       setAiLoadingStatus(preloadedArena ? "Loading Saved AI Arena..." : "Connecting to Gemini AI Engine...");
       try {
@@ -710,15 +721,18 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
         
         let arena = preloadedArena || currentArena;
         if (!arena || arena.id !== arenaId) {
-          arena = await GeminiSystem.Arenas.generateArena(arenaId, (percent, status) => {
+          arena = await GeminiSystem.Arenas.generateArena(arenaId, (percent, status, meta) => {
             setAiProgressPercent(percent);
             setAiLoadingStatus(status);
+            setAiLoadingMeta(meta || null);
+            setAiLoadingError(meta?.phase === "error");
           });
           setCurrentArena(arena);
         } else {
           setCurrentArena(arena);
           setAiProgressPercent(100);
           setAiLoadingStatus("Arena Ready!");
+          setAiLoadingMeta(null);
         }
         
         const aiLevel = arena.levels[levelInArena] || arena.levels[arena.levels.length - 1];
@@ -744,20 +758,27 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
           colorHue: (levelId * 73) % 360
         };
       } catch (e: any) {
+        synthesisFailed = true;
         const errReason = e?.message || "Gemini endpoint unreachable";
         console.error("AI Level Generation Failed:", errReason, e);
         setCurrentArena(null);
-        setAiProgressPercent(100);
+        setAiLoadingError(true);
+        setAiProgressPercent(0);
         setAiLoadingStatus(`AI Arena Generation Diagnostic: ${errReason}`);
         setStatusMessage(`AI Arena Generation Diagnostic: ${errReason} — Local stage loaded safely.`);
         levelObj = generateLevelForWorld(worldId, levelId);
       } finally {
-        setTimeout(() => {
+        const hideDelayMs = synthesisFailed ? 1100 : 500;
+        aiOverlayHideTimerRef.current = setTimeout(() => {
           setIsAiGenerating(false);
-        }, 700);
+          setAiLoadingError(false);
+          aiOverlayHideTimerRef.current = null;
+        }, hideDelayMs);
       }
     } else {
       setCurrentArena(null);
+      setIsAiGenerating(false);
+      setAiLoadingError(false);
       levelObj = generateLevelForWorld(worldId, levelId);
     }
 
@@ -1790,6 +1811,8 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
           progressPercent={aiProgressPercent}
           loadingStatus={aiLoadingStatus}
           modelName={GeminiSystem.getConfig()?.selectedModel || "gemini-4-hydrogen"}
+          meta={aiLoadingMeta}
+          isError={aiLoadingError}
         />
       )}
 

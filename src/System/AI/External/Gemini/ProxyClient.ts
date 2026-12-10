@@ -40,6 +40,20 @@ export function isManagedFullstackHost(proxyEndpointConfirmed: boolean): boolean
   );
 }
 
+export interface GeminiStreamProgressEvent {
+  type: "progress" | "heartbeat" | "chunk" | "retry";
+  phase?: string;
+  model?: string;
+  nextModel?: string;
+  attempt?: number;
+  maxAttempts?: number;
+  chars?: number;
+  elapsedMs?: number;
+  delayMs?: number;
+  statusCode?: number;
+  message?: string;
+}
+
 export interface ExecuteProxyParams {
   apiKey: string;
   model?: string;
@@ -47,6 +61,10 @@ export interface ExecuteProxyParams {
   config?: Record<string, any>;
   apiVersion?: "v1" | "v1beta";
   signal?: AbortSignal;
+  timeoutMs?: number;
+  stream?: boolean;
+  inactivityTimeoutMs?: number;
+  onStreamProgress?: (event: GeminiStreamProgressEvent) => void;
   proxyEndpointConfirmed: boolean;
   onProxyConfirmed: () => void;
   recordUsage: (inTokens: number, outTokens: number) => void;
@@ -54,8 +72,8 @@ export interface ExecuteProxyParams {
 
 /**
  * Executes a server-backed Gemini API request via /api/gemini/generate.
- * Correctly classifies proxy reconnects / HTML responses as transient 503 status
- * to prevent false 15-60s global lockout thrashing.
+ * Supports NDJSON chunked streaming with liveness heartbeats so active generations are never
+ * terminated by arbitrary wall-clock second caps, while detecting true stalled sockets.
  */
 export async function executeGeminiProxyCall(params: ExecuteProxyParams): Promise<GeminiExecuteResponse> {
   const { apiKey, proxyEndpointConfirmed, onProxyConfirmed, recordUsage } = params;
@@ -76,17 +94,45 @@ export async function executeGeminiProxyCall(params: ExecuteProxyParams): Promis
   const resolvedApiVersion: "v1" | "v1beta" = requiresV1Beta ? "v1beta" : "v1";
 
   const startedAt = performance.now();
+  const useStream = Boolean(params.stream);
+  // For streaming calls, timeout measures socket inactivity (no heartbeat/chunk for 60s), NOT total synthesis duration
+  const watchdogMs = useStream
+    ? Math.max(15000, params.inactivityTimeoutMs ?? 60000)
+    : Math.max(5000, params.timeoutMs ?? 120000);
+  const watchdogSeconds = Math.round(watchdogMs / 1000);
 
-  // Create a 35-second fallback timeout controller if no custom signal was supplied
-  let timeoutId: ReturnType<typeof setTimeout> | null = null;
-  let activeSignal = params.signal;
-  if (!activeSignal) {
-    const fallbackController = new AbortController();
-    timeoutId = setTimeout(() => {
-      fallbackController.abort(new Error("Gemini request timed out after 35 seconds."));
-    }, 35000);
-    activeSignal = fallbackController.signal;
+  const requestController = new AbortController();
+  let didTimeout = false;
+  let timeoutErr: (Error & { statusCode?: number; isTransient?: boolean }) | null = null;
+  let watchdogTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const resetWatchdog = () => {
+    if (watchdogTimer) {
+      clearTimeout(watchdogTimer);
+    }
+    watchdogTimer = setTimeout(() => {
+      didTimeout = true;
+      const msg = useStream
+        ? `Gemini stream stalled with no liveness heartbeat for ${watchdogSeconds} seconds.`
+        : `Gemini request timed out after ${watchdogSeconds} seconds.`;
+      const err: Error & { statusCode?: number; isTransient?: boolean } = new Error(msg);
+      err.name = "GeminiTimeoutError";
+      err.statusCode = 504;
+      err.isTransient = true;
+      timeoutErr = err;
+      requestController.abort(err);
+    }, watchdogMs);
+  };
+
+  const onExternalAbort = () => {
+    requestController.abort(params.signal?.reason || new DOMException("Aborted", "AbortError"));
+  };
+  if (params.signal) {
+    params.signal.addEventListener("abort", onExternalAbort, { once: true });
   }
+
+  resetWatchdog();
+  const activeSignal = requestController.signal;
 
   try {
     let data: any = null;
@@ -103,13 +149,17 @@ export async function executeGeminiProxyCall(params: ExecuteProxyParams): Promis
         model: targetModel,
         contents: params.contents,
         config: params.config,
-        apiVersion: resolvedApiVersion
+        apiVersion: resolvedApiVersion,
+        stream: useStream
       })
     });
 
-    const contentType = proxyRes.headers.get("content-type") || "";
+    resetWatchdog();
+
+    const contentType = (proxyRes.headers.get("content-type") || "").toLowerCase();
+    const proxyReturnedNdjson = contentType.includes("application/x-ndjson");
     const proxyReturnedJson = contentType.includes("application/json");
-    if (proxyReturnedJson) {
+    if (proxyReturnedNdjson || proxyReturnedJson) {
       onProxyConfirmed();
     }
 
@@ -117,10 +167,83 @@ export async function executeGeminiProxyCall(params: ExecuteProxyParams): Promis
       !isManagedFullstackHost(proxyEndpointConfirmed) &&
       (proxyRes.status === 404 ||
         proxyRes.status === 405 ||
-        (proxyRes.ok && !proxyReturnedJson));
+        (proxyRes.ok && !proxyReturnedJson && !proxyReturnedNdjson));
 
     if (isStaticHostFallbackEligible) {
       usedStaticFallback = true;
+    } else if (proxyReturnedNdjson && proxyRes.body) {
+      const reader = proxyRes.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let streamDonePayload: any = null;
+
+      const handleNdjsonLine = (line: string) => {
+        const trimmed = line.trim();
+        if (!trimmed) return;
+        let evt: any;
+        try {
+          evt = JSON.parse(trimmed);
+        } catch {
+          return;
+        }
+        resetWatchdog();
+
+        if (evt.type === "done") {
+          streamDonePayload = evt;
+        } else if (evt.type === "error") {
+          const status = Number(evt.statusCode || 500);
+          const msg = evt.error || `Gemini Stream Error (HTTP ${status})`;
+          const err: any = new Error(msg);
+          err.statusCode = status;
+          err.reason = evt.reason;
+          err.keyDiagnostic = evt.keyDiagnostic;
+          err.modelUsed = evt.modelUsed;
+          err.isTransient =
+            status === 429 ||
+            status === 502 ||
+            status === 503 ||
+            status === 504 ||
+            /high demand|temporarily unavailable|overloaded|deadline|timed out|timeout/i.test(msg);
+          throw err;
+        } else if (
+          evt.type === "progress" ||
+          evt.type === "heartbeat" ||
+          evt.type === "chunk" ||
+          evt.type === "retry"
+        ) {
+          params.onStreamProgress?.(evt as GeminiStreamProgressEvent);
+        }
+      };
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (value) {
+          resetWatchdog();
+          buffer += decoder.decode(value, { stream: true });
+          let newlineIdx = buffer.indexOf("\n");
+          while (newlineIdx !== -1) {
+            const line = buffer.slice(0, newlineIdx);
+            buffer = buffer.slice(newlineIdx + 1);
+            handleNdjsonLine(line);
+            newlineIdx = buffer.indexOf("\n");
+          }
+        }
+        if (done) {
+          buffer += decoder.decode();
+          if (buffer.trim()) {
+            handleNdjsonLine(buffer);
+          }
+          break;
+        }
+      }
+
+      if (!streamDonePayload) {
+        const eofErr: any = new Error("Gemini NDJSON stream closed before final completion frame.");
+        eofErr.statusCode = 503;
+        eofErr.isTransient = true;
+        throw eofErr;
+      }
+      data = streamDonePayload;
     } else {
       if (!proxyReturnedJson) {
         // Scientific Fix: Non-JSON responses (HTML gateway holding pages/restarts) are ALWAYS transient gateway issues (503)
@@ -217,9 +340,17 @@ export async function executeGeminiProxyCall(params: ExecuteProxyParams): Promis
       modelUsed: data?.modelUsed || targetModel,
       latencyMs: Math.round(performance.now() - startedAt)
     };
+  } catch (err: any) {
+    if (didTimeout && timeoutErr) {
+      throw timeoutErr;
+    }
+    throw err;
   } finally {
-    if (timeoutId) {
-      clearTimeout(timeoutId);
+    if (watchdogTimer) {
+      clearTimeout(watchdogTimer);
+    }
+    if (params.signal) {
+      params.signal.removeEventListener("abort", onExternalAbort);
     }
   }
 }
