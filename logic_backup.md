@@ -740,3 +740,11 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - `ProxyClient.ts` sets `statusCode = 503` and `isTransient = true` whenever the proxy returns non-JSON during server wake-up, enforcing a short 2s backoff rather than a 15–60s lockout.
   - `Smart_Arenas/Generator.ts` adds `bypassErrorCooldown: true` on retries and a 450ms progress heartbeat pulse between 57% and 80% while awaiting synthesis, preventing the overlay from freezing.
 - **Shadow Folder Purge**: Removed the redundant, unreferenced `src/System/AI/External/Gemini/Arena/` shadow directory.
+
+---
+
+## 48. Isolated Gemini AI Sky Architecture (`AISkyRenderer.ts`) (`v0.1.0.9`)
+- **Mode Isolation (`types.ts`, `Smart_Levels/index.tsx`, `Smart_Arenas/Generator.ts`, `Play_Area/index.tsx`)**: Added optional sky telemetry (`isGeminiSky`, `timeOfDayLabel`, `rayleighFactor`, `celestialBodies`, `cloudDensity`) stamped strictly on Gemini API-generated arenas (`isGeminiSky: true`) and never on offline/local arenas.
+- **Scientific Rendering (`src/System/Engine/Science/Graphical_Renderer/AISkyRenderer.ts` & `index.tsx`)**:
+  - `renderStandardLevel` dispatches `!wireframe && placeId.startsWith("ai_gen_") && visuals?.isGeminiSky` to `renderGeminiAISky(...)`, rendering multi-stop Rayleigh/Mie atmospheric gradients, camera-parallax sun/moon coronae, conditional spectral starfields with Milky Way dust bands, harmonic aurora curtains, and wind-driven cloud strata.
+  - All local arenas and non-Gemini modes continue executing the existing local starry night sky branch completely untouched.

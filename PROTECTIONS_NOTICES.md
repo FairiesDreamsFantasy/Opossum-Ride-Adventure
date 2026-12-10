@@ -530,3 +530,14 @@ To protect the standardization of the accessibility system, the following mandat
     *   Added `bypassErrorCooldown: true` in `SmartArenaAIgenerator.generateArena` retry attempts so in-flight arena requests are never blocked by transient locks.
     *   Added an active progress heartbeat pulse (advancing smoothly from 57% through 80% while awaiting Gemini model synthesis) with interval cleanup, completely eliminating visual loading freezes.
 *   **Shadow Folder Clearance**: Purged the redundant, unused shadow directory `src/System/AI/External/Gemini/Arena/` that shadowed the authentic `Arenas/` submodule, ensuring strict anti-shadow directory integrity.
+
+---
+
+### 46. Isolated Gemini Custom AI Sky System & Local Night Sky Preservation (`v0.1.0.9`)
+*   **Dedicated Scientific AI Sky Renderer (`src/System/Engine/Science/Graphical_Renderer/AISkyRenderer.ts`)**: Created an isolated, flat scientific sky simulation module invoked exclusively when `!wireframe && currentLevel.placeId.startsWith("ai_gen_") && currentLevel.visuals?.isGeminiSky` is true.
+*   **Atmospheric Simulation Features (Gemini Mode Only)**:
+    *   4-stop Rayleigh/Mie scattering sky dome computed from `skyColor`, `horizonColor`, `rayleighFactor`, and `fogDensity`.
+    *   Camera-coupled 3-D parallax celestial sphere with solar/lunar Mie halos, crescent lunar masking, and harmonic sine-wave Aurora Borealis curtains (`Midnight Aurora`).
+    *   Astronomical spectral starfield & Milky Way dust band with horizon attenuation and trigonometric scintillation—automatically suppressed on bright daytime skies so daylight arenas never display night dots.
+    *   Wind-driven stratified atmospheric cloud bands integrated with horizon haze.
+*   **Strict Preservation of Local Night Skies (`Graphical_Renderer/index.tsx`, `types.ts`, `Smart_Arenas/Generator.ts`, `Smart_Levels/index.tsx`, `Play_Area/index.tsx`)**: All local arenas, crafted worlds, mines, wireframe modes, and offline mode (`!isGeminiSky`) strictly execute the original sky & starry night firefly pipeline completely untouched.

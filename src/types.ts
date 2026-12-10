@@ -119,6 +119,11 @@ export interface GameLevel {
     horizonColor?: string;
     scenery?: string[];
     ambientLight: number;
+    isGeminiSky?: boolean;
+    timeOfDayLabel?: "Dawn" | "Midday" | "Golden Hour" | "Dusk" | "Midnight Aurora" | "Starlight";
+    rayleighFactor?: number;
+    celestialBodies?: string[];
+    cloudDensity?: number;
   };
 }
 

@@ -76,7 +76,7 @@ export class SmartArenaAIgenerator {
       5. "surfaceType" within each level should be a descriptive phrase matching the physical substrate.
       6. "acoustics": Ultra-precise acoustical environment parameters derived from Sabine's equation (RT60: 0.2 - 3.5s, Helmholtz: 40 - 240Hz, absorption alpha: 0.05 - 0.85, Doppler clarity: 0.7 - 1.0).
       7. "longDescription": A concise 2-sentence scientific atmospheric description specifying geological strata, atmospheric pressure (kPa), air density (kg/m^3), friction coefficient, and acoustics.
-      8. "visuals": Define dynamic scenery and optical Rayleigh scattering sky parameters ("skyColor", "horizonColor", "scenery": 3-5 unique object types, "fogDensity": 0.005 to 0.12, "ambientLight": 0.35 to 1.0).
+      8. "visuals": Define dynamic scenery and optical Rayleigh scattering sky parameters ("skyColor", "horizonColor", "scenery": 3-5 unique object types, "fogDensity": 0.005 to 0.12, "ambientLight": 0.35 to 1.0, optional "timeOfDayLabel": "Dawn"|"Midday"|"Golden Hour"|"Dusk"|"Midnight Aurora"|"Starlight", optional "rayleighFactor": 0.4-1.6, optional "celestialBodies": array like ["low_golden_sun"] or ["waving_green_aurora_curtain","milky_way_band"]).
       9. "locationTelemetry": Bespoke geophysical telemetry ("placeName", "region", "country", "biome", "latitude", "longitude", "elevationMeters", "airDensityKgM3", "baseFriction", "reverbDecaySec", "helmholtzHz").
       10. Place 5 strategic hotspots (x: 0-2000, y: 0-1000) for items or events.
       
@@ -259,7 +259,12 @@ export class SmartArenaAIgenerator {
                 skyColor: l?.visuals?.skyColor || skyTemplate.zenithColor,
                 horizonColor: l?.visuals?.horizonColor || skyTemplate.horizonColor,
                 scenery: Array.isArray(l?.visuals?.scenery) ? l.visuals.scenery : ["terrain_ridge", "ambient_flora"],
-                ambientLight: typeof l?.visuals?.ambientLight === "number" ? l.visuals.ambientLight : 0.85
+                ambientLight: typeof l?.visuals?.ambientLight === "number" ? l.visuals.ambientLight : 0.85,
+                isGeminiSky: true,
+                timeOfDayLabel: l?.visuals?.timeOfDayLabel || skyTemplate.timeOfDayLabel,
+                rayleighFactor: typeof l?.visuals?.rayleighFactor === "number" ? l.visuals.rayleighFactor : skyTemplate.rayleighFactor,
+                celestialBodies: Array.isArray(l?.visuals?.celestialBodies) ? l.visuals.celestialBodies : skyTemplate.celestialBodies,
+                cloudDensity: typeof l?.visuals?.cloudDensity === "number" ? l.visuals.cloudDensity : undefined
               },
               feralPigDensity: density,
               feralPigs: spawnedPigs

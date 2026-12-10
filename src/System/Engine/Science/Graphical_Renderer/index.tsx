@@ -32,6 +32,7 @@ import { GrandTeaRoomSign, GRAND_TEA_ROOM_SIGN_SPEC, drawGrandTeaRoomSign } from
 import { renderWorld2Courtyard2D, renderWorld2Courtyard3D as renderWorld2Courtyard3DCore, CourtyardCopyleftScene } from "./World_2/Temple_Courtyard";
 import { CanvasTextPurityPolicy } from "./CanvasTextPurityPolicy";
 import { DepthSortViewportKernel } from "./DepthSortViewportKernel";
+import { renderGeminiAISky } from "./AISkyRenderer";
 export { drawEdibleItem, getEdibleItemName, CanvasTextPurityPolicy, DepthSortViewportKernel, CourtyardCopyleftScene, GrandTeaRoomSign, CraftedOpossumRenderKernel };
 
 /**
@@ -617,8 +618,20 @@ export function renderStandardLevel(
         ctx.stroke();
       }
     }
+  } else if (!wireframe && Boolean(currentLevel.placeId?.startsWith("ai_gen_")) && Boolean(currentLevel.visuals?.isGeminiSky)) {
+    // Dedicated Gemini AI Custom Sky Mode (strictly isolated so local starry night skies remain untouched)
+    renderGeminiAISky({
+      ctx,
+      width,
+      height,
+      horizonY,
+      cameraX,
+      cameraZ,
+      currentLevel,
+      gameState
+    });
   } else {
-    // Standard Sky - Dynamically read from active arena definition with exact color parity
+    // Standard Local Sky - Preserves artistic local starry night skies & place palettes untouched
     const isOrchard = currentLevel.placeId === "the_grand_orchard";
     const skyColor = currentLevel.visuals?.skyColor || activePlace?.skyColor || (isOrchard ? "#0c4a6e" : (wireframe ? "#052e16" : "#022c22"));
     const horizonColor = currentLevel.visuals?.horizonColor || activePlace?.horizonColor || (isOrchard ? "#0ea5e9" : (wireframe ? "#052e16" : "#064e3b"));

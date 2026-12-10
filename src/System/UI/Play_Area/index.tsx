@@ -727,6 +727,10 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
           placeId: normalizedPid,
           name: aiLevel?.name || arena.name,
           surfaceType: aiLevel?.surfaceType || "geologically structured AI terrain substrate",
+          visuals: {
+            ...(aiLevel?.visuals || { fogDensity: 0.025, skyColor: "#1E3A8A", ambientLight: 0.85 }),
+            isGeminiSky: Boolean(arena.isAIGenerated && (aiLevel?.visuals?.isGeminiSky ?? true))
+          },
           targetDistance: (1500 + levelId * 300) * 0.7, // Keep length calculation consistent
           tickDensity: 6 + (levelId % 8),
           opponentFrequency: 0.5 + (levelId * 0.15),

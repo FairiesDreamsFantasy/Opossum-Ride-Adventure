@@ -24,6 +24,11 @@ export interface SmartLevelConfig {
     horizonColor?: string;
     scenery?: string[];
     ambientLight: number;
+    isGeminiSky?: boolean;
+    timeOfDayLabel?: "Dawn" | "Midday" | "Golden Hour" | "Dusk" | "Midnight Aurora" | "Starlight";
+    rayleighFactor?: number;
+    celestialBodies?: string[];
+    cloudDensity?: number;
   };
 }
 
@@ -162,6 +167,10 @@ export class SmartLevels {
         return {
           ...parsed,
           id: nextId,
+          visuals: {
+            ...(parsed.visuals || { fogDensity: 0.03, skyColor: "#3A5A8C", ambientLight: 0.85 }),
+            isGeminiSky: true
+          },
           feralPigDensity: density,
           feralPigs: spawnedPigs
         };
