@@ -11,7 +11,7 @@ import { PlaceResolver } from "../../Resolver";
 import { GeminiSystem } from "../../../AI/External/Gemini";
 import { getDeterministicSeed } from "../../../Utilities/General";
 import { MonkeyCharacterModel } from "../../../../Characters/Monkeys";
-import { MooseCharacterModel } from "../../../../Characters/Moose";
+import { MooseCharacterModel } from "../../../../Characters/Deer/Moose";
 import { GeneralEngineUtils } from "../General";
 import { IntegrityShadow } from "../../../Security/Phantom/Integrity_Shadow";
 import { SymbioticAnchor } from "../../../Security/Phantom/Cryptographic_Anchor";
@@ -380,8 +380,14 @@ export function updateFoyerPhysics(
   // Level transition check: Crossing North Wall of Porch Y >= 2200 exits foyer to level 1
   if (stateRef.current.foyerY >= 2200) {
     stateRef.current.isGameOver = true;
-    speakWords("Leaving the Expanded Porch, entering Level 1: Garden of Beginnings stage! Ride along!");
-    setStatusMessage("Leaving porch, entering Level 1!");
+    const aiArenasActive = GeminiSystem.isReady() && (GeminiSystem.getConfig()?.generateLevelsOnDemand ?? true);
+    if (aiArenasActive) {
+      speakWords("Leaving the Expanded Porch, synthesizing Level 1 AI-Generated Arena! Please wait.");
+      setStatusMessage("Leaving porch, generating Level 1 AI Arena...");
+    } else {
+      speakWords("Leaving the Expanded Porch, entering Level 1: Garden of Beginnings stage! Ride along!");
+      setStatusMessage("Leaving porch, entering Level 1!");
+    }
     setTimeout(() => {
       startLevel(1, 1);
     }, 3500);
@@ -771,7 +777,8 @@ export function updateStandardPhysics(
       setIsJumping(false);
       // Resync trot gait and play precise landing footstep sound on landing
       lastFootstepZRef.current = stateRef.current.playerZ;
-      const currentPlaceObj = PlaceResolver.resolvePlace(currentLevel.placeId);
+      const currentPlaceObj = PlaceResolver.resolvePlace(currentLevel.placeId, currentLevel.name);
+      const effectiveSurface = currentLevel.surfaceType || currentPlaceObj.surfaceType;
       const opSex = selectedOpossum?.aiData?.sex || selectedOpossum?.sex || (selectedOpossum?.gender === "Male" ? "Jack" : "Jill");
       const isAI = Boolean(
         selectedOpossum?.isAI ||
@@ -784,14 +791,14 @@ export function updateStandardPhysics(
           selectedOpossum.id.startsWith("ai-")
         ))
       );
-      const platformSurface = currentPlaceObj.surfaceType.toLowerCase().includes("slate")
+      const platformSurface = effectiveSurface.toLowerCase().includes("slate")
         ? "slate"
-        : currentPlaceObj.surfaceType.toLowerCase().includes("marble")
+        : effectiveSurface.toLowerCase().includes("marble")
           ? "marble"
-          : currentPlaceObj.surfaceType.toLowerCase().includes("basalt")
+          : effectiveSurface.toLowerCase().includes("basalt")
             ? "basalt"
             : "granite";
-      soundSystemRef.current?.playFootstep(platformUnder ? platformSurface : currentPlaceObj.surfaceType, opSex, isAI);
+      soundSystemRef.current?.playFootstep(platformUnder ? platformSurface : effectiveSurface, opSex, isAI);
     } else {
       const platformUnder = localObstacles.find(obs => obs.type === "stone_platform" && obs.lane === stateRef.current.playerLane && Math.abs(obs.z - stateRef.current.playerZ) <= obs.width / 2);
       const baseHeight = platformUnder && stateRef.current.playerY >= platformUnder.height - 0.2 ? platformUnder.height : 0;
@@ -811,7 +818,8 @@ export function updateStandardPhysics(
         stateRef.current.playerY = Math.max(0, stateRef.current.playerY - delta * 8);
         if (stateRef.current.playerY === 0 && oldY > 0) {
           lastFootstepZRef.current = stateRef.current.playerZ;
-          const currentPlaceObj = PlaceResolver.resolvePlace(currentLevel.placeId);
+          const currentPlaceObj = PlaceResolver.resolvePlace(currentLevel.placeId, currentLevel.name);
+          const effectiveSurface = currentLevel.surfaceType || currentPlaceObj.surfaceType;
           const opSex = selectedOpossum?.aiData?.sex || selectedOpossum?.sex || (selectedOpossum?.gender === "Male" ? "Jack" : "Jill");
           const isAI = Boolean(
             selectedOpossum?.isAI ||
@@ -824,7 +832,7 @@ export function updateStandardPhysics(
               selectedOpossum.id.startsWith("ai-")
             ))
           );
-          soundSystemRef.current?.playFootstep(currentPlaceObj.surfaceType, opSex, isAI);
+          soundSystemRef.current?.playFootstep(effectiveSurface, opSex, isAI);
         }
       }
     }
@@ -890,7 +898,8 @@ export function updateStandardPhysics(
   }
 
   // Rhythmic footstep synthesizer with dynamic biomechanical stride frequency calculation
-  const currentPlace = PlaceResolver.resolvePlace(currentLevel.placeId);
+  const currentPlace = PlaceResolver.resolvePlace(currentLevel.placeId, currentLevel.name);
+  const effectiveSurface = currentLevel.surfaceType || currentPlace.surfaceType;
   const stepDeltaZ = stateRef.current.playerZ - lastFootstepZRef.current;
   const isJack = selectedOpossum?.gender === "Jack" || selectedOpossum?.sex === "Jack" || selectedOpossum?.gender === "Male";
   const trotStrideFrequency = computeOpossumStrideFrequency(selectedOpossum, isJack);
@@ -915,8 +924,8 @@ export function updateStandardPhysics(
     lastFootstepZRef.current = stateRef.current.playerZ;
     const opSex = selectedOpossum?.aiData?.sex || selectedOpossum?.sex || (selectedOpossum?.gender === "Male" ? "Jack" : "Jill");
     const stepSurface = ridingPlatform
-      ? (currentPlace.surfaceType.toLowerCase().includes("slate") ? "slate" : currentPlace.surfaceType.toLowerCase().includes("marble") ? "marble" : "granite")
-      : currentPlace.surfaceType;
+      ? (effectiveSurface.toLowerCase().includes("slate") ? "slate" : effectiveSurface.toLowerCase().includes("marble") ? "marble" : "granite")
+      : effectiveSurface;
     soundSystemRef.current.playFootstep(stepSurface, opSex, isAI);
   }
 

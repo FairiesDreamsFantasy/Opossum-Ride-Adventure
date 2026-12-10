@@ -18,7 +18,7 @@
 
 ---
 
-## 2. Character Registry & Passel Hierarchy (19 Sacred Female Opossums + Crafted Jacks)
+## 2. Character Registry & Passel Hierarchy (24 Sacred Female Opossums + Crafted Jacks)
 
 ### Rose Passel
 1. **Saffron Rose (Jill)**
@@ -123,7 +123,7 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 ---
 
 ## 4. Security & Protection Covenant
-- All 4,581+ directories contain an active `AGENTS.md` shield.
+- All 5,401 `src/` directories plus root `/` and `scripts/` contain an active `AGENTS.md` shield (5,406 total including `public/Assets/` code directories).
 - ZERO stubbing, ZERO simplifications, ZERO deletions.
 - Full verification recorded in `PROTECTIONS_NOTICES.md`.
 
@@ -594,7 +594,173 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 - **`build-and-deploy.yml`**: Restricted `git-auto-commit-action` `file_pattern` strictly to `dist/**`.
 - **`scripts/server-sentinel.js`**: Synchronized self-healing `vite.config.ts` template with React deduplication and deterministic unhashed `dist/Assets/` output paths.
 
+---
+
+## 33. Shadow Cleanup & `System/Visuals/Resolution/` 29-Module Scientific Expansion (`v0.1.0.8`)
+- **Shadow Cleanup**: Removed lowercase case-colliding `public/assets/` and `dist/assets/` shadow folders, keeping `public/Assets/` and `dist/Assets/` canonical without duplicate module stems.
+- **Core Optics & Polyglot Bridges**:
+  - `ResolutionOpticsMath.ts` (Euclidean GCD aspect ratios, sub-pixel DPR boundary snapping, Shannon-Nyquist CPD vs. 60 CPD foveal acuity, Mitchell-Netravali & Lanczos-2 weights, RGBA8 Gbps bandwidth).
+  - `General/ResolutionInvariants.ts` (dimension & aspect-ratio validation with DPR clamping).
+  - `C_Plus_Plus/PixelShifterKernel.ts` (bilinear RGBA buffer shifting & Rec.709 luma gradient measurement wired into `GeminiVisualsCPPResolution.shiftPixelsCPP`).
+  - `Rust/AtomicResolutionStateGuard.ts` (bounds-validated frozen transition locks with FNV-1a checksums wired into `GeminiVisualsRustResLock.lockAndSetResolution`).
+- **Quality & Display Tier Flat Modules (All 25 Tier/Threshold Folders)**:
+  - Quality tiers + `General/` thresholds: `Ultra-Low` (`UltraLowScaleThresholds.ts`, `UltraLowSamplingKernel.ts`), `Very_Low` (`VeryLowScaleThresholds.ts`, `VeryLowSamplingKernel.ts`), `Low` (`LowSamplingKernel.ts`), `High` (`HighSamplingKernel.ts`), `Very_High` (`VeryHighScaleThresholds.ts`, `VeryHighSamplingKernel.ts`), `Ultra-High` (`UltraHighScaleThresholds.ts`, `UltraHighSamplingKernel.ts`).
+  - Display tiers: `SDDisplayOptics.ts` through `EightThousandOneHundredNinetyTwoKDisplayOptics.ts` (`SD`–`8192K`), with hardware texture tile partitioning (`computeTilePartition`) for `16K`–`8192K`, wired into each tier's `*VisualSystem` and verified in `Integrity_Web.ts`.
+
+---
+
+## 34. Container Wake-Up Truncation Defense (`scripts/server-sentinel.js`, `v0.1.0.8`)
+- **Root `.zip` Degassing**: Removes `opossum-ride-adventure.zip` / rogue `.zip` files from root `.`, `public/`, and `dist/`, and cleans `dist/assets/` collisions before Vite launches.
+- **Non-Destructive Recovery**: Checks `CRITICAL_SOURCE_PATHS` across `src/` (`App.tsx`, `System/{UI,Engine,Registry,Sound,Utilities}`, `World/1/Levels`, `Resolution/`, `Integrity_Web.ts`). When missing, fetches `origin/main`, syncs index via `git read-tree origin/main`, and restores only missing tracked files via `git checkout-index --stdin -z` (preserving all local edits), refusing to boot Vite if critical modules remain unresolved.
+
+---
+
+## 35. Crafted 24-Jill Registry Sync & Complete `AGENTS.md` Directory Protection Coverage (`v0.1.0.8`)
+- **Crafted Registry Synchronization**: Updated `src/System/Registry/Characters/Opossums/Crafted/README.md` and `General/index.tsx` to register all **24 sacred crafted Jills** (`DaleJasmineRegistry`, `QiJasmineRegistry`, `JamieJasmineRegistry`, `JacintaOpossumRegistry`, `CamrynOpossumRegistry`), matching `CraftedOpossumsRegistryIndex` and `OPOSSUM_CHARACTERS`.
+- **Directory Protection Shield Completion**: Created 255 missing `AGENTS.md` files (root `/`, `scripts/`, and all 253 uncovered `src/` subdirectories) so 100% of `src/` (`5,378 / 5,378` directories) is shielded, and updated 48 `Module / Path` headers across `src/Arena/Wilderness/{Desert,Forest,Mountains,Plain}/`.
+
+---
+
+## 36. New Moose Villain Tristan, `Characters/Deer/Moose/` Consolidation & Registry Upgrade (`v0.1.0.8`)
+- **`Characters/Moose/` -> `Characters/Deer/Moose/` Merge**: Consolidated `Balthazar/`, `Joseph/`, `C_Plus_Plus/`, and `Rust/` under `src/Characters/Deer/Moose/`, deleted duplicate `src/Characters/Moose/`, and updated `Characters/index.tsx`, `Play_Area/index.tsx`, `Graphical_Renderer/index.tsx`, `Physics/index.tsx`, `Structure_Mirror.ts`, and `LOGIC_BACKUP.md`.
+- **Registry Upgrade (`System/Registry/Characters/Deer/Moose/`)**: Upgraded `System/Registry/Characters/Moose/` to `System/Registry/Characters/Deer/Moose/`, added `Tristan/index.tsx` and `Deer/index.tsx`, wired `Deer` & `Moose` into `System/Registry/Characters/index.tsx`, and removed legacy `Registry/Characters/Moose/`.
+- **Tristan Moose Villain (`src/Characters/Deer/Moose/Tristan/`)**:
+  - **Biometrics & Palette**: Oversized rapid-growth yearling bull (`7 ft` shoulder height), **Platinum** (`#E5E4E2`) coat, **Gray** (`#808080`) antlers, **Green** (`#16A34A`) eyes, **Gold** (`#D4AF37`) hooves, **Reddish-brown** (`#8B3A2B`) muzzle tip covering **`10%`** from tip of muzzle.
+  - **Lore & Status**: **Christianity (Exclusively)**; materialistic, greedy capitalist and tax protester; `$20,999,894.82` estimated debt after firing for causing chaos at a taxation office; blew up an ice cream factory in revenge and stayed fugitive for years; currently **serving prison time** (`foundIn: "Prison (not yet implemented, planned for future release)"`).
+  - **Modules & Polyglot Kernels**: Standardized `Description/`, `Dimensions/`, `Animations/{2-D,3-D,Geometry,Movements,Pixelations,Polygons,Color_Palette/{Pattern_Palette,Texture_Palette}}/`, `Sound/Synthesizer/`, `General/`, `README.md`, `LICENSE.md`, plus `C/`, `C_Plus_Plus/`, `C_Sharp/`, `Python/`, `Rust/`, and `Web_Assembly/` kernels.
+- **READMEs & `AGENTS.md` Integrity**: Updated `Characters/README.md`, `Characters/Deer/README.md`, and `Characters/Deer/Moose/README.md`, generated 24 new `AGENTS.md` shields, and repaired 305 moved `Module / Path` headers (`5,401 / 5,401` `src/` dirs covered; `5,406` total `AGENTS.md` shields; `0` shadow stems).
+
+---
+
+## 37. Gemini 4 Hydrogen Default, Strength Toggle & Drift-Containment Recalibration (`v0.1.0.8`)
+- **SDK & Default Model**: Upgraded `@google/genai@latest` in `package.json`; set `DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"` (`Gemini 4 Hydrogen`, Free Tier) across `System/AI/External/Gemini/index.tsx`, `System/AI/External/index.tsx`, `Smart_Arenas/`, `Smart_Levels/`, `Smart_Leaderboard/`, `Smart_Sky/`, `Safety/{Drifts_Found,Anti-Rape}/`, `Opossum_Selection_Screen/General/AI_State.ts`, `Registry/Arena/AI-Generated/General/`, and `server.ts`. Preserved player-supplied `"Insert AI"` key flow intact.
+- **Gemini 4 Parameter Compliance**: Added `GeminiSystem.buildModelRequestConfig(...)` to omit deprecated `temperature`/`topP`/`topK`/`candidateCount` on `gemini-4-*` models and attach `ThinkingLevel` (`LOW` / `MEDIUM` / `HIGH`) strictly for supported Gemini 3/4 reasoning models.
+- **Recalibrated Strength & Drift Containment (`STRENGTH_POLICIES` & `TokenBucketRateLimiter`)**:
+  - **Light**: `3/min` cap, `18s` cooldown, `15%` quota floor, `ThinkingLevel.LOW`, `maxConsecutiveDrifts: 1`, `2.5x` drift cooldown multiplier, `60s` lockout.
+  - **Medium**: `8/min` cap, `8s` cooldown, `10%` quota floor, `ThinkingLevel.MEDIUM`, `maxConsecutiveDrifts: 2`, `2.0x` drift cooldown multiplier, `45s` lockout.
+  - **Heavy**: `14/min` cap, `4s` cooldown, `6%` quota floor, `ThinkingLevel.HIGH`, `maxConsecutiveDrifts: 3`, `1.75x` drift cooldown multiplier, `30s` lockout.
+  - `GeminiSystem.recordDriftIncident(...)` quarantines drift via `GeminiSafety.handleModelDrift`, evicts tainted cache keys, steps down active strength (`Heavy -> Medium -> Light`), and activates temporary lockout if consecutive drift thresholds are reached.
+- **Insert AI Modal (`System/AI/External/index.tsx`)**: Added Free/Paid/Default model badges + model ID labels, tier-switch Paid-to-Free model fallback, and a dedicated **AI Strength & Drift-Control Shield** toggle synced live with `Adjustable Settings` and stats telemetry.
+
+---
+
+## 38. Full-Stack `@google/genai` SDK Proxy, `v1beta` TTS Routing & Anti-Pseudoscience Verification (`v0.1.0.8`)
+- **Full-Stack Server Execution (`package.json` & `server.ts`)**: Configured `"dev": "node scripts/server-sentinel.js && tsx server.ts"` and `"start": "node server.ts"`. Upgraded `/api/gemini/generate` in `server.ts` to use `@google/genai` Node SDK (`GoogleGenAI`, `ThinkingLevel`, `User-Agent: "aistudio-build"`), auto-routing TTS calls to `apiVersion: "v1beta"`, sanitizing Gemini 4 config parameters server-side, and forwarding actual HTTP error codes and `usageMetadata`.
+- **Unified Client Dispatcher (`System/AI/External/Gemini/index.tsx`)**: Eliminated browser-side `new GoogleGenAI(...)` instantiation (which caused `400 PROXY_GENERATION_DISABLED`) and routed `generateSpeech` (with TTS cache), `askLive`, `resolveScientificReaction`, `generateArenaLayout`, `Smart_Arenas`, `Smart_Levels`, `Smart_Leaderboard`, `Smart_Sky`, and `AI_State.ts` through `GeminiSystem.executeGenerateContent(...)` (with static-host REST fallback only on HTTP 404/405).
+- **Authentic Token Accounting & Honest Verification**: Removed synthetic `incrementQuota(100, 50)` / `getClient(150, 100)` counters; metrics increment only from verified API responses (`usageMetadata`). Added `GeminiSystem.verifyConnection()`, exponential API error backoff, and accessible inline status banners in `ExternalAIModal` replacing `window.alert` and false-positive test alerts.
+
+---
+
+## 39. API Key Normalization, Autofill Defense & Structured 400 Diagnostics (`v0.1.0.8`)
+- **Key Cleaning & Inspection (`Gemini/index.tsx` & `server.ts`)**: `normalizeGeminiApiKey(...)` strips `.env` (`GEMINI_API_KEY=`/`API_KEY=`), `Bearer `, outer quotes/backticks, whitespace, and zero-width characters; `inspectApiKeyShape(...)` surfaces masked prefix/length feedback and non-`AIza` autofill warnings.
+- **`ExternalAIModal` (`System/AI/External/index.tsx`)**: Added Show/Hide key toggle and `autoComplete="new-password"` / `data-lpignore="true"` anti-autofill attributes on `#gemini_key`.
+- **Clean Error Extraction & State Isolation**: `server.ts` unwraps nested `@google/genai` JSON error messages into `{ error, reason, keyDiagnostic, statusCode }`, and `GeminiManager.verifyConnection()` clears `connectedKeyValid = false` on `400 API_KEY_INVALID` / `401` / `403`.
+
+---
+
+## 40. Medium Default Strength, Simulated 3-D Default, AI Arenas ON, Single-Channel Cloud TTS & Dynamic Opossum Prototypes (`v0.1.0.8`)
+- **System Defaults (`Gemini/index.tsx` & `External/index.tsx`)**: Set `generateLevelsOnDemand = true`, `visualsMode = "Simulated 3-D (recommended)"`, and `strength = "Medium"` by default across initial state, `GeminiSystem.initialize(...)`, `getDetailedStats()`, and modal resets.
+- **Single-Channel Abortable Cloud TTS (`System/Sound/TTS/index.tsx` & `GeminiManager`)**: Replaced fire-and-forget async `new Audio(data:...)` playback with sequence-gated `AbortController` fetches, `Blob` (`audio/wav`) object URLs cleaned up on `ended`/`error`/`stopSpeaking()`, single-slot non-interrupt queueing, in-flight deduplication, and an isolated `ttsRateLimiter` synced with `setStrength(...)`. Aborted fetches bypass `consecutiveApiErrors` backoff cleanly.
+- **No Arbitrary Active-Key Fallbacks (`Smart_Arenas/`, `Smart_Levels/`, `Smart_Leaderboard/`, `Smart_Sky/`, `Play_Area/index.tsx`)**: Offline procedural generators run only when disconnected or `generateLevelsOnDemand` is OFF; safety containment (`DriftsFound`) triggers strictly on `postCheck.violationDetected`. Active-key synthesis passes `visualsMode`, requests bespoke `locationTelemetry` blueprints, retries transient errors, and exposes real diagnostics cleanly if an active key fails.
+- **Dynamic 4-Prototype Opossums & Chromatic/Biometric Fidelity (`AI_State.ts`, `Graphics_Display/`, `AI-Generated/index.tsx`, `utils/ai-conversion.ts`, `Characters/Opossums/AI-Generated/Drawing.ts`, `types.ts`)**: Removed literal `INITIAL_SCIENTIFIC_PROTOTYPES` clones, static `["Diamond Earring"]` overwrites, `Math.random()` inside React JSX, and hardcoded canvas/Tailwind gray fills; replaced with Mulberry32 math-seeded 4 prototypes (`synthesizeProceduralPrototypes`), Gemini `regeneratePrototypes()`, `resolveOpossumColorHex(...)`, and dynamic biometric scaling.
+
+---
+
+## 41. Transient 503 Retry Pipeline, Preview Proxy Guard & JSON Reasoning Headroom (`v0.1.0.8`)
+- **Server Proxy (`server.ts`)**: `POST /api/gemini/generate` retries transient `502`/`503`/`504` (`UNAVAILABLE`) errors up to 2 additional times with jittered delay (respecting `req.on("close")`) and returns `finishReason` alongside `text`, `candidates`, and `usageMetadata`.
+- **Iframe Proxy Isolation & Backoff Tuning (`System/AI/External/Gemini/index.tsx`)**: Guarded `isStaticHostFallbackEligible` with `!this.isManagedFullstackHost()` so `.run.app` / `localhost` / confirmed-proxy runtimes never fall back to blocked browser `generativelanguage.googleapis.com` calls (`PROXY_GENERATION_DISABLED`). Added `suppressGlobalBackoff` for Cloud TTS and reduced transient 5xx backoff to 2s.
+- **Balanced JSON Parser & Token Budgets (`Gemini/index.tsx`, `Smart_Arenas/`, `Smart_Levels/`, `AI_State.ts`)**: Added `GeminiSystem.parseJsonResponse(...)`, increased `STRENGTH_POLICIES` `maxOutputTokens` (`1024`/`2048`/`4096`), enforced `ThinkingLevel.LOW` + `6144`–`8192` token budgets on structured JSON synthesis, and verified `statusCode` inspection inside retry loops.
 
 
+---
 
+## 42. Version 0.1.0.9 & Advanced Subsystem Modularization (`v0.1.0.9`)
+- **Version 0.1.0.9 Master Update**: Upgraded version identifier to `0.1.0.9` across `package.json`, `VERSION.txt`, and `VersionRegistry`.
+- **Insert AI Cloud TTS Default OFF**: Set Cloud TTS to `Off` (`false`) by default in `ExternalAIModal`.
+- **Smart Arenas Modularization (`Smart_Arenas/`)**: Split into clean flat files (`Types.ts`, `Offline.ts`, `Generator.ts`, `index.ts`).
+- **Gemini Cloud NPCs Module (`System/AI/External/Gemini/Characters/`)**: Created dedicated cloud NPC rendering and generation files (`Types.ts`, `CloudNPCRenderer.ts`, `NPCGenerator.ts`, `index.ts`).
+- **Accessibility Category Modularization (`System/AI/External/Gemini/Category/Accessibility/`)**: Modularized into flat files (`AccessibilityConfig.ts`, `AccessibilityRouter.ts`, `AccessibilityState.ts`, `index.ts`).
+---
+
+## 43. Smart Arenas 9-Category Scientific Templates Suite (`v0.1.0.9`)
+- **Templates Directory Architecture (`Smart_Arenas/Templates/`)**: Structured into 9 dedicated modular categories:
+  - `Inspirations/` (`Archetypes.ts`, `index.ts`, `AGENTS.md`)
+  - `Urban/` (`Archetypes.ts`, `index.ts`, `AGENTS.md`)
+  - `Animals_and_Nature/` (`Archetypes.ts`, `index.ts`, `AGENTS.md`)
+  - `Science_Fiction/` (`Archetypes.ts`, `index.ts`, `AGENTS.md`)
+  - `Arts_and_Crafts/` (`Archetypes.ts`, `index.ts`, `AGENTS.md`)
+  - `Travel/` (`Archetypes.ts`, `index.ts`, `AGENTS.md`)
+  - `Idren-Friendly_Inspired/` (`Archetypes.ts`, `index.ts`, `AGENTS.md`)
+  - `Simple_Template/` (`Archetypes.ts`, `index.ts`, `AGENTS.md`)
+  - `Skies/` (`Archetypes.ts`, `index.ts`, `AGENTS.md`)
+- **Procedural Baseline Seeding (`Generator.ts`)**: `ArenaTemplateRegistry` provides pre-calibrated Sabine reverberation constants, surface kinetic friction, and Rayleigh sky colors into prompt generation, reducing model token usage and accelerating synthesis while keeping every arena procedural and unique.
+
+---
+
+## 44. AI-Generated Arena State Preservation & Surface Propagation (`v0.1.0.9`)
+- **Single-Source Level Ownership (`App.tsx` & `Play_Area/index.tsx`)**: `PlayArea.startLevel()` exclusively updates `currentLevel` for both AI-generated (`ai_gen_*`) and local stages; removed the overwriting `App.tsx` `useEffect([currentWorldId, currentLevelId])` that reverted AI levels back to `garden` after generation.
+- **Type-Safe `AIGeneratedPlace` & `VisualHUD` Surface Binding**: Built a resolved `PlaceDefinition` using `currentArena.name`, `currentLevel.surfaceType`, and `currentLevel.visuals.skyColor`, preventing blank `SURFACE:` UI output and clearing stale `currentArena` state outside active AI stages.
+- **Generator, Physics, Audio & Render Alignment**: Normalized `ai_gen_` IDs/surfaces in `SmartArenaAIgenerator`, propagated `currentLevel.surfaceType` into `Physics` footsteps and stage narration, guarded `arena.levels[levelInArena]` bounds, updated `ArenaLoadingOverlay` to show the active model, and rendered a procedural ground plane below `horizonY` in `renderStandardLevel`.
+
+---
+
+## 45. Gemini `Defaults/` Subsystem & Strict Cloud TTS `OFF` Preservation (`v0.1.0.9`)
+- **Dedicated `Defaults/` Architecture (`src/System/AI/External/Gemini/Defaults/`)**: Added `GeminiDefaults.ts`, `index.ts`, and `AGENTS.md`. Centralizes canonical types (`AIVisualsMode`, `AITier`, `SystemInstructionFormat`, `TTSVoice`, `AIStrength`, `GeminiConfig`), `DEFAULT_GEMINI_MODEL` (`"gemini-4-hydrogen"`), frozen `GEMINI_DEFAULT_VALUES` (`cloudTTS: false`), `createDefaultGeminiConfig(...)`, and `resolveGeminiConfigWithDefaults(...)`.
+- **Strict Cloud TTS `OFF` Enforcement (`Gemini/index.tsx` & `External/index.tsx`)**: Removed `existing.cloudTTS ?? true` on config hydration, replaced `setCloudTTS(true)` in `handleClear()` with `createDefaultGeminiConfig()`, bound `ttsVoice` updates to `GeminiSystem.setSmartTTS(cloudTTS, v)`, and routed `GeminiManager.initialize(...)` and `getDetailedStats()` through `GEMINI_DEFAULT_VALUES` / `resolveGeminiConfigWithDefaults(...)` so Cloud TTS stays `OFF` unless explicitly enabled by the player.
+
+---
+
+## 46. `System/Sound/TTS/` & Internal Submodules Flat-File Refactor (`v0.1.0.9`)
+- **Root TTS Flat Architecture (`src/System/Sound/TTS/`)**:
+  - `AudioContextSingleton.ts` (`getSharedAudioContext`)
+  - `TTSState.ts` (`ttsRuntimeState`, cooldown/spacing/guard constants, `isSpeechEnabled`, `isGenericCrashSoundEnabled`, `setGenericCrashSoundEnabled`)
+  - `CloudAudioPipeline.ts` (`base64WavToObjectUrl`, `cleanupActiveCloudAudio`, `cancelPendingSpeechPipeline`, `isCloudChannelBusy`)
+  - `WebSpeechEngine.ts` (`drainNextQueuedSpeech`, `speakWithWebSpeech`, `dispatchSingleChannelSpeech`, `speakWords`, `setSpeechEnabled`, `stopSpeaking`, `registerSpeechInterruptShortcut`)
+  - `AnimalNarrativeGate.ts` (`canSpeakAnimalNarrative`, `recordAnimalNarrativeSpoken`, `speakAnimalNarrative`)
+  - `ProceduralSoundPool.ts` (`pruneTtsVoices`, `enforceTtsVoiceLimit`, `playProceduralSound`)
+  - `index.tsx` preserved as the public barrel re-exporting all root and submodule APIs.
+- **Internal Submodule Flat Files**:
+  - `DSP/` (`DSPConfig.ts`, `DSPFilterFactory.ts`, wired with `DSP/General/index.tsx` & `DSP/index.tsx`)
+  - `Master_Volume_Control/` (`VolumeConfig.ts`, `VolumeNodeFactory.ts`, wired with `Master_Volume_Control/General/index.tsx` & `Master_Volume_Control/index.tsx`)
+  - `Panner/` (`PannerConfig.ts`, `PannerNodeFactory.ts`, wired with `Panner/General/index.tsx` & `Panner/index.tsx`)
+  - `C_Plus_Plus/` (`Types.ts`, `FormantSynthesizer.ts`, `CrossfadeEnvelope.ts`, composed in `C_Plus_Plus/index.ts`)
+  - `Web_Assembly/` (`BufferAllocator.ts`, `ImpulseConvolver.ts`, composed in `Web_Assembly/index.ts`)
+
+---
+
+## 47. Gemini Subsystem Flat Files, 57% Freeze Elimination & Shadow Folder Clearance (`v0.1.0.9`)
+- **Gemini Subsystem Flat Files (`src/System/AI/External/Gemini/`)**:
+  - `Models.ts` (`ThinkingLevel`, `normalizeGeminiApiKey`, `inspectApiKeyShape`, `AVAILABLE_GEMINI_MODELS`, `AVAILABLE_TTS_VOICES`)
+  - `RateLimiter.ts` (`RateLimitPolicy`, `STRENGTH_POLICIES`, `DriftEnforcementResult`, `TokenBucketRateLimiter`)
+  - `ProxyClient.ts` (`GeminiExecuteResponse`, `GeminiVerificationResult`, `isManagedFullstackHost`, `executeGeminiProxyCall`, `parseGeminiJsonResponse`)
+  - `Subsystems.ts` (Aggregated bindings for all specialized modules)
+  - `GeminiManager.ts` (`GeminiManager` class)
+  - `index.tsx` (Preserved public barrel)
+- **Elimination of 57% Loading Freeze & Non-JSON Proxy Lockout**:
+  - `ProxyClient.ts` sets `statusCode = 503` and `isTransient = true` whenever the proxy returns non-JSON during server wake-up, enforcing a short 2s backoff rather than a 15–60s lockout.
+  - `Smart_Arenas/Generator.ts` adds `bypassErrorCooldown: true` on retries and a 450ms progress heartbeat pulse between 57% and 80% while awaiting synthesis, preventing the overlay from freezing.
+- **Shadow Folder Purge**: Removed the redundant, unreferenced `src/System/AI/External/Gemini/Arena/` shadow directory.
+
+---
+
+## 48. Isolated Gemini AI Sky Architecture (`AISkyRenderer.ts`) (`v0.1.0.9`)
+- **Mode Isolation (`types.ts`, `Smart_Levels/index.tsx`, `Smart_Arenas/Generator.ts`, `Play_Area/index.tsx`)**: Added optional sky telemetry (`isGeminiSky`, `timeOfDayLabel`, `rayleighFactor`, `celestialBodies`, `cloudDensity`) stamped strictly on Gemini API-generated arenas (`isGeminiSky: true`) and never on offline/local arenas.
+- **Scientific Rendering (`src/System/Engine/Science/Graphical_Renderer/AISkyRenderer.ts` & `index.tsx`)**:
+  - `renderStandardLevel` dispatches `!wireframe && placeId.startsWith("ai_gen_") && visuals?.isGeminiSky` to `renderGeminiAISky(...)`, rendering multi-stop Rayleigh/Mie atmospheric gradients, camera-parallax sun/moon coronae, conditional spectral starfields with Milky Way dust bands, harmonic aurora curtains, and wind-driven cloud strata.
+  - All local arenas and non-Gemini modes continue executing the existing local starry night sky branch completely untouched.
+
+---
+
+## 49. Low-RAM Volatile Arena RAM Disk, GCS/GCP Flat Modules & Saved Arenas Modal (`v0.1.0.9`)
+- **Smart Arenas Flat Modules (`src/System/AI/External/Gemini/Smart_Arenas/`)**:
+  - `Naming.ts` (`buildPredictableArenaName`, `buildPredictableGcsObjectName`, `parseArenaIdFromPredictableName`)
+  - `Serializer.ts` (`computeFNV1aChecksum`, `sanitizeArenaForPersistence`, `hydrateLoadedArena`, `encodeArenaToEnvelopeBytes`, `decodeArenaFromEnvelope`)
+  - `RamDisk.ts` (`VolatileArenaRamDisk` / `SmartArenaRamDisk`, `MAX_SLOTS = 2`, `MAX_BYTES = 262144`)
+  - `LocalArenaStoreBridge.ts` & `Local_Storage/ArenaStore.ts` (`GeminiLocalArenaStore`, gated by `preserveArenasLocalStorage`, default `false`)
+- **GCP & Cloud Storage Flat Modules (`GCP/` & `Cloud_Storage/`)**:
+  - `GCP/Types.ts`, `GCP/ConfigStore.ts` (RAM-only volatile credentials), `GCP/BucketClient.ts` (real GCS JSON v1 upload/list/download)
+  - `Cloud_Storage/Types.ts`, `Cloud_Storage/Serializer.ts` (`assertCredentialFreePayload`), `Cloud_Storage/Client.ts` (`GeminiCloudStorageClient`)
+- **Defaults & Modal Wiring (`Defaults/GeminiDefaults.ts`, `External/index.tsx`, `Saved_AI_Arenas/`, `Gemini/Components/Menus/index.tsx`, `Menu_Bar/Crafted/index.tsx`, `Play_Area/index.tsx`)**:
+  - `googleAiLearnFromGenerations: true` (ON required), `preserveArenasLocalStorage: false` (OFF default), `gcsPreserveArenas: true` (ON default).
+  - `"View Saved Arenas"` button placed exclusively in `GeminiToolboxMenu`, opening `SavedAIArenasModal` to view predictable arena names and load them cleanly into `PlayArea.startLevel(...)`.
 

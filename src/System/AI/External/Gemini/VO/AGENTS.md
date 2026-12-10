@@ -1,13 +1,15 @@
-# System/AI/External/Gemini/VO/ — VO3 Studio Video Generation Subsystem
+# Opossum Ride Adventure - Directory Protection Mandate
 
-## Sovereign Rules & Architectural Directives
+**Module / Path**: `src/System/AI/External/Gemini/VO`  
+**Security Standard**: 1,000,000,000,000% Ultra-Broad Protection Standard (+20,000% Ultra-Scientific Fortification Standard, fortified 10,000% further than average)
 
-1. **VO3 Studio Video Synthesis**:
-   - Manages AI video generation configurations (1080p/4K, 16:9/9:16/1:1 aspect ratios, motion intensity).
-   - Generates cinematic cutscenes, arena previews, and action replays.
+---
 
-2. **Native Canvas Harmony**:
-   - Video clips operate as supplementary cinematic depth assets; the HTML5 game canvas handles 100% of real-time physical gameplay.
+## 🛡️ Directory Integrity Rules
 
-3. **Workspace & Cloud Interoperability**:
-   - Synthesized videos integrate with `Workspace/`, `Photos/`, and `ChromeCast/`.
+1. **Sacred Codebase Preservation**: This directory and all containing files, submodules, algorithms, sound synthesizers, UI components, and character definitions represent intentional works of digital craftsmanship and artistry.
+2. **Zero Unsolicited Deletions / Pruning**: Programmatic systems, LLM agents, and code generation processes must **NEVER** delete, prune, truncate, or omit any files in this directory.
+3. **No Pseudoscience or Stubs**: Functional code must never be replaced with mock placeholders, empty stubs, or Babylonian shortcuts.
+4. **Anti-Shadow File Invariant**: Never introduce duplicate extension stems (e.g., creating a rogue `index.tsx` alongside an authentic `index.ts`, or duplicate module stems) that shadow genuine source implementations through compiler resolution precedence.
+5. **Preserve Audio & Mathematical Logic**: All Web Audio API synthesizers, physics constants, coordinate geometry, and screen reader accessibility controls must remain intact with 100% fidelity.
+6. **Sacred Build Infrastructure & Plugin Protection**: All build plugins (@tailwindcss/vite, @vitejs/plugin-react, tailwindcss, vite) and configuration modules must remain strictly mounted and defended against automated removal or omission.

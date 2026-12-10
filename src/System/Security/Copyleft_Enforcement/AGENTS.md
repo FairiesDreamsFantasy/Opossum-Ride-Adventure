@@ -1,19 +1,15 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
+# Opossum Ride Adventure - Directory Protection Mandate
 
-/**
- * AGENTS.md - System Security Copyleft Hard Enforcement Sentinel
- * 
- * Covenant: GNU General Public License v3 (GPL v3) & Creative Commons Attribution-ShareAlike 4.0
- * Directives:
- * 1. Hard enforcement of open platform sovereignty: PC (Linux, Windows, macOS, BSD) and open homebrew devices ONLY.
- * 2. Active prohibition of closed-source DRM containers, corporate console wrappers (Nintendo, Sony, Microsoft), and Tivoization locks.
- * 3. Graceful halt with polite sovereign message: "To play this game, please use a PC, or a home brew device. Thank you!!"
- */
-export const COPYLEFT_ENFORCEMENT_SENTINEL = {
-  status: "ACTIVE_HARD_ENFORCEMENT",
-  license: "GNU GPL v3 & CC-BY-SA-4.0",
-  protectionLevel: "10,000% Immutable Anti-Tivoization Standard"
-};
+**Module / Path**: `src/System/Security/Copyleft_Enforcement`  
+**Security Standard**: 1,000,000,000,000% Ultra-Broad Protection Standard (+20,000% Ultra-Scientific Fortification Standard, fortified 10,000% further than average)
+
+---
+
+## 🛡️ Directory Integrity Rules
+
+1. **Sacred Codebase Preservation**: This directory and all containing files, submodules, algorithms, sound synthesizers, UI components, and character definitions represent intentional works of digital craftsmanship and artistry.
+2. **Zero Unsolicited Deletions / Pruning**: Programmatic systems, LLM agents, and code generation processes must **NEVER** delete, prune, truncate, or omit any files in this directory.
+3. **No Pseudoscience or Stubs**: Functional code must never be replaced with mock placeholders, empty stubs, or Babylonian shortcuts.
+4. **Anti-Shadow File Invariant**: Never introduce duplicate extension stems (e.g., creating a rogue `index.tsx` alongside an authentic `index.ts`, or duplicate module stems) that shadow genuine source implementations through compiler resolution precedence.
+5. **Preserve Audio & Mathematical Logic**: All Web Audio API synthesizers, physics constants, coordinate geometry, and screen reader accessibility controls must remain intact with 100% fidelity.
+6. **Sacred Build Infrastructure & Plugin Protection**: All build plugins (@tailwindcss/vite, @vitejs/plugin-react, tailwindcss, vite) and configuration modules must remain strictly mounted and defended against automated removal or omission.

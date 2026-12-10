@@ -6,7 +6,6 @@
 export * from "./Opossums";
 export * from "./Riders";
 export * from "./Monkeys";
-export * from "./Moose";
 export * from "./Cattle";
 export * from "./Chickens";
 export * from "./Deer";

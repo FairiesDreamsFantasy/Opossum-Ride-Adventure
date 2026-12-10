@@ -11,7 +11,8 @@ import {
   MicOff, 
   Settings,
   Sparkles,
-  Newspaper
+  Newspaper,
+  FolderOpen
 } from "lucide-react";
 import { GeminiSystem } from "../../index";
 
@@ -19,6 +20,7 @@ interface GeminiToolboxMenuProps {
   onOpenShopping: () => void;
   onOpenYouTube: () => void;
   onOpenPreferences: () => void;
+  onOpenSavedArenas?: () => void;
   onOpenNews?: () => void;
   itemTextClass?: string;
 }
@@ -27,6 +29,7 @@ export const GeminiToolboxMenu: React.FC<GeminiToolboxMenuProps> = ({
   onOpenShopping,
   onOpenYouTube,
   onOpenPreferences,
+  onOpenSavedArenas,
   onOpenNews,
   itemTextClass = "text-[11px]"
 }) => {
@@ -122,6 +125,18 @@ export const GeminiToolboxMenu: React.FC<GeminiToolboxMenuProps> = ({
           <Settings size={12} className="text-stone-400" />
           <span>Live Settings</span>
         </button>
+
+        {/* View Saved Arenas Button (Exclusive to Gemini Toolbox) */}
+        {onOpenSavedArenas && (
+          <button
+            onClick={onOpenSavedArenas}
+            className={`font-mono uppercase px-3 py-1.5 rounded border transition flex items-center gap-2 font-bold bg-sky-950 text-sky-200 border-sky-600 hover:bg-sky-900 shadow-[0_0_8px_rgba(56,189,248,0.3)] min-h-[44px] ${itemTextClass}`}
+            aria-label="View Saved AI Arenas"
+          >
+            <FolderOpen size={12} className="text-sky-400" />
+            <span>View Saved Arenas</span>
+          </button>
+        )}
       </div>
     </div>
   );

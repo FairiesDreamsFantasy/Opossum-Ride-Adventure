@@ -19,26 +19,50 @@ export class SmartLeaderboard {
   private static scores: ScoreEntry[] = [];
 
   public static async addScore(name: string, score: number): Promise<ScoreEntry> {
-    const { GeminiSystem } = await import("../index");
-    let commendation = "Standard Performance Recorded.";
+    const { GeminiSystem, DEFAULT_GEMINI_MODEL, GeminiSafety } = await import("../index");
+    let commendation = "Standard Performance Recorded (Offline Mode).";
+
+    const rateStatus = GeminiSystem.getRateLimiterStatus();
+    const backoffSec = GeminiSystem.getDetailedStats().apiErrorBackoffRemainingSec;
 
     if (GeminiSystem.isReady()) {
-      try {
-        const prompt = `A player named "${name}" achieved a score of ${score} in "Opossum Ride Adventure".
+      if (rateStatus.isDriftLockoutActive) {
+        commendation = `Safety containment active (${rateStatus.driftLockoutRemainingSec}s); local performance recorded.`;
+      } else if (backoffSec > 0) {
+        commendation = `Cloud commendation temporarily paused (${backoffSec}s API cooldown); score recorded.`;
+      } else {
+        try {
+          const prompt = `A player named "${name}" achieved a score of ${score} in "Opossum Ride Adventure".
         Generate a one-sentence scientific commendation in the style of an ultra-high-fidelity game analyzer.
         Focus on their "Riding Prowess" or "Scientific Accuracy".`;
 
-        const client = GeminiSystem.getClient();
-        if (client) {
-          const selectedModel = GeminiSystem.getConfig()?.selectedModel || "gemini-flash-latest";
-          const result = await client.models.generateContent({
+          const selectedModel = GeminiSystem.getConfig()?.selectedModel || DEFAULT_GEMINI_MODEL;
+          const result = await GeminiSystem.executeGenerateContent({
             model: selectedModel,
-            contents: prompt
+            contents: prompt,
+            config: GeminiSystem.buildModelRequestConfig(selectedModel)
           });
-          commendation = result.text.trim();
+          const rawText = (result.text || "").trim();
+          const postCheck = GeminiSafety.validateOutput(rawText, "SMART_LEADERBOARD_COMMENDATION");
+          if (postCheck.violationDetected) {
+            const { driftHandled } = GeminiSystem.recordDriftIncident({
+              modelId: selectedModel,
+              userPrompt: prompt,
+              rawOutput: rawText,
+              sourceModule: "SMART_LEADERBOARD_COMMENDATION",
+              violationRules: postCheck.reasons
+            });
+            commendation = driftHandled.fallbackMessage || "Safety drift quarantined; score recorded.";
+          } else if (rawText) {
+            commendation = rawText;
+            GeminiSystem.recordCleanResponse();
+          } else {
+            commendation = "Cloud commendation empty response; score recorded.";
+          }
+        } catch (error: any) {
+          console.warn("Gemini Commendation Failed:", error);
+          commendation = `Cloud commendation unavailable: ${error?.message || "Endpoint error"}.`;
         }
-      } catch (error) {
-        console.warn("Gemini Commendation Failed:", error);
       }
     }
 

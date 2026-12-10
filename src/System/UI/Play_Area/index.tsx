@@ -41,7 +41,7 @@ import { DOMEngine } from "../../DOM";
 import { MelissaOpossum, AshleyOpossum, AmaraQinOpossum, SaffronRoseOpossum, JalissaChinOpossum, ArdenRosieOpossum, JahmellaRoseOpossum, DagmarKoneReynoldsOpossum } from "../../../Characters/Opossums";
 import { AIGeneratedOpossum } from "../../../Characters/Opossums/AI-Generated/Drawing";
 import { MonkeyCharacterModel } from "../../../Characters/Monkeys";
-import { MooseCharacterModel } from "../../../Characters/Moose";
+import { MooseCharacterModel } from "../../../Characters/Deer/Moose";
 import { VirtualHardwareController, VirtualSysMetrics } from "../../Hardware_Virtualization";
 import { ProceduralSoundSystem, RHYTHM_PROFILES } from "../../Sound";
 import { VisualRenderingFilterEngine, VisualStateSettings, VisualPaletteType, VISUAL_CONSTANTS } from "../../Visuals";
@@ -684,25 +684,31 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
   }, [currentLevel]);
 
   // Level Setup Spawner
-  const startLevel = async (levelId: number, worldId: number = stateRef.current.currentWorldId || 1) => {
+  const startLevel = async (
+    levelId: number,
+    worldId: number = stateRef.current.currentWorldId || 1,
+    preloadedArena?: any
+  ) => {
     // Reset edible items count for each level cleanly
     setTicksEaten(0);
     stateRef.current.ticksEaten = 0;
 
     let levelObj: any;
     
-    // AI Arena Generation Logic (applies to World 1 standard stages when enabled)
-    const shouldGenerateAI = worldId === 1 && levelId > 0 && GeminiSystem.isReady() && (GeminiSystem.getConfig()?.generateLevelsOnDemand ?? true);
+    // AI Arena Generation Logic (applies to World 1 standard stages when enabled or when loading a saved arena)
+    const shouldGenerateAI =
+      Boolean(preloadedArena) ||
+      (worldId === 1 && levelId > 0 && GeminiSystem.isReady() && (GeminiSystem.getConfig()?.generateLevelsOnDemand ?? true));
     if (shouldGenerateAI) {
-      setIsAiGenerating(true);
-      setAiProgressPercent(10);
-      setAiLoadingStatus("Connecting to Gemini AI Engine...");
+      setIsAiGenerating(!preloadedArena);
+      setAiProgressPercent(preloadedArena ? 100 : 10);
+      setAiLoadingStatus(preloadedArena ? "Loading Saved AI Arena..." : "Connecting to Gemini AI Engine...");
       try {
-        // If we are at the start of a new 3-level arena block, generate a new arena
-        const arenaId = Math.floor((levelId - 1) / 3);
-        const levelInArena = (levelId - 1) % 3;
+        // If we are at the start of a new 3-level arena block, generate or load the arena
+        const arenaId = preloadedArena ? preloadedArena.id : Math.floor((levelId - 1) / 3);
+        const levelInArena = preloadedArena ? 0 : (levelId - 1) % 3;
         
-        let arena = currentArena;
+        let arena = preloadedArena || currentArena;
         if (!arena || arena.id !== arenaId) {
           arena = await GeminiSystem.Arenas.generateArena(arenaId, (percent, status) => {
             setAiProgressPercent(percent);
@@ -710,30 +716,48 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
           });
           setCurrentArena(arena);
         } else {
+          setCurrentArena(arena);
           setAiProgressPercent(100);
           setAiLoadingStatus("Arena Ready!");
         }
         
-        const aiLevel = arena.levels[levelInArena];
+        const aiLevel = arena.levels[levelInArena] || arena.levels[arena.levels.length - 1];
+        const rawPid = typeof aiLevel?.placeId === "string" && aiLevel.placeId.trim() ? aiLevel.placeId.trim() : `ai_gen_sector_${levelId}`;
+        const normalizedPid = rawPid.toLowerCase().startsWith("ai_gen_")
+          ? rawPid
+          : `ai_gen_${rawPid.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || `sector_${levelId}`}`;
         levelObj = {
           ...aiLevel,
+          id: levelId,
           worldId: 1,
+          isExploration: false,
+          placeId: normalizedPid,
+          name: aiLevel?.name || arena.name,
+          surfaceType: aiLevel?.surfaceType || "geologically structured AI terrain substrate",
+          visuals: {
+            ...(aiLevel?.visuals || { fogDensity: 0.025, skyColor: "#1E3A8A", ambientLight: 0.85 }),
+            isGeminiSky: Boolean(arena.isAIGenerated && (aiLevel?.visuals?.isGeminiSky ?? true))
+          },
           targetDistance: (1500 + levelId * 300) * 0.7, // Keep length calculation consistent
           tickDensity: 6 + (levelId % 8),
           opponentFrequency: 0.5 + (levelId * 0.15),
           colorHue: (levelId * 73) % 360
         };
-      } catch (e) {
-        console.error("AI Level Generation Failed, falling back to local:", e);
+      } catch (e: any) {
+        const errReason = e?.message || "Gemini endpoint unreachable";
+        console.error("AI Level Generation Failed:", errReason, e);
+        setCurrentArena(null);
         setAiProgressPercent(100);
-        setAiLoadingStatus("Applying Fallback Wilderness Arena...");
+        setAiLoadingStatus(`AI Arena Generation Diagnostic: ${errReason}`);
+        setStatusMessage(`AI Arena Generation Diagnostic: ${errReason} — Local stage loaded safely.`);
         levelObj = generateLevelForWorld(worldId, levelId);
       } finally {
         setTimeout(() => {
           setIsAiGenerating(false);
-        }, 300);
+        }, 700);
       }
     } else {
+      setCurrentArena(null);
       levelObj = generateLevelForWorld(worldId, levelId);
     }
 
@@ -832,11 +856,12 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
       // Speak stage enter with precise surface and reverb profile definitions rather than static placeholder values
       const isGardenSubarena = placeCheck.id === "garden" || placeCheck.id.includes("garden") || placeCheck.id.includes("maze") || placeCheck.id.includes("sanctuary") || placeCheck.id.includes("glasshouse");
       const reverbProfileName = placeCheck.id === "cave" ? "Cave" : (isGardenSubarena ? "Plain" : placeCheck.id.charAt(0).toUpperCase() + placeCheck.id.slice(1).replace(/_/g, " "));
-      speakWords(`Entering World ${worldId} Level ${levelId}: ${levelObj.name}. Target distance ${Measured_Distance_Value(levelObj.targetDistance)}. Surface: ${placeCheck.surfaceType}. Reverb profile: ${reverbProfileName}. Begin riding!`);
+      const activeSurfaceLabel = levelObj.surfaceType || placeCheck.surfaceType;
+      speakWords(`Entering World ${worldId} Level ${levelId}: ${levelObj.name}. Target distance ${Measured_Distance_Value(levelObj.targetDistance)}. Surface: ${activeSurfaceLabel}. Reverb profile: ${reverbProfileName}. Begin riding!`);
       setStatusMessage(`Entering World ${worldId} Stage ${levelId}: ${levelObj.name}`);
 
       if (soundSystemRef.current) {
-        soundSystemRef.current.setPlaceId(placeCheck.id);
+        soundSystemRef.current.setPlaceId(placeCheck.id, Boolean(levelObj.placeId?.startsWith("ai_gen_")));
         soundSystemRef.current.playBGM();
       }
     }
@@ -1217,7 +1242,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
       if (!stateRef.current.isGameOver && stateRef.current.isPlaying) {
         // [SMART CHATTER]
         // Scientifically tuned automated chatter algorithm to ensure craftsmanship and avoid overwhelming the player
-        const isHotspotEnv = currentLevel.placeId === "cave" || currentLevel.placeId === "plain" || currentLevel.placeId === "plains" || currentLevel.placeId === "forest" || currentLevel.placeId === "mountains";
+        const isHotspotEnv = isMooseHotspotLevel(currentLevel.placeId, currentLevel.id);
         const gameTimeSeconds = timestamp / 1000;
         
         if (evaluateSmartChatter(gameTimeSeconds, smartChatterStateRef.current, isHotspotEnv, delta)) {
@@ -1679,6 +1704,10 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
     setChalkboardConfig,
     piratedScreenshotUnlocked,
     onOpenThemeModal: () => setShowThemeModal(true),
+    onLoadSavedArena: (loadedArena: any) => {
+      const targetLvlId = (Number(loadedArena?.id) || 0) * 3 + 1;
+      void startLevel(targetLvlId, 1, loadedArena);
+    },
     customTrackId,
     onSetCustomTrack: (trackId: string | null, enableMusic?: boolean) => {
       const shouldEnableMusic = enableMusic !== undefined ? enableMusic : trackId !== null;
@@ -1735,11 +1764,20 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
         role="img"
       />
 
-      {currentArena && !isAiGenerating && (
-        <AIErrorBoundary moduleName="AIGeneratedPlace"><AIGeneratedPlace arena={currentArena as any} /></AIErrorBoundary>
-      )}
+      {currentArena && !isAiGenerating && currentLevel.id > 0 && currentLevel.placeId?.startsWith("ai_gen_") && (() => {
+        const resolvedPlace = PlaceResolver.resolvePlace(currentLevel.placeId, currentArena.name || currentLevel.name);
+        const aiPlaceBanner = {
+          ...resolvedPlace,
+          name: currentArena.name || currentLevel.name || resolvedPlace.name,
+          surfaceType: currentLevel.surfaceType || resolvedPlace.surfaceType,
+          colorBase: currentLevel.visuals?.skyColor || resolvedPlace.colorBase
+        };
+        return (
+          <AIErrorBoundary moduleName="AIGeneratedPlace"><AIGeneratedPlace arena={aiPlaceBanner} /></AIErrorBoundary>
+        );
+      })()}
 
-      {currentLevel && currentLevel.id > 0 && GeminiSystem.isReady() && !isAiGenerating && (
+      {currentLevel && currentLevel.id > 0 && currentLevel.placeId?.startsWith("ai_gen_") && GeminiSystem.isReady() && !isAiGenerating && (
         <AIErrorBoundary moduleName="AIGeneratedLevel">
           <div className="absolute inset-0 pointer-events-none mix-blend-overlay">
              <AIGeneratedLevel config={currentLevel as any} />
@@ -1751,6 +1789,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
         <ArenaLoadingOverlay 
           progressPercent={aiProgressPercent}
           loadingStatus={aiLoadingStatus}
+          modelName={GeminiSystem.getConfig()?.selectedModel || "gemini-4-hydrogen"}
         />
       )}
 

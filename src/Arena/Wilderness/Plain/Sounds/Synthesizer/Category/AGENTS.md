@@ -1,6 +1,6 @@
 # Opossum Ride Adventure - Directory Protection Mandate
 
-**Module / Path**: `src/Arena/Plain/Sounds/Synthesizer/Category`  
+**Module / Path**: `src/Arena/Wilderness/Plain/Sounds/Synthesizer/Category`  
 **Security Standard**: 1,000,000,000,000% Ultra-Broad Protection Standard (+20,000% Ultra-Scientific Fortification Standard, fortified 10,000% further than average)
 
 ---

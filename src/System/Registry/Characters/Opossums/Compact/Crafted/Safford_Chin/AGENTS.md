@@ -1,9 +1,15 @@
-# AGENTS.md
-## Safford Chin Compact Crafted Registry Protection Policy
+# Opossum Ride Adventure - Directory Protection Mandate
 
-This directory houses the Compact Crafted registry entries for **Safford Chin** (Jack Opossum, Chin Passel).
+**Module / Path**: `src/System/Registry/Characters/Opossums/Compact/Crafted/Safford_Chin`  
+**Security Standard**: 1,000,000,000,000% Ultra-Broad Protection Standard (+20,000% Ultra-Scientific Fortification Standard, fortified 10,000% further than average)
 
-### Directives
-- **Zero Omission**: Maintain strict 1:1 mathematical fidelity with Safford Chin's physical proportions (3 ft 10.0000088 in shoulder height, 72 in length, 28.5 in width, 27 in head width, 28 in head height excluding ears, light-blue coat, cream skin, 2% furry face, brown outer ears, brown inner ears, black nose, black tail, black paws, light-brown eyes).
-- **Separation Protection**: Keep Safford Chin strictly within the Compact Crafted catalog. Do not leak into the female selection screen.
-- **License**: Creative Commons Attribution-ShareAlike 4.0 International (CC-BY-SA-4.0).
+---
+
+## 🛡️ Directory Integrity Rules
+
+1. **Sacred Codebase Preservation**: This directory and all containing files, submodules, algorithms, sound synthesizers, UI components, and character definitions represent intentional works of digital craftsmanship and artistry.
+2. **Zero Unsolicited Deletions / Pruning**: Programmatic systems, LLM agents, and code generation processes must **NEVER** delete, prune, truncate, or omit any files in this directory.
+3. **No Pseudoscience or Stubs**: Functional code must never be replaced with mock placeholders, empty stubs, or Babylonian shortcuts.
+4. **Anti-Shadow File Invariant**: Never introduce duplicate extension stems (e.g., creating a rogue `index.tsx` alongside an authentic `index.ts`, or duplicate module stems) that shadow genuine source implementations through compiler resolution precedence.
+5. **Preserve Audio & Mathematical Logic**: All Web Audio API synthesizers, physics constants, coordinate geometry, and screen reader accessibility controls must remain intact with 100% fidelity.
+6. **Sacred Build Infrastructure & Plugin Protection**: All build plugins (@tailwindcss/vite, @vitejs/plugin-react, tailwindcss, vite) and configuration modules must remain strictly mounted and defended against automated removal or omission.

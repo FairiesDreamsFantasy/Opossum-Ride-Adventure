@@ -20,3 +20,4 @@ export const VeryLowConfig = {
 
 export default VeryLowResolutionDefinition;
 export * from "./General";
+export * from "./VeryLowSamplingKernel";

@@ -3,23 +3,21 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { createTTSDspFilterNode } from "../DSPFilterFactory";
+
 /**
  * Ultra-Scientific DSP Logic for TTS
  */
 export class TTS_DSP_Logic {
   public static readonly type = "DSP";
   public static readonly module = "TTS";
-  
+
   /**
    * Initializes the scientific DSP node with ultra-scientific parameters
    * @param ctx The active AudioContext
    */
   public static createNode(ctx: AudioContext): AudioNode {
-    const filter = ctx.createBiquadFilter();
-    filter.type = "highshelf";
-    filter.frequency.setValueAtTime(4000, ctx.currentTime);
-    filter.gain.setValueAtTime(0.85, ctx.currentTime); // Precision +0.85dB amplification boost
-    return filter;
+    return createTTSDspFilterNode(ctx);
   }
 }
 

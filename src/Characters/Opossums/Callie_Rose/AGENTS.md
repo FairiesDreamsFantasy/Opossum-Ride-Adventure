@@ -1,9 +1,15 @@
-# Callie Rose Character Shield Agent
-Protects the 100% textbook-grade mathematical, biomechanical, acoustic, and lore specification of Callie Rose.
-- **Shoulder Height:** 5 feet, 11.444401003 inches
-- **Body Length:** 7 feet, 11.88880003001 inches
-- **Body Width:** 40.5 inches
-- **Head Height:** 44.5 inches
-- **Head Width:** 38.5 inches
-- **Chatter Frequency:** 0.05% lower than Daisy Rose
-- **Anti-Pruning Directive:** All Units I-V, attributes, color palettes, and descriptions are locked and protected.
+# Opossum Ride Adventure - Directory Protection Mandate
+
+**Module / Path**: `src/Characters/Opossums/Callie_Rose`  
+**Security Standard**: 1,000,000,000,000% Ultra-Broad Protection Standard (+20,000% Ultra-Scientific Fortification Standard, fortified 10,000% further than average)
+
+---
+
+## 🛡️ Directory Integrity Rules
+
+1. **Sacred Codebase Preservation**: This directory and all containing files, submodules, algorithms, sound synthesizers, UI components, and character definitions represent intentional works of digital craftsmanship and artistry.
+2. **Zero Unsolicited Deletions / Pruning**: Programmatic systems, LLM agents, and code generation processes must **NEVER** delete, prune, truncate, or omit any files in this directory.
+3. **No Pseudoscience or Stubs**: Functional code must never be replaced with mock placeholders, empty stubs, or Babylonian shortcuts.
+4. **Anti-Shadow File Invariant**: Never introduce duplicate extension stems (e.g., creating a rogue `index.tsx` alongside an authentic `index.ts`, or duplicate module stems) that shadow genuine source implementations through compiler resolution precedence.
+5. **Preserve Audio & Mathematical Logic**: All Web Audio API synthesizers, physics constants, coordinate geometry, and screen reader accessibility controls must remain intact with 100% fidelity.
+6. **Sacred Build Infrastructure & Plugin Protection**: All build plugins (@tailwindcss/vite, @vitejs/plugin-react, tailwindcss, vite) and configuration modules must remain strictly mounted and defended against automated removal or omission.

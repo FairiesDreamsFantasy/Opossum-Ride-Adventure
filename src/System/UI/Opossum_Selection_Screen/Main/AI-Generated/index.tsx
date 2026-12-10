@@ -23,7 +23,7 @@ export const AIGeneratedView: React.FC<AIGeneratedViewProps> = ({
   onNavigateToCatalog
 }) => {
   const { 
-    quota, isGenerating, generatedOpossums, generateOpossum, hasPaidKey,
+    quota, isGenerating, generatedOpossums, generateOpossum, regeneratePrototypes, hasPaidKey,
     showNetworkFeed, setShowNetworkFeed, reset 
   } = useOpossumAIState();
 
@@ -226,15 +226,28 @@ export const AIGeneratedView: React.FC<AIGeneratedViewProps> = ({
                 onNavigateToPrompt={onNavigateToPrompt}
               />
 
-              {onNavigateToPrompt && (
+              <div className="flex gap-2 mt-1">
+                {onNavigateToPrompt && (
+                  <button
+                    onClick={onNavigateToPrompt}
+                    className="flex-1 bg-emerald-950/60 hover:bg-emerald-900/80 border border-emerald-500 text-emerald-300 hover:text-white font-bold py-2 rounded text-xs font-mono uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_0_10px_rgba(16,185,129,0.2)]"
+                  >
+                    <span>✨</span>
+                    <span>Generate Custom Opossum</span>
+                  </button>
+                )}
                 <button
-                  onClick={onNavigateToPrompt}
-                  className="w-full mt-1 bg-emerald-950/60 hover:bg-emerald-900/80 border border-emerald-500 text-emerald-300 hover:text-white font-bold py-2 rounded text-xs font-mono uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-[0_0_10px_rgba(16,185,129,0.2)]"
+                  onClick={async () => {
+                    const batch = await regeneratePrototypes();
+                    if (batch[0]) handleSelect(batch[0].id);
+                  }}
+                  disabled={isGenerating}
+                  className="bg-zinc-900 hover:bg-zinc-800 border border-green-900 text-green-300 hover:text-white font-bold px-3 py-2 rounded text-[11px] font-mono uppercase tracking-wider transition-all cursor-pointer disabled:opacity-50"
+                  title="Synthesize 4 fresh non-hardcoded prototypes"
                 >
-                  <span>✨</span>
-                  <span>Open Prompt Console (Generate Custom Opossum)</span>
+                  {isGenerating ? "Working..." : "4 Fresh Prototypes"}
                 </button>
-              )}
+              </div>
             </div>
           )}
 

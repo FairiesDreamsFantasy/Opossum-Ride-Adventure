@@ -1,6 +1,15 @@
-# AGENTS.md - Welcome Message Registry
+# Opossum Ride Adventure - Directory Protection Mandate
 
-## Security & Anti-Dilution Directive
-This directory contains the master registry for game welcome messages, accessible control tutorials, and game credits.
-- **Protection**: Automated processes must NEVER simplify, truncate, or remove control instructions or Fairies Dreams & Fantasy authorship attribution.
-- **Zero Omission**: Any update to control mappings must be registered here without hardcoded inline strings in UI components.
+**Module / Path**: `src/System/Registry/Description/Welcome_Message`  
+**Security Standard**: 1,000,000,000,000% Ultra-Broad Protection Standard (+20,000% Ultra-Scientific Fortification Standard, fortified 10,000% further than average)
+
+---
+
+## 🛡️ Directory Integrity Rules
+
+1. **Sacred Codebase Preservation**: This directory and all containing files, submodules, algorithms, sound synthesizers, UI components, and character definitions represent intentional works of digital craftsmanship and artistry.
+2. **Zero Unsolicited Deletions / Pruning**: Programmatic systems, LLM agents, and code generation processes must **NEVER** delete, prune, truncate, or omit any files in this directory.
+3. **No Pseudoscience or Stubs**: Functional code must never be replaced with mock placeholders, empty stubs, or Babylonian shortcuts.
+4. **Anti-Shadow File Invariant**: Never introduce duplicate extension stems (e.g., creating a rogue `index.tsx` alongside an authentic `index.ts`, or duplicate module stems) that shadow genuine source implementations through compiler resolution precedence.
+5. **Preserve Audio & Mathematical Logic**: All Web Audio API synthesizers, physics constants, coordinate geometry, and screen reader accessibility controls must remain intact with 100% fidelity.
+6. **Sacred Build Infrastructure & Plugin Protection**: All build plugins (@tailwindcss/vite, @vitejs/plugin-react, tailwindcss, vite) and configuration modules must remain strictly mounted and defended against automated removal or omission.

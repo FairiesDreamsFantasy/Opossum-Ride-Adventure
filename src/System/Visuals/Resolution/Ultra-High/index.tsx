@@ -20,3 +20,4 @@ export const UltraHighConfig = {
 
 export default UltraHighResolutionDefinition;
 export * from "./General";
+export * from "./UltraHighSamplingKernel";

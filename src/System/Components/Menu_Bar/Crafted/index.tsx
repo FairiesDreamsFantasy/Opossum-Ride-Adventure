@@ -44,6 +44,7 @@ import { ChalkboardModeSettingsModal } from "../../../UI/Modal/Chalkboard_Mode_S
 import { WiiControllerManager } from "../../../Keyboards_and_Controllers/Controller/Wii";
 import { DecentralizedNetworkModal } from "../../../UI/Modal/Decentralized_Network";
 import { KeyboardCommandsModal } from "../../../UI/Modal/Keyboard_Commands";
+import { SavedAIArenasModal } from "../../../UI/Modal/Saved_AI_Arenas";
 import { isPiratedSwitchCartridge } from "../../../Security/Copyleft_Enforcement";
 import {
   MenuBarComponentProps,
@@ -111,7 +112,8 @@ export const CraftedMenuBar: React.FC<MenuBarComponentProps> = ({
   setMusicEnabled,
   customTrackId = null,
   onSetCustomTrack,
-  piratedScreenshotUnlocked = true
+  piratedScreenshotUnlocked = true,
+  onLoadSavedArena
 }) => {
   const [showAIModal, setShowAIModal] = useState(false);
   const [showShoppingModal, setShowShoppingModal] = useState(false);
@@ -119,6 +121,7 @@ export const CraftedMenuBar: React.FC<MenuBarComponentProps> = ({
   const [showYouTubeModal, setShowYouTubeModal] = useState(false);
   const [showNewsModal, setShowNewsModal] = useState(false);
   const [showLiveModal, setShowLiveModal] = useState(false);
+  const [showSavedArenasModal, setShowSavedArenasModal] = useState(false);
   const [showChalkboardModal, setShowChalkboardModal] = useState(false);
   const [tempChalkboardCfg, setTempChalkboardCfg] = useState<ChalkboardColorConfig>(chalkboardConfig);
   const [musicMenuMode, setMusicMenuMode] = useState<"none" | "main" | "list">("none");
@@ -361,6 +364,21 @@ export const CraftedMenuBar: React.FC<MenuBarComponentProps> = ({
         />
       )}
 
+      {/* Saved / Generated AI Arenas Modal (Exclusive to Gemini Toolbox) */}
+      {showSavedArenasModal && (
+        <SavedAIArenasModal
+          onClose={() => setShowSavedArenasModal(false)}
+          speakWords={speakWords}
+          onLoadArena={(arena) => {
+            if (onLoadSavedArena) {
+              onLoadSavedArena(arena);
+            }
+            setActiveMenu(null);
+            setActiveSubMenu(null);
+          }}
+        />
+      )}
+
       {/* Change Chalkboard Colors Modal */}
       {showChalkboardModal && (
         <ChalkboardModeSettingsModal
@@ -457,6 +475,10 @@ export const CraftedMenuBar: React.FC<MenuBarComponentProps> = ({
               onOpenYouTube={() => setShowYouTubeModal(true)}
               onOpenNews={() => setShowNewsModal(true)}
               onOpenPreferences={() => setShowLiveModal(true)}
+              onOpenSavedArenas={() => {
+                setShowSavedArenasModal(true);
+                if (speakWords) speakWords("Opening Saved AI Arenas directory");
+              }}
               itemTextClass={itemTextClass}
             />
           )}

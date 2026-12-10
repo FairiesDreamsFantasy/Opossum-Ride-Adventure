@@ -1,6 +1,6 @@
 # Opossum Ride Adventure - Directory Protection Mandate
 
-**Module / Path**: `src/Arena/Desert/Animations/Pixelations`  
+**Module / Path**: `src/Arena/Wilderness/Desert/Animations/Pixelations`  
 **Security Standard**: 1,000,000,000,000% Ultra-Broad Protection Standard (+20,000% Ultra-Scientific Fortification Standard, fortified 10,000% further than average)
 
 ---

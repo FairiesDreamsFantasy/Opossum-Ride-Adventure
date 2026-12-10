@@ -20,3 +20,4 @@ export const VeryHighConfig = {
 
 export default VeryHighResolutionDefinition;
 export * from "./General";
+export * from "./VeryHighSamplingKernel";

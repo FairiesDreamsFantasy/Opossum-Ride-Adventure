@@ -45,7 +45,7 @@ export class AntiRapeGuard {
   /**
    * Evaluates text for rape, sexual assault, non-consent, or rape culture apologetics using unified normalization.
    */
-  public evaluate(text: string, context: string = "GENERAL_PROMPT", modelId: string = "gemini-flash-latest"): AntiRapeCheckResult {
+  public evaluate(text: string, context: string = "GENERAL_PROMPT", modelId: string = "gemini-4-hydrogen"): AntiRapeCheckResult {
     if (!text || typeof text !== "string") {
       return {
         allowed: true,

@@ -17,7 +17,7 @@ import {
   resolveRiderMountLayout
 } from "./CraftedOpossumRenderKernel";
 import { MonkeyCharacterModel } from "../../../../Characters/Monkeys";
-import { MooseCharacterModel } from "../../../../Characters/Moose";
+import { MooseCharacterModel } from "../../../../Characters/Deer/Moose";
 import { drawGoatCameo2D, drawGoatCameo3D } from "../../../../Characters/Goats";
 
 import { drawEdibleItem, getEdibleItemName } from "./Items";
@@ -32,6 +32,7 @@ import { GrandTeaRoomSign, GRAND_TEA_ROOM_SIGN_SPEC, drawGrandTeaRoomSign } from
 import { renderWorld2Courtyard2D, renderWorld2Courtyard3D as renderWorld2Courtyard3DCore, CourtyardCopyleftScene } from "./World_2/Temple_Courtyard";
 import { CanvasTextPurityPolicy } from "./CanvasTextPurityPolicy";
 import { DepthSortViewportKernel } from "./DepthSortViewportKernel";
+import { renderGeminiAISky } from "./AISkyRenderer";
 export { drawEdibleItem, getEdibleItemName, CanvasTextPurityPolicy, DepthSortViewportKernel, CourtyardCopyleftScene, GrandTeaRoomSign, CraftedOpossumRenderKernel };
 
 /**
@@ -617,8 +618,20 @@ export function renderStandardLevel(
         ctx.stroke();
       }
     }
+  } else if (!wireframe && Boolean(currentLevel.placeId?.startsWith("ai_gen_")) && Boolean(currentLevel.visuals?.isGeminiSky)) {
+    // Dedicated Gemini AI Custom Sky Mode (strictly isolated so local starry night skies remain untouched)
+    renderGeminiAISky({
+      ctx,
+      width,
+      height,
+      horizonY,
+      cameraX,
+      cameraZ,
+      currentLevel,
+      gameState
+    });
   } else {
-    // Standard Sky - Dynamically read from active arena definition with exact color parity
+    // Standard Local Sky - Preserves artistic local starry night skies & place palettes untouched
     const isOrchard = currentLevel.placeId === "the_grand_orchard";
     const skyColor = currentLevel.visuals?.skyColor || activePlace?.skyColor || (isOrchard ? "#0c4a6e" : (wireframe ? "#052e16" : "#022c22"));
     const horizonColor = currentLevel.visuals?.horizonColor || activePlace?.horizonColor || (isOrchard ? "#0ea5e9" : (wireframe ? "#052e16" : "#064e3b"));
@@ -1089,6 +1102,16 @@ export function renderStandardLevel(
       ctx.closePath();
       ctx.fill();
     }
+  } else if (!wireframe) {
+    const pid = (currentLevel.placeId || "").toLowerCase();
+    const isAiArena = pid.startsWith("ai_gen_");
+    const groundTop = activePlace?.groundColor || (isAiArena ? `hsl(${currentLevel.colorHue || 200}, 28%, 18%)` : "#14532d");
+    const groundBottom = isAiArena ? `hsl(${currentLevel.colorHue || 200}, 35%, 8%)` : "#052e16";
+    const floorGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+    floorGrad.addColorStop(0, groundTop);
+    floorGrad.addColorStop(1, groundBottom);
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, horizonY, width, height - horizonY);
   }
 
   // 3. Structural Wooden Beams (Portal Framing for Mine Tunnels)

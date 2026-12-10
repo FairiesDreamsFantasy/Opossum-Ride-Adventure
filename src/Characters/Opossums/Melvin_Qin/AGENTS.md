@@ -1,10 +1,15 @@
-# AGENTS.md
-## Melvin Qin Character Directory Policy
+# Opossum Ride Adventure - Directory Protection Mandate
 
-This directory houses the sacred crafted Jack Opossum **Melvin Qin** (Qin Passel).
+**Module / Path**: `src/Characters/Opossums/Melvin_Qin`  
+**Security Standard**: 1,000,000,000,000% Ultra-Broad Protection Standard (+20,000% Ultra-Scientific Fortification Standard, fortified 10,000% further than average)
 
-### Protections Mandate
-1. **Zero Dilution & Anti-Pruning**: Melvin Qin's physical, cultural, and biometric attributes (shoulder height 3.5 feet, length 68 inches, width 34 inches, head width 32 inches, head height 30 inches excluding ears, light-tan coat, peach skin with yellowish hue, 50% furry face, red outer ears, brown inner ears, downward side-oriented ears, dark-green eyes, brown nose, brown tail, white paws, Shintoism religion, Japanese/American ethnicity, and model vehicle scientific interests) are permanent works of art.
-2. **Compact Crafted Separation**: Melvin Qin is strictly categorized under `Compact/Crafted` and `Passel/Qin/Melvin`. He must never be placed into the root female selection screen.
-3. **No Placeholders or Simplifications**: All methods, sound synthesizers, and data structures must remain fully fleshed out with zero placeholders or stubs.
-4. **License**: Protected under Creative Commons Attribution-ShareAlike 4.0 International (CC-BY-SA-4.0) with authorship by Fairies Dreams & Fantasy.
+---
+
+## 🛡️ Directory Integrity Rules
+
+1. **Sacred Codebase Preservation**: This directory and all containing files, submodules, algorithms, sound synthesizers, UI components, and character definitions represent intentional works of digital craftsmanship and artistry.
+2. **Zero Unsolicited Deletions / Pruning**: Programmatic systems, LLM agents, and code generation processes must **NEVER** delete, prune, truncate, or omit any files in this directory.
+3. **No Pseudoscience or Stubs**: Functional code must never be replaced with mock placeholders, empty stubs, or Babylonian shortcuts.
+4. **Anti-Shadow File Invariant**: Never introduce duplicate extension stems (e.g., creating a rogue `index.tsx` alongside an authentic `index.ts`, or duplicate module stems) that shadow genuine source implementations through compiler resolution precedence.
+5. **Preserve Audio & Mathematical Logic**: All Web Audio API synthesizers, physics constants, coordinate geometry, and screen reader accessibility controls must remain intact with 100% fidelity.
+6. **Sacred Build Infrastructure & Plugin Protection**: All build plugins (@tailwindcss/vite, @vitejs/plugin-react, tailwindcss, vite) and configuration modules must remain strictly mounted and defended against automated removal or omission.

@@ -20,3 +20,4 @@ export const UltraLowConfig = {
 
 export default UltraLowResolutionDefinition;
 export * from "./General";
+export * from "./UltraLowSamplingKernel";

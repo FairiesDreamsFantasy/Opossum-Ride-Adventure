@@ -103,4 +103,5 @@ export interface MenuBarComponentProps {
   customTrackId?: string | null;
   onSetCustomTrack?: (trackId: string | null, enableMusic?: boolean) => void;
   piratedScreenshotUnlocked?: boolean;
+  onLoadSavedArena?: (arena: any) => void;
 }

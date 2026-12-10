@@ -4,9 +4,13 @@
  */
 
 import { GeminiLocalStorageGeneral } from "./General";
+import { GeminiLocalArenaStore } from "./ArenaStore";
+
+export { GeminiLocalArenaStore };
 
 export const GeminiLocalStorage = {
   General: GeminiLocalStorageGeneral,
+  ArenaStore: GeminiLocalArenaStore,
   systemName: "Gemini AI Local Storage Subsystem"
 };
 
