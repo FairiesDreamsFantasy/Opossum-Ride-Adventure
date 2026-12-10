@@ -4,3 +4,4 @@
  */
 
 export * from "./Archetypes";
+export * from "./Simple_Pixelated_Template";
