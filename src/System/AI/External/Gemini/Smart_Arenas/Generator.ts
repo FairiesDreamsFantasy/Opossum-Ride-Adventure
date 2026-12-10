@@ -5,9 +5,14 @@
 
 import { FeralPigManager, FeralPigEntity } from "../../../../../Characters/Pigs/Feral";
 import { BiomeType, GeminiEarth, GeminiMaps, GeminiStreetView, RealWorldArenaBlueprint } from "../Maps";
-import { SmartArenaConfig } from "./Types";
+import { SmartArenaConfig, StoredArenaSummary } from "./Types";
 import { SmartArenaOfflineGenerator } from "./Offline";
 import { ArenaTemplateRegistry } from "./Templates";
+import { buildPredictableArenaName } from "./Naming";
+import { SmartArenaRamDisk } from "./RamDisk";
+import { GeminiLocalArenaStore } from "./LocalArenaStoreBridge";
+import { GeminiCloudStorageClient } from "../Cloud_Storage/Client";
+import { GeminiGcp } from "../GCP";
 
 const VALID_BIOMES: BiomeType[] = [
   "Boreal Forest",
@@ -21,12 +26,83 @@ const VALID_BIOMES: BiomeType[] = [
 ];
 
 export class SmartArenaAIgenerator {
-  private static arenaHistory: SmartArenaConfig[] = [];
   private static usedThemes: string[] = [];
+
+  public static async listAllAvailableArenas(includeCloud: boolean = true): Promise<{
+    arenas: StoredArenaSummary[];
+    cloudSyncMessage: string | null;
+  }> {
+    const combined: StoredArenaSummary[] = [];
+    const seenKeys = new Set<string>();
+
+    // 1. Volatile low-RAM disk entries
+    for (const item of SmartArenaRamDisk.listSummaries()) {
+      const dedupeKey = `ram:${item.predictableName.toLowerCase()}`;
+      if (!seenKeys.has(dedupeKey)) {
+        seenKeys.add(dedupeKey);
+        combined.push(item);
+      }
+    }
+
+    // 2. Local Storage entries (always readable if previously saved, even when toggle is OFF)
+    for (const item of GeminiLocalArenaStore.listSavedArenas()) {
+      const dedupeKey = `local:${item.predictableName.toLowerCase()}`;
+      if (!seenKeys.has(dedupeKey)) {
+        seenKeys.add(dedupeKey);
+        combined.push(item);
+      }
+    }
+
+    // 3. Shared GCS Bucket entries (when GCS/GCP is enabled)
+    let cloudSyncMessage: string | null = null;
+    const gcsCfg = GeminiGcp.getStorageConfig();
+    if (includeCloud && gcsCfg.enabled) {
+      const cloudList = await GeminiCloudStorageClient.listSharedArenas();
+      cloudSyncMessage = cloudList.sync.message;
+      for (const item of cloudList.arenas) {
+        const dedupeKey = `gcs:${item.predictableName.toLowerCase()}`;
+        if (!seenKeys.has(dedupeKey)) {
+          seenKeys.add(dedupeKey);
+          combined.push(item);
+        }
+      }
+    } else if (!gcsCfg.enabled) {
+      cloudSyncMessage = "GCS Arena Preservation is currently OFF.";
+    }
+
+    combined.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    return { arenas: combined, cloudSyncMessage };
+  }
+
+  public static async loadStoredArenaBySummary(summary: StoredArenaSummary): Promise<SmartArenaConfig | null> {
+    if (summary.source === "ram_disk") {
+      return SmartArenaRamDisk.get(summary.arenaId) || SmartArenaRamDisk.getByPredictableName(summary.predictableName);
+    }
+    if (summary.source === "local_storage") {
+      const loaded =
+        GeminiLocalArenaStore.loadArenaByPredictableName(summary.predictableName) ||
+        GeminiLocalArenaStore.loadArena(summary.arenaId);
+      if (loaded) {
+        SmartArenaRamDisk.put(loaded);
+      }
+      return loaded;
+    }
+    if (summary.source === "gcs_bucket") {
+      const loaded = summary.objectName
+        ? await GeminiCloudStorageClient.loadArenaByObjectName(summary.objectName)
+        : await GeminiCloudStorageClient.loadArenaById(summary.arenaId);
+      if (loaded) {
+        SmartArenaRamDisk.put(loaded);
+      }
+      return loaded;
+    }
+    return null;
+  }
 
   public static async generateArena(
     arenaId: number,
-    onProgress?: (percent: number, status: string) => void
+    onProgress?: (percent: number, status: string) => void,
+    options?: { forceRegenerate?: boolean }
   ): Promise<SmartArenaConfig> {
     const { GeminiSystem, DEFAULT_GEMINI_MODEL, GeminiSafety, ThinkingLevel } = await import("../index");
     const config = GeminiSystem.getConfig();
@@ -35,6 +111,45 @@ export class SmartArenaAIgenerator {
     if (!GeminiSystem.isReady() || !onDemandEnabled) {
       onProgress?.(100, !onDemandEnabled ? "Offline Procedural Arena Initialized (AI Arenas OFF)" : "Offline Procedural Arena Initialized");
       return SmartArenaOfflineGenerator.generateOfflineProceduralArena(arenaId);
+    }
+
+    if (config?.googleAiLearnFromGenerations === false) {
+      throw new Error(
+        "Google AI Learn from AI Generations is OFF. Enable it (ON) in Insert AI so arena generation works properly."
+      );
+    }
+
+    // Check low-RAM volatile disk, optional Local Storage, and optional GCS bucket before generating a duplicate
+    if (!options?.forceRegenerate) {
+      const ramHit = SmartArenaRamDisk.get(arenaId);
+      if (ramHit) {
+        onProgress?.(100, `Loaded ${ramHit.predictableName || ramHit.name} from Volatile RAM Disk`);
+        return ramHit;
+      }
+
+      if (config?.preserveArenasLocalStorage) {
+        const localHit = GeminiLocalArenaStore.loadArena(arenaId);
+        if (localHit) {
+          SmartArenaRamDisk.put(localHit);
+          onProgress?.(100, `Loaded ${localHit.predictableName || localHit.name} from Local Storage`);
+          return localHit;
+        }
+      }
+
+      const gcsCfg = GeminiGcp.getStorageConfig();
+      if (gcsCfg.enabled && (GeminiGcp.hasWriteCredentials() || gcsCfg.bucketName.trim())) {
+        try {
+          onProgress?.(20, `Checking gs://${gcsCfg.bucketName} for saved arena...`);
+          const gcsHit = await GeminiCloudStorageClient.loadArenaById(arenaId);
+          if (gcsHit) {
+            SmartArenaRamDisk.put(gcsHit);
+            onProgress?.(100, `Loaded ${gcsHit.predictableName || gcsHit.name} from GCS Bucket`);
+            return gcsHit;
+          }
+        } catch {
+          // Proceed seamlessly to Gemini generation if GCS bucket lookup is unavailable
+        }
+      }
     }
 
     const rateStatus = GeminiSystem.getRateLimiterStatus();
@@ -229,9 +344,13 @@ export class SmartArenaAIgenerator {
           blueprint = GeminiMaps.generateArenaBlueprint(arenaId);
         }
 
+        const predictableName = buildPredictableArenaName(arenaId, parsed.name);
         const arena: SmartArenaConfig = {
           ...parsed,
           id: arenaId,
+          predictableName,
+          generatedAt: new Date().toISOString(),
+          storageSource: "ram_disk",
           isAIGenerated: true,
           realWorldBlueprint: blueprint,
           levels: parsed.levels.map((l: any, i: number) => {
@@ -272,8 +391,22 @@ export class SmartArenaAIgenerator {
           })
         };
 
-        this.arenaHistory.push(arena);
-        onProgress?.(100, "Arena Blueprint Synthesis Complete!");
+        // Store compactly into bounded volatile RAM disk (evicting prior arenas so RAM stays minimal)
+        SmartArenaRamDisk.put(arena);
+
+        // Optionally preserve to Local Storage ONLY when explicitly toggled ON
+        if (config?.preserveArenasLocalStorage) {
+          GeminiLocalArenaStore.saveArena(arena, true);
+        }
+
+        // Preserve to GCS/GCP bucket asynchronously when GCS preservation is ON (default ON)
+        if (GeminiGcp.getStorageConfig().enabled) {
+          void GeminiCloudStorageClient.saveArena(arena).catch((gcsErr) => {
+            console.warn("[SmartArenas GCS Sync]", gcsErr);
+          });
+        }
+
+        onProgress?.(100, `Arena Blueprint Complete (${predictableName})!`);
         return arena;
       } catch (error: any) {
         clearInterval(heartbeatTimer);

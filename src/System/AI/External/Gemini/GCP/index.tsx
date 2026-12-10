@@ -3,31 +3,24 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+export * from "./Types";
+export * from "./ConfigStore";
+export * from "./BucketClient";
+
+import { GcsBucketConfig, GcpVolatileCredentials, GcpSpeechToTextConfig, GcpSyncResult, GcsListedObjectItem } from "./Types";
+import { GeminiGcpConfigStore } from "./ConfigStore";
+import { uploadGcsObjectBytes, listGcsBucketObjects, downloadGcsObjectText } from "./BucketClient";
+
 /**
  * Google Cloud Platform (GCP) Module for Gemini
  * Configures Cloud Storage buckets, Speech-To-Text configurations,
- * and translation parameters to support the Gemini AI subsystem.
+ * and temporary/shared arena bucket operations to support the Gemini AI subsystem.
  */
-
-export interface GcsBucketConfig {
-  bucketName: string;
-  location: string;
-  storageClass: "STANDARD" | "NEARLINE" | "COLDLINE" | "ARCHIVE";
-  kmsKeyName?: string;
-}
-
-export interface GcpSpeechToTextConfig {
-  encoding: "LINEAR16" | "FLAC" | "MULAW" | "AMR";
-  sampleRateHertz: number;
-  languageCode: string;
-  enableAutomaticPunctuation: boolean;
-  model: "default" | "video" | "phone_call" | "medical";
-}
-
 export class GeminiGcpService {
   private static instance: GeminiGcpService;
-  private storageBucket: GcsBucketConfig | null = null;
+  private configStore = new GeminiGcpConfigStore();
   private speechConfig: GcpSpeechToTextConfig | null = null;
+  private lastSyncResult: GcpSyncResult | null = null;
 
   public static getInstance(): GeminiGcpService {
     if (!GeminiGcpService.instance) {
@@ -37,13 +30,6 @@ export class GeminiGcpService {
   }
 
   private constructor() {
-    // Default high-precision scientific configuration
-    this.storageBucket = {
-      bucketName: "opossum-ride-adventure-world-states",
-      location: "us-central1",
-      storageClass: "STANDARD"
-    };
-
     this.speechConfig = {
       encoding: "LINEAR16",
       sampleRateHertz: 16000,
@@ -53,17 +39,76 @@ export class GeminiGcpService {
     };
   }
 
-  public getStorageConfig(): GcsBucketConfig | null {
-    return this.storageBucket;
+  public getStorageConfig(): GcsBucketConfig {
+    return this.configStore.getBucketConfig();
   }
 
   public getSpeechConfig(): GcpSpeechToTextConfig | null {
     return this.speechConfig;
   }
 
-  public updateStorageConfig(config: GcsBucketConfig) {
-    this.storageBucket = config;
-    console.log(`GCP Storage Config updated for bucket: ${config.bucketName}`);
+  public updateStorageConfig(config: Partial<GcsBucketConfig>): GcsBucketConfig {
+    const updated = this.configStore.updateBucketConfig(config);
+    console.log(
+      `GCP Storage Config updated (${updated.enabled ? "ON" : "OFF"}) for gs://${updated.bucketName}/${updated.objectPrefix}`
+    );
+    return updated;
+  }
+
+  public setVolatileCredentials(creds: Partial<GcpVolatileCredentials>): void {
+    this.configStore.setVolatileCredentials(creds);
+  }
+
+  public getVolatileCredentials(): GcpVolatileCredentials {
+    return this.configStore.getVolatileCredentials();
+  }
+
+  public hasWriteCredentials(): boolean {
+    return this.configStore.hasWriteCredentials();
+  }
+
+  public clearVolatileCredentials(): void {
+    this.configStore.clearVolatileCredentials();
+    this.lastSyncResult = null;
+  }
+
+  public resetAll(): void {
+    this.configStore.resetToDefaults();
+    this.lastSyncResult = null;
+  }
+
+  public getLastSyncResult(): GcpSyncResult | null {
+    return this.lastSyncResult;
+  }
+
+  public async uploadObjectBytes(objectName: string, bytes: Uint8Array): Promise<GcpSyncResult> {
+    const result = await uploadGcsObjectBytes(
+      this.configStore.getBucketConfig(),
+      this.configStore.getVolatileCredentials(),
+      objectName,
+      bytes
+    );
+    this.lastSyncResult = result;
+    return result;
+  }
+
+  public async listArenaObjects(): Promise<{ result: GcpSyncResult; items: GcsListedObjectItem[] }> {
+    const outcome = await listGcsBucketObjects(
+      this.configStore.getBucketConfig(),
+      this.configStore.getVolatileCredentials()
+    );
+    this.lastSyncResult = outcome.result;
+    return outcome;
+  }
+
+  public async downloadObjectText(objectName: string): Promise<{ result: GcpSyncResult; text: string | null }> {
+    const outcome = await downloadGcsObjectText(
+      this.configStore.getBucketConfig(),
+      this.configStore.getVolatileCredentials(),
+      objectName
+    );
+    this.lastSyncResult = outcome.result;
+    return outcome;
   }
 
   public updateSpeechConfig(config: GcpSpeechToTextConfig) {

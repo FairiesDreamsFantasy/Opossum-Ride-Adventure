@@ -58,6 +58,12 @@ export class SmartLevels {
       return this.generateOfflineProceduralLevel(nextId);
     }
 
+    if (config?.googleAiLearnFromGenerations === false) {
+      throw new Error(
+        "Google AI Learn from AI Generations is OFF. Enable Google AI Learning (ON) in Insert AI so level generation works properly."
+      );
+    }
+
     const rateStatus = GeminiSystem.getRateLimiterStatus();
     if (rateStatus.isDriftLockoutActive) {
       throw new Error(`Safety drift quarantine active (${rateStatus.driftLockoutRemainingSec}s remaining).`);

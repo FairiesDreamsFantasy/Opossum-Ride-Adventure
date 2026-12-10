@@ -22,6 +22,8 @@ import {
   normalizeGeminiApiKey
 } from "./Models";
 import { TokenBucketRateLimiter } from "./RateLimiter";
+import { SmartArenaRamDisk } from "./Smart_Arenas/RamDisk";
+import type { GcsBucketConfig, GcpVolatileCredentials } from "./GCP/Types";
 import {
   GeminiExecuteResponse,
   GeminiVerificationResult,
@@ -133,15 +135,26 @@ export class GeminiManager {
       this.consecutiveApiErrors = 0;
       this.apiErrorCooldownUntil = 0;
 
+      GeminiGcp.updateStorageConfig({
+        enabled: resolvedConfig.gcsPreserveArenas,
+        projectId: resolvedConfig.gcpProjectId,
+        bucketName: resolvedConfig.gcpBucketName,
+        location: resolvedConfig.gcpLocation,
+        storageClass: resolvedConfig.gcpStorageClass,
+        objectPrefix: resolvedConfig.gcpObjectPrefix
+      });
+
       if (trimmedKey.length > 0) {
         this.connectedKeyValid = true;
         this.refreshSystemManifest();
       } else {
         this.connectedKeyValid = false;
+        SmartArenaRamDisk.purgeAll();
+        GeminiGcp.clearVolatileCredentials();
       }
 
       console.log(
-        `Gemini Subsystem: Scientific Refinement Initialized (${resolvedConfig.tier} Tier, Model: ${resolvedConfig.selectedModel}, Strength: ${resolvedConfig.strength}, Cloud TTS: ${resolvedConfig.cloudTTS ? "ON" : "OFF"}, Visuals Mode: ${resolvedConfig.visualsMode}, TTS Voice: ${resolvedConfig.ttsVoice}).`
+        `Gemini Subsystem: Scientific Refinement Initialized (${resolvedConfig.tier} Tier, Model: ${resolvedConfig.selectedModel}, Strength: ${resolvedConfig.strength}, Cloud TTS: ${resolvedConfig.cloudTTS ? "ON" : "OFF"}, AI Learn: ${resolvedConfig.googleAiLearnFromGenerations ? "ON" : "OFF"}, GCS: ${resolvedConfig.gcsPreserveArenas ? "ON" : "OFF"}, LocalStore: ${resolvedConfig.preserveArenasLocalStorage ? "ON" : "OFF"}).`
       );
       this.notifyListeners();
       return true;
@@ -897,6 +910,41 @@ Respond strictly with a JSON object:
     this.notifyListeners();
   }
 
+  public setGoogleAiLearnFromGenerations(enabled: boolean) {
+    if (this.config) {
+      this.config.googleAiLearnFromGenerations = enabled;
+    }
+    console.log(`Google AI Learn from Generations: ${enabled ? "ON" : "OFF"}`);
+    this.notifyListeners();
+  }
+
+  public setPreserveArenasLocalStorage(enabled: boolean) {
+    if (this.config) {
+      this.config.preserveArenasLocalStorage = enabled;
+    }
+    console.log(`Preserve AI Arenas in Local Storage: ${enabled ? "ON" : "OFF"}`);
+    this.notifyListeners();
+  }
+
+  public setGcsStorageSettings(
+    partial: Partial<GcsBucketConfig>,
+    volatileCreds?: Partial<GcpVolatileCredentials>
+  ) {
+    const updated = GeminiGcp.updateStorageConfig(partial);
+    if (volatileCreds) {
+      GeminiGcp.setVolatileCredentials(volatileCreds);
+    }
+    if (this.config) {
+      this.config.gcsPreserveArenas = updated.enabled;
+      this.config.gcpProjectId = updated.projectId;
+      this.config.gcpBucketName = updated.bucketName;
+      this.config.gcpLocation = updated.location;
+      this.config.gcpStorageClass = updated.storageClass;
+      this.config.gcpObjectPrefix = updated.objectPrefix;
+    }
+    this.notifyListeners();
+  }
+
   public setSystemInstructions(instructions: string, format: SystemInstructionFormat = "markdown") {
     if (this.config) {
       this.config.systemInstructions = instructions;
@@ -997,6 +1045,10 @@ Respond strictly with a JSON object:
       fetchVisualsEnabled: this.config?.fetchVisualsEnabled ?? GEMINI_DEFAULT_VALUES.fetchVisualsEnabled,
       generateLevelsOnDemand: this.config?.generateLevelsOnDemand ?? GEMINI_DEFAULT_VALUES.generateLevelsOnDemand,
       aiGeneratedOpossums: this.config?.aiGeneratedOpossums ?? GEMINI_DEFAULT_VALUES.aiGeneratedOpossums,
+      googleAiLearnFromGenerations: this.config?.googleAiLearnFromGenerations ?? GEMINI_DEFAULT_VALUES.googleAiLearnFromGenerations,
+      preserveArenasLocalStorage: this.config?.preserveArenasLocalStorage ?? GEMINI_DEFAULT_VALUES.preserveArenasLocalStorage,
+      gcsPreserveArenas: this.config?.gcsPreserveArenas ?? GEMINI_DEFAULT_VALUES.gcsPreserveArenas,
+      ramDiskDiagnostics: SmartArenaRamDisk.getDiagnostics(),
       liveEnabled: this.config?.liveEnabled ?? GEMINI_DEFAULT_VALUES.liveEnabled,
       liveVoiceName: this.config?.liveVoiceName ?? GEMINI_DEFAULT_VALUES.liveVoiceName,
       liveScreencastEnabled: this.config?.liveScreencastEnabled ?? GEMINI_DEFAULT_VALUES.liveScreencastEnabled,

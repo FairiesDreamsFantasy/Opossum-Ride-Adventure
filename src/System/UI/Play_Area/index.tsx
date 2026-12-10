@@ -684,25 +684,31 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
   }, [currentLevel]);
 
   // Level Setup Spawner
-  const startLevel = async (levelId: number, worldId: number = stateRef.current.currentWorldId || 1) => {
+  const startLevel = async (
+    levelId: number,
+    worldId: number = stateRef.current.currentWorldId || 1,
+    preloadedArena?: any
+  ) => {
     // Reset edible items count for each level cleanly
     setTicksEaten(0);
     stateRef.current.ticksEaten = 0;
 
     let levelObj: any;
     
-    // AI Arena Generation Logic (applies to World 1 standard stages when enabled)
-    const shouldGenerateAI = worldId === 1 && levelId > 0 && GeminiSystem.isReady() && (GeminiSystem.getConfig()?.generateLevelsOnDemand ?? true);
+    // AI Arena Generation Logic (applies to World 1 standard stages when enabled or when loading a saved arena)
+    const shouldGenerateAI =
+      Boolean(preloadedArena) ||
+      (worldId === 1 && levelId > 0 && GeminiSystem.isReady() && (GeminiSystem.getConfig()?.generateLevelsOnDemand ?? true));
     if (shouldGenerateAI) {
-      setIsAiGenerating(true);
-      setAiProgressPercent(10);
-      setAiLoadingStatus("Connecting to Gemini AI Engine...");
+      setIsAiGenerating(!preloadedArena);
+      setAiProgressPercent(preloadedArena ? 100 : 10);
+      setAiLoadingStatus(preloadedArena ? "Loading Saved AI Arena..." : "Connecting to Gemini AI Engine...");
       try {
-        // If we are at the start of a new 3-level arena block, generate a new arena
-        const arenaId = Math.floor((levelId - 1) / 3);
-        const levelInArena = (levelId - 1) % 3;
+        // If we are at the start of a new 3-level arena block, generate or load the arena
+        const arenaId = preloadedArena ? preloadedArena.id : Math.floor((levelId - 1) / 3);
+        const levelInArena = preloadedArena ? 0 : (levelId - 1) % 3;
         
-        let arena = currentArena;
+        let arena = preloadedArena || currentArena;
         if (!arena || arena.id !== arenaId) {
           arena = await GeminiSystem.Arenas.generateArena(arenaId, (percent, status) => {
             setAiProgressPercent(percent);
@@ -710,6 +716,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
           });
           setCurrentArena(arena);
         } else {
+          setCurrentArena(arena);
           setAiProgressPercent(100);
           setAiLoadingStatus("Arena Ready!");
         }
@@ -1697,6 +1704,10 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
     setChalkboardConfig,
     piratedScreenshotUnlocked,
     onOpenThemeModal: () => setShowThemeModal(true),
+    onLoadSavedArena: (loadedArena: any) => {
+      const targetLvlId = (Number(loadedArena?.id) || 0) * 3 + 1;
+      void startLevel(targetLvlId, 1, loadedArena);
+    },
     customTrackId,
     onSetCustomTrack: (trackId: string | null, enableMusic?: boolean) => {
       const shouldEnableMusic = enableMusic !== undefined ? enableMusic : trackId !== null;

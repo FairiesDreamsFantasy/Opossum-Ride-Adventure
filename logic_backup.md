@@ -748,3 +748,19 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 - **Scientific Rendering (`src/System/Engine/Science/Graphical_Renderer/AISkyRenderer.ts` & `index.tsx`)**:
   - `renderStandardLevel` dispatches `!wireframe && placeId.startsWith("ai_gen_") && visuals?.isGeminiSky` to `renderGeminiAISky(...)`, rendering multi-stop Rayleigh/Mie atmospheric gradients, camera-parallax sun/moon coronae, conditional spectral starfields with Milky Way dust bands, harmonic aurora curtains, and wind-driven cloud strata.
   - All local arenas and non-Gemini modes continue executing the existing local starry night sky branch completely untouched.
+
+---
+
+## 49. Low-RAM Volatile Arena RAM Disk, GCS/GCP Flat Modules & Saved Arenas Modal (`v0.1.0.9`)
+- **Smart Arenas Flat Modules (`src/System/AI/External/Gemini/Smart_Arenas/`)**:
+  - `Naming.ts` (`buildPredictableArenaName`, `buildPredictableGcsObjectName`, `parseArenaIdFromPredictableName`)
+  - `Serializer.ts` (`computeFNV1aChecksum`, `sanitizeArenaForPersistence`, `hydrateLoadedArena`, `encodeArenaToEnvelopeBytes`, `decodeArenaFromEnvelope`)
+  - `RamDisk.ts` (`VolatileArenaRamDisk` / `SmartArenaRamDisk`, `MAX_SLOTS = 2`, `MAX_BYTES = 262144`)
+  - `LocalArenaStoreBridge.ts` & `Local_Storage/ArenaStore.ts` (`GeminiLocalArenaStore`, gated by `preserveArenasLocalStorage`, default `false`)
+- **GCP & Cloud Storage Flat Modules (`GCP/` & `Cloud_Storage/`)**:
+  - `GCP/Types.ts`, `GCP/ConfigStore.ts` (RAM-only volatile credentials), `GCP/BucketClient.ts` (real GCS JSON v1 upload/list/download)
+  - `Cloud_Storage/Types.ts`, `Cloud_Storage/Serializer.ts` (`assertCredentialFreePayload`), `Cloud_Storage/Client.ts` (`GeminiCloudStorageClient`)
+- **Defaults & Modal Wiring (`Defaults/GeminiDefaults.ts`, `External/index.tsx`, `Saved_AI_Arenas/`, `Gemini/Components/Menus/index.tsx`, `Menu_Bar/Crafted/index.tsx`, `Play_Area/index.tsx`)**:
+  - `googleAiLearnFromGenerations: true` (ON required), `preserveArenasLocalStorage: false` (OFF default), `gcsPreserveArenas: true` (ON default).
+  - `"View Saved Arenas"` button placed exclusively in `GeminiToolboxMenu`, opening `SavedAIArenasModal` to view predictable arena names and load them cleanly into `PlayArea.startLevel(...)`.
+

@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import type { GcsStorageClass } from "../GCP/Types";
+
 export type AIVisualsMode =
   | "Pixelations Only"
   | "2-D Only"
@@ -39,6 +41,14 @@ export interface GeminiConfig {
   selectedModel?: string;
   generateLevelsOnDemand?: boolean;
   aiGeneratedOpossums?: boolean;
+  googleAiLearnFromGenerations?: boolean;
+  preserveArenasLocalStorage?: boolean;
+  gcsPreserveArenas?: boolean;
+  gcpProjectId?: string;
+  gcpBucketName?: string;
+  gcpLocation?: string;
+  gcpStorageClass?: GcsStorageClass;
+  gcpObjectPrefix?: string;
   liveEnabled?: boolean;
   liveVoiceName?: string;
   liveScreencastEnabled?: boolean;
@@ -50,8 +60,10 @@ export const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
 
 /**
  * Canonical, immutable default configuration for the Gemini External AI Subsystem.
- * Preserves Cloud TTS = false (OFF) by default to prevent unintentional TTS bloat
- * and give players full explicit control.
+ * - Preserves Cloud TTS = false (OFF) by default to prevent unintentional TTS bloat.
+ * - Google AI Learn from Generations = true (ON) so Paid/Free generations work properly.
+ * - Preserve Arenas in Local Storage = false (OFF) by default (low-RAM volatile RAM-disk primary).
+ * - Preserve Arenas via GCS/GCP = true (ON) by default.
  */
 export const GEMINI_DEFAULT_VALUES: Readonly<Required<GeminiConfig>> = Object.freeze({
   apiKey: "",
@@ -72,6 +84,14 @@ export const GEMINI_DEFAULT_VALUES: Readonly<Required<GeminiConfig>> = Object.fr
   selectedModel: DEFAULT_GEMINI_MODEL,
   generateLevelsOnDemand: true,
   aiGeneratedOpossums: true,
+  googleAiLearnFromGenerations: true,
+  preserveArenasLocalStorage: false,
+  gcsPreserveArenas: true,
+  gcpProjectId: "",
+  gcpBucketName: "opossum-ride-adventure-world-states",
+  gcpLocation: "us-central1",
+  gcpStorageClass: "STANDARD" as GcsStorageClass,
+  gcpObjectPrefix: "arenas/",
   liveEnabled: false,
   liveVoiceName: "Zephyr",
   liveScreencastEnabled: false,
@@ -112,6 +132,14 @@ export function resolveGeminiConfigWithDefaults(
     selectedModel: config.selectedModel ?? GEMINI_DEFAULT_VALUES.selectedModel,
     generateLevelsOnDemand: config.generateLevelsOnDemand ?? GEMINI_DEFAULT_VALUES.generateLevelsOnDemand,
     aiGeneratedOpossums: config.aiGeneratedOpossums ?? GEMINI_DEFAULT_VALUES.aiGeneratedOpossums,
+    googleAiLearnFromGenerations: config.googleAiLearnFromGenerations ?? GEMINI_DEFAULT_VALUES.googleAiLearnFromGenerations,
+    preserveArenasLocalStorage: config.preserveArenasLocalStorage ?? GEMINI_DEFAULT_VALUES.preserveArenasLocalStorage,
+    gcsPreserveArenas: config.gcsPreserveArenas ?? GEMINI_DEFAULT_VALUES.gcsPreserveArenas,
+    gcpProjectId: config.gcpProjectId ?? GEMINI_DEFAULT_VALUES.gcpProjectId,
+    gcpBucketName: config.gcpBucketName || GEMINI_DEFAULT_VALUES.gcpBucketName,
+    gcpLocation: config.gcpLocation || GEMINI_DEFAULT_VALUES.gcpLocation,
+    gcpStorageClass: config.gcpStorageClass || GEMINI_DEFAULT_VALUES.gcpStorageClass,
+    gcpObjectPrefix: config.gcpObjectPrefix || GEMINI_DEFAULT_VALUES.gcpObjectPrefix,
     liveEnabled: config.liveEnabled ?? GEMINI_DEFAULT_VALUES.liveEnabled,
     liveVoiceName: config.liveVoiceName ?? GEMINI_DEFAULT_VALUES.liveVoiceName,
     liveScreencastEnabled: config.liveScreencastEnabled ?? GEMINI_DEFAULT_VALUES.liveScreencastEnabled,

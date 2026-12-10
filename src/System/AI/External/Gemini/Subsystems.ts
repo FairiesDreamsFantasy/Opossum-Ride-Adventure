@@ -7,7 +7,7 @@ import { SmartLevels } from "./Smart_Levels";
 import { SmartLeaderboard } from "./Smart_Leaderboard";
 import { SmartSky } from "../../In-Game/Smart_Sky";
 import { SmartPathSurface } from "./Smart_Path_Surface";
-import { SmartArenas } from "./Smart_Arenas";
+import { SmartArenas, SmartArenaRamDisk } from "./Smart_Arenas";
 import { GeminiGeneral } from "./General";
 import { GeminiVisuals } from "./Visuals";
 import { GeminiSound } from "./Sound";
@@ -34,10 +34,10 @@ import { GeminiTelemetryAnalytics } from "./Telemetry_Analytics";
 import { GeminiCacheManager } from "./Cache_Manager";
 import { GeminiMultiAgentCoordination } from "./Multi_Agent_Coordination";
 import { GeminiProceduralGenerator } from "./Procedural_Generator";
-import { GeminiLocalStorage } from "./Local_Storage";
+import { GeminiLocalStorage, GeminiLocalArenaStore } from "./Local_Storage";
 import { GeminiRegistry } from "./Registry";
 import { GeminiMasterVolumeControl } from "./Sound/Master_Volume_Control";
-import { GeminiCloudStorage } from "./Cloud_Storage";
+import { GeminiCloudStorage, GeminiCloudStorageClient } from "./Cloud_Storage";
 import { GeminiEngine } from "./Engine";
 import { GeminiUI } from "./UI";
 import { GeminiHardwareVirtualization } from "./Hardware_Virtualization";
@@ -61,6 +61,7 @@ export {
   SmartSky,
   SmartPathSurface,
   SmartArenas,
+  SmartArenaRamDisk,
   GeminiGeneral,
   GeminiVisuals,
   GeminiSound,
@@ -88,9 +89,11 @@ export {
   GeminiMultiAgentCoordination,
   GeminiProceduralGenerator,
   GeminiLocalStorage,
+  GeminiLocalArenaStore,
   GeminiRegistry,
   GeminiMasterVolumeControl,
   GeminiCloudStorage,
+  GeminiCloudStorageClient,
   GeminiEngine,
   GeminiUI,
   GeminiHardwareVirtualization,

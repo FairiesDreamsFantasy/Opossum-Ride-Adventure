@@ -541,3 +541,22 @@ To protect the standardization of the accessibility system, the following mandat
     *   Astronomical spectral starfield & Milky Way dust band with horizon attenuation and trigonometric scintillation—automatically suppressed on bright daytime skies so daylight arenas never display night dots.
     *   Wind-driven stratified atmospheric cloud bands integrated with horizon haze.
 *   **Strict Preservation of Local Night Skies (`Graphical_Renderer/index.tsx`, `types.ts`, `Smart_Arenas/Generator.ts`, `Smart_Levels/index.tsx`, `Play_Area/index.tsx`)**: All local arenas, crafted worlds, mines, wireframe modes, and offline mode (`!isGeminiSky`) strictly execute the original sky & starry night firefly pipeline completely untouched.
+
+---
+
+### 47. Low-RAM Volatile Arena RAM Disk, Optional GCS/GCP Collection & Saved AI Arenas Modal (`v0.1.0.9`)
+*   **Low-RAM Volatile RAM Disk & Predictable Naming (`src/System/AI/External/Gemini/Smart_Arenas/`)**:
+    *   Added `Naming.ts`, `Serializer.ts`, `RamDisk.ts`, and `LocalArenaStoreBridge.ts`, plus enhanced `Types.ts` and `Generator.ts`.
+    *   Replaced unbounded `arenaHistory` object retention with `SmartArenaRamDisk` (`MAX_SLOTS = 2`, `MAX_BYTES = 256 KB`), encoding arenas into compact UTF-8 `Uint8Array` blocks with FNV-1a integrity checksums and automatic eviction so heap memory stays minimal.
+    *   Assigned deterministic predictable names (`OPA-Arena-0001-<slug>`) and predictable GCS object keys (`<prefix>OPA-Arena-0001-<slug>.json`) to every generated arena.
+*   **GCP & Cloud Storage Flat Modules (`src/System/AI/External/Gemini/GCP/` & `Cloud_Storage/`)**:
+    *   Added `GCP/Types.ts`, `GCP/ConfigStore.ts`, `GCP/BucketClient.ts` and `Cloud_Storage/Types.ts`, `Cloud_Storage/Serializer.ts`, `Cloud_Storage/Client.ts`.
+    *   GCS/GCP arena preservation defaults to `ON` (`gcsPreserveArenas: true`); `Cloud_Storage/Serializer.ts` enforces strict credential exclusion (`assertCredentialFreePayload`) so Gemini API keys and OAuth tokens are never serialized or uploaded to shared GCS buckets.
+    *   Volatile GCS OAuth tokens and signed endpoint URLs remain strictly in volatile RAM (`GeminiGcpConfigStore`) and clear on reset.
+*   **Local Storage Arena Preservation (`src/System/AI/External/Gemini/Local_Storage/ArenaStore.ts`)**:
+    *   Controlled by a simple `ON/OFF` toggle (`preserveArenasLocalStorage: false`, `OFF` by default in `Defaults/GeminiDefaults.ts`).
+*   **Google AI Learning Gate (`Defaults/GeminiDefaults.ts`, `Generator.ts`, `Smart_Levels/index.tsx`, `External/index.tsx`)**:
+    *   Added `googleAiLearnFromGenerations` (`ON` by default, required for Paid/Free generations to work properly).
+*   **Saved AI Arenas Modal (`src/System/UI/Modal/Saved_AI_Arenas/` & `GeminiToolboxMenu`)**:
+    *   Created `SavedAIArenasModal` (`System/UI/Modal/Saved_AI_Arenas/index.tsx` + `AGENTS.md`) and wired the `"View Saved Arenas"` button exclusively inside the **Gemini Toolbox** menu (`Gemini/Components/Menus/index.tsx`), allowing players to inspect RAM disk diagnostics and load saved/shared arenas from RAM Disk, Local Storage, or GCS Bucket directly into `PlayArea`.
+

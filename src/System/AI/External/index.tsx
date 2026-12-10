@@ -22,10 +22,14 @@ import {
   TTSVoice,
   normalizeGeminiApiKey,
   inspectApiKeyShape,
+  GeminiGcp,
+  GeminiLocalArenaStore,
+  SmartArenaRamDisk,
   GeminiShoppingModal,
   GeminiPlayBooksModal,
   GeminiYouTubeModal
 } from "./Gemini";
+import type { GcsStorageClass } from "./Gemini/GCP/Types";
 
 export interface ExternalAIModalProps {
   onClose: () => void;
@@ -67,6 +71,16 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
   // Generation switches
   const [generateLevelsOnDemand, setGenerateLevelsOnDemand] = useState(GEMINI_DEFAULT_VALUES.generateLevelsOnDemand);
   const [aiGeneratedOpossums, setAiGeneratedOpossums] = useState(GEMINI_DEFAULT_VALUES.aiGeneratedOpossums);
+  const [googleAiLearnFromGenerations, setGoogleAiLearnFromGenerations] = useState(GEMINI_DEFAULT_VALUES.googleAiLearnFromGenerations);
+  const [preserveArenasLocalStorage, setPreserveArenasLocalStorage] = useState(GEMINI_DEFAULT_VALUES.preserveArenasLocalStorage);
+  const [gcsPreserveArenas, setGcsPreserveArenas] = useState(GEMINI_DEFAULT_VALUES.gcsPreserveArenas);
+  const [gcpProjectId, setGcpProjectId] = useState(GEMINI_DEFAULT_VALUES.gcpProjectId);
+  const [gcpBucketName, setGcpBucketName] = useState(GEMINI_DEFAULT_VALUES.gcpBucketName);
+  const [gcpLocation, setGcpLocation] = useState(GEMINI_DEFAULT_VALUES.gcpLocation);
+  const [gcpStorageClass, setGcpStorageClass] = useState<GcsStorageClass>(GEMINI_DEFAULT_VALUES.gcpStorageClass);
+  const [gcpObjectPrefix, setGcpObjectPrefix] = useState(GEMINI_DEFAULT_VALUES.gcpObjectPrefix);
+  const [gcpAccessToken, setGcpAccessToken] = useState("");
+  const [gcpSignedEndpointUrl, setGcpSignedEndpointUrl] = useState("");
   const [liveEnabled, setLiveEnabled] = useState(GEMINI_DEFAULT_VALUES.liveEnabled);
   const [youtubeEnabled, setYoutubeEnabled] = useState(GEMINI_DEFAULT_VALUES.youtubeEnabled);
 
@@ -78,6 +92,17 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
     // Check if the gameplay canvas or gameplay element is active
     const gameplayEl = document.getElementById("Game_Canvas_Container");
     setIsGameActive(!!gameplayEl);
+
+    const gcpCfg = GeminiGcp.getStorageConfig();
+    const gcpCreds = GeminiGcp.getVolatileCredentials();
+    setGcsPreserveArenas(gcpCfg.enabled);
+    setGcpProjectId(gcpCfg.projectId);
+    setGcpBucketName(gcpCfg.bucketName);
+    setGcpLocation(gcpCfg.location);
+    setGcpStorageClass(gcpCfg.storageClass);
+    setGcpObjectPrefix(gcpCfg.objectPrefix);
+    setGcpAccessToken(gcpCreds.accessToken);
+    setGcpSignedEndpointUrl(gcpCreds.signedEndpointUrl);
 
     const existing = GeminiSystem.getConfig();
     if (existing) {
@@ -99,6 +124,14 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
       if (existing.selectedModel) setSelectedModel(existing.selectedModel);
       if (existing.generateLevelsOnDemand !== undefined) setGenerateLevelsOnDemand(existing.generateLevelsOnDemand);
       if (existing.aiGeneratedOpossums !== undefined) setAiGeneratedOpossums(existing.aiGeneratedOpossums);
+      setGoogleAiLearnFromGenerations(existing.googleAiLearnFromGenerations ?? GEMINI_DEFAULT_VALUES.googleAiLearnFromGenerations);
+      setPreserveArenasLocalStorage(existing.preserveArenasLocalStorage ?? GEMINI_DEFAULT_VALUES.preserveArenasLocalStorage);
+      setGcsPreserveArenas(existing.gcsPreserveArenas ?? gcpCfg.enabled);
+      if (existing.gcpProjectId !== undefined) setGcpProjectId(existing.gcpProjectId);
+      if (existing.gcpBucketName) setGcpBucketName(existing.gcpBucketName);
+      if (existing.gcpLocation) setGcpLocation(existing.gcpLocation);
+      if (existing.gcpStorageClass) setGcpStorageClass(existing.gcpStorageClass);
+      if (existing.gcpObjectPrefix) setGcpObjectPrefix(existing.gcpObjectPrefix);
       if (existing.liveEnabled !== undefined) setLiveEnabled(existing.liveEnabled);
       if (existing.youtubeEnabled !== undefined) setYoutubeEnabled(existing.youtubeEnabled);
 
@@ -157,8 +190,21 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
       selectedModel,
       generateLevelsOnDemand,
       aiGeneratedOpossums,
+      googleAiLearnFromGenerations,
+      preserveArenasLocalStorage,
+      gcsPreserveArenas,
+      gcpProjectId,
+      gcpBucketName,
+      gcpLocation,
+      gcpStorageClass,
+      gcpObjectPrefix,
       liveEnabled
     };
+
+    GeminiGcp.setVolatileCredentials({
+      accessToken: gcpAccessToken,
+      signedEndpointUrl: gcpSignedEndpointUrl
+    });
 
     const success = await GeminiSystem.initialize(config);
     if (success) {
@@ -195,9 +241,21 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
     setSelectedModel(defaults.selectedModel || DEFAULT_GEMINI_MODEL);
     setGenerateLevelsOnDemand(defaults.generateLevelsOnDemand ?? true);
     setAiGeneratedOpossums(defaults.aiGeneratedOpossums ?? true);
+    setGoogleAiLearnFromGenerations(defaults.googleAiLearnFromGenerations ?? true);
+    setPreserveArenasLocalStorage(defaults.preserveArenasLocalStorage ?? false);
+    setGcsPreserveArenas(defaults.gcsPreserveArenas ?? true);
+    setGcpProjectId(defaults.gcpProjectId || "");
+    setGcpBucketName(defaults.gcpBucketName || "opossum-ride-adventure-world-states");
+    setGcpLocation(defaults.gcpLocation || "us-central1");
+    setGcpStorageClass(defaults.gcpStorageClass || "STANDARD");
+    setGcpObjectPrefix(defaults.gcpObjectPrefix || "arenas/");
+    setGcpAccessToken("");
+    setGcpSignedEndpointUrl("");
     setLiveEnabled(defaults.liveEnabled ?? false);
     setYoutubeEnabled(defaults.youtubeEnabled ?? false);
-    setNotice({ type: "info", text: "AI configuration cleared cleanly. Sanctuary returned to local offline mode." });
+    GeminiGcp.resetAll();
+    SmartArenaRamDisk.purgeAll();
+    setNotice({ type: "info", text: "AI configuration & volatile RAM disk cleared cleanly. Sanctuary returned to local offline mode." });
 
     GeminiSystem.initialize(defaults);
     playProceduralSound("tick");
@@ -216,7 +274,12 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
     setIsTesting(true);
     setNotice({ type: "info", text: `Verifying genuine Gemini API connectivity (${keyShape.maskedPreview})...` });
     playProceduralSound("chatter");
-    
+
+    GeminiGcp.setVolatileCredentials({
+      accessToken: gcpAccessToken,
+      signedEndpointUrl: gcpSignedEndpointUrl
+    });
+
     const initSuccess = await GeminiSystem.initialize({ 
       apiKey: cleanKey, 
       strength, 
@@ -235,7 +298,15 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
       instructionsFormat,
       selectedModel,
       generateLevelsOnDemand,
-      aiGeneratedOpossums
+      aiGeneratedOpossums,
+      googleAiLearnFromGenerations,
+      preserveArenasLocalStorage,
+      gcsPreserveArenas,
+      gcpProjectId,
+      gcpBucketName,
+      gcpLocation,
+      gcpStorageClass,
+      gcpObjectPrefix
     });
 
     if (!initSuccess) {
@@ -853,7 +924,219 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
                 Enables AI generation terminal on the Opossum Selection Screen for custom characters.
               </p>
             </div>
+
+            {/* Google AI Learn from AI Generations (ON required) */}
+            <div className="p-3 bg-black/60 rounded border border-green-950 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-green-200">
+                  Google AI Learn from Generations
+                </span>
+                <button
+                  type="button"
+                  aria-pressed={googleAiLearnFromGenerations}
+                  onClick={() => {
+                    const next = !googleAiLearnFromGenerations;
+                    setGoogleAiLearnFromGenerations(next);
+                    GeminiSystem.setGoogleAiLearnFromGenerations(next);
+                    playProceduralSound("tick");
+                  }}
+                  className={`px-3 py-1.5 rounded text-xs font-bold border min-h-[44px] transition ${
+                    googleAiLearnFromGenerations
+                      ? "bg-green-950 text-green-200 border-green-500"
+                      : "bg-red-950/70 text-red-200 border-red-600"
+                  }`}
+                >
+                  {googleAiLearnFromGenerations ? "ON (Required)" : "OFF"}
+                </button>
+              </div>
+              <p className={`text-[9px] ${googleAiLearnFromGenerations ? "text-green-600" : "text-red-300 font-bold"}`}>
+                {googleAiLearnFromGenerations
+                  ? "Enabled (ON) for reliable Paid/Free AI arena generation and adaptive telemetry."
+                  : "Warning: Setting this to OFF prevents AI generation from working properly (especially with Paid API keys). Set back to ON."}
+              </p>
+            </div>
+
+            {/* Preserve AI-Generated Arenas via Local Storage (OFF by default) */}
+            <div className="p-3 bg-black/60 rounded border border-green-950 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-green-200">
+                  Preserve Arenas in Local Storage
+                </span>
+                <button
+                  type="button"
+                  aria-pressed={preserveArenasLocalStorage}
+                  onClick={() => {
+                    const next = !preserveArenasLocalStorage;
+                    setPreserveArenasLocalStorage(next);
+                    GeminiSystem.setPreserveArenasLocalStorage(next);
+                    playProceduralSound("tick");
+                  }}
+                  className={`px-3 py-1.5 rounded text-xs font-bold border min-h-[44px] transition ${
+                    preserveArenasLocalStorage
+                      ? "bg-amber-950 text-amber-200 border-amber-500"
+                      : "bg-black text-zinc-400 border-zinc-800 hover:border-zinc-700"
+                  }`}
+                >
+                  {preserveArenasLocalStorage ? "ON" : "OFF (Default)"}
+                </button>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[9px] text-green-600">
+                  Volatile RAM Disk holds the active arena with minimal RAM; toggle ON only if you also want local browser saves.
+                </p>
+                {GeminiLocalArenaStore.listSavedArenas().length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      GeminiLocalArenaStore.clearAll();
+                      playProceduralSound("tick");
+                      setNotice({ type: "info", text: "Cleared locally saved AI arenas." });
+                    }}
+                    className="px-2 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-green-900 text-[9px] text-green-400 font-bold uppercase shrink-0"
+                  >
+                    Clear Local
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
+
+          {/* OPTIONAL: GOOGLE CLOUD PLATFORM (GCS / GCP) SHARED ARENA BUCKET */}
+          {hasApiKey && (
+            <div className="mt-4 p-4 bg-black/70 rounded border border-sky-800/80 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sky-900/60 pb-2">
+                <div>
+                  <h3 className="text-xs font-bold uppercase text-sky-300">
+                    Optional: GCS / GCP Arena Collection (ON by Default)
+                  </h3>
+                  <p className="text-[9px] text-sky-400/80 mt-0.5">
+                    Preserve and share generated arenas in a Google Cloud Storage bucket with predictable names (Gemini API keys are never written to GCS).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-pressed={gcsPreserveArenas}
+                  onClick={() => {
+                    const next = !gcsPreserveArenas;
+                    setGcsPreserveArenas(next);
+                    GeminiSystem.setGcsStorageSettings({ enabled: next });
+                    playProceduralSound("tick");
+                  }}
+                  className={`px-3 py-1.5 rounded text-xs font-bold border min-h-[40px] transition ${
+                    gcsPreserveArenas
+                      ? "bg-sky-950 text-sky-200 border-sky-500"
+                      : "bg-black text-zinc-500 border-zinc-800"
+                  }`}
+                >
+                  {gcsPreserveArenas ? "GCS: ON" : "GCS: OFF"}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[10px]">
+                <div>
+                  <label htmlFor="gcp_project_id" className="block uppercase text-sky-400 font-bold mb-1">GCP Project ID (Optional Text)</label>
+                  <input
+                    id="gcp_project_id"
+                    type="text"
+                    value={gcpProjectId}
+                    onChange={(e) => {
+                      setGcpProjectId(e.target.value);
+                      GeminiSystem.setGcsStorageSettings({ projectId: e.target.value });
+                    }}
+                    placeholder="my-gcp-project-id"
+                    className="w-full bg-black border border-sky-900 rounded px-2.5 py-2 text-white font-mono text-xs focus:border-sky-400 outline-none"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="gcp_bucket_name" className="block uppercase text-sky-400 font-bold mb-1">GCS Bucket Name</label>
+                  <input
+                    id="gcp_bucket_name"
+                    type="text"
+                    value={gcpBucketName}
+                    onChange={(e) => {
+                      setGcpBucketName(e.target.value);
+                      GeminiSystem.setGcsStorageSettings({ bucketName: e.target.value });
+                    }}
+                    placeholder="opossum-ride-adventure-world-states"
+                    className="w-full bg-black border border-sky-900 rounded px-2.5 py-2 text-white font-mono text-xs focus:border-sky-400 outline-none"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="gcp_location" className="block uppercase text-sky-400 font-bold mb-1">GCS Region / Location</label>
+                  <input
+                    id="gcp_location"
+                    type="text"
+                    value={gcpLocation}
+                    onChange={(e) => {
+                      setGcpLocation(e.target.value);
+                      GeminiSystem.setGcsStorageSettings({ location: e.target.value });
+                    }}
+                    placeholder="us-central1"
+                    className="w-full bg-black border border-sky-900 rounded px-2.5 py-2 text-white font-mono text-xs focus:border-sky-400 outline-none"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="gcp_object_prefix" className="block uppercase text-sky-400 font-bold mb-1">Bucket Folder Prefix</label>
+                  <input
+                    id="gcp_object_prefix"
+                    type="text"
+                    value={gcpObjectPrefix}
+                    onChange={(e) => {
+                      setGcpObjectPrefix(e.target.value);
+                      GeminiSystem.setGcsStorageSettings({ objectPrefix: e.target.value });
+                    }}
+                    placeholder="arenas/"
+                    className="w-full bg-black border border-sky-900 rounded px-2.5 py-2 text-white font-mono text-xs focus:border-sky-400 outline-none"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="gcp_storage_class" className="block uppercase text-sky-400 font-bold mb-1">Storage Class</label>
+                  <input
+                    id="gcp_storage_class"
+                    type="text"
+                    value={gcpStorageClass}
+                    onChange={(e) => {
+                      const val = e.target.value.toUpperCase() as GcsStorageClass;
+                      setGcpStorageClass(val);
+                      GeminiSystem.setGcsStorageSettings({ storageClass: val });
+                    }}
+                    placeholder="STANDARD"
+                    className="w-full bg-black border border-sky-900 rounded px-2.5 py-2 text-white font-mono text-xs focus:border-sky-400 outline-none"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="gcp_access_token" className="block uppercase text-sky-400 font-bold mb-1">Volatile GCS OAuth Token (RAM Only)</label>
+                  <input
+                    id="gcp_access_token"
+                    type="password"
+                    autoComplete="off"
+                    value={gcpAccessToken}
+                    onChange={(e) => {
+                      setGcpAccessToken(e.target.value);
+                      GeminiGcp.setVolatileCredentials({ accessToken: e.target.value });
+                    }}
+                    placeholder="Optional ya29... OAuth token (never saved)"
+                    className="w-full bg-black border border-sky-900 rounded px-2.5 py-2 text-white font-mono text-xs focus:border-sky-400 outline-none"
+                  />
+                </div>
+              </div>
+              <div className="text-[10px]">
+                <label htmlFor="gcp_signed_url" className="block uppercase text-sky-400 font-bold mb-1">Optional Signed Endpoint / Upload URL (RAM Only)</label>
+                <input
+                  id="gcp_signed_url"
+                  type="text"
+                  autoComplete="off"
+                  value={gcpSignedEndpointUrl}
+                  onChange={(e) => {
+                    setGcpSignedEndpointUrl(e.target.value);
+                    GeminiGcp.setVolatileCredentials({ signedEndpointUrl: e.target.value });
+                  }}
+                  placeholder="Optional https://... signed GCS URL or proxy endpoint"
+                  className="w-full bg-black border border-sky-900 rounded px-2.5 py-2 text-white font-mono text-xs focus:border-sky-400 outline-none"
+                />
+              </div>
+            </div>
+          )}
         </section>
 
         {/* AI VISUALS MODE SECTION */}
