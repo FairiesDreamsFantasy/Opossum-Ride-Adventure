@@ -154,6 +154,11 @@ export class DriftsFoundController {
       neckRibbonColor: "None",
       vocalSource: "Local Synthesizer",
       animationStyle: "Standard Opossum",
+      bodyWidthInches: 41.5,
+      bodyLengthInches: 86.0,
+      headWidthInches: 39.5,
+      headHeightInches: 41.5,
+      shoulderHeightInches: 63.0,
       description: "A gentle and peaceful woodland opossum created safely."
     };
   }

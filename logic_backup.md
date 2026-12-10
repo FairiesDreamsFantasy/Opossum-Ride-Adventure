@@ -802,3 +802,13 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - `VoxelGridConstants.ts`: Quantized texel grid constants (`0.25m`, 16-bit color depth) and acoustic baselines.
   - `PaletteAndLighting.ts` & `Archetypes.ts`: `SIMPLE_PIXELATED_TEMPLATES` (`smp_px_emerald_meadow`, `smp_px_sandstone_courtyard`) + `index.ts` + `AGENTS.md`.
 - **Registry Integration (`Simple_Template/index.ts`, `Templates/index.ts`)**: Re-exported and merged into `ALL_ARENA_TEMPLATES` for `ArenaTemplateRegistry.sampleArchetype(...)` while preserving all existing template categories untouched.
+
+---
+
+## 54. `AI-Generated` Opossum Flat Modularization, Stub Enrichment & Biometric Floors (`v0.1.0.9`)
+- **`Characters/Opossums/AI-Generated/` Core Flat Modules**:
+  - `Types.ts`, `ColorPalette.ts`, `Biometrics.ts` (`AI_OPOSSUM_BIOMETRIC_MINIMUMS`: Jill min `60"` / `5 ft` shoulder & `84"` / `7 ft` length; Jack min `36"` / `3 ft` shoulder & `58"` length; `deriveAIOpossumBiometrics`, `enforceAIOpossumBiometrics`, `calculateAIOpossumRiderCapacity`, `formatInchesToFeetAndInches`), plus updated `Drawing.ts` & `index.tsx`.
+  - Enriched `General/`, `Accessories/`, and all `Animations/*` submodules (`2-D`, `3-D`, `Geometry`, `Polygons`, `Pixelations`, `Color_Palette/{Pattern_Palette,Texture_Palette}`, `Movements/General`) with biomechanical kinematics, planar/3-D projections, mesh budgets, and accessory rules.
+- **`Opossum_Selection_Screen/General/` Clean Flat Decomposition**:
+  - Split `AI_State.ts` into `AICatalogStorage.ts`, `PrototypeSynthesizer.ts`, `OpossumPromptBuilder.ts`, and slim `AI_State.ts` facade with re-exports preserved.
+  - Updated `utils/ai-conversion.ts`, `Safety/Drifts_Found/index.tsx`, `Graphics_Display/index.tsx`, and `Opossum_Selection_Screen/Main/index.tsx` to enforce and surface exact Jill/Jack minimums across UI, fallback containment, and gameplay.
