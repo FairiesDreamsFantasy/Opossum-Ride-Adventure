@@ -9,7 +9,7 @@ import { ALL_COMPACT_OPOSSUMS_REGISTRY, CompactOpossumDefinition, COMPACT_RIDER_
 import { COMPACT_CRAFTED_OPOSSUMS_REGISTRY } from "../../../Registry/Characters/Opossums/Compact/Crafted";
 import { OPOSSUM_CHARACTERS } from "../../../../Characters/Opossums";
 import { calculateMaxRiderHeight, getOpossumAestheticDescription, OPOSSUM_UI_CONSTANTS, GAME_ARENAS } from "../General";
-import { AIOpossum, useOpossumAIState } from "../General/AI_State";
+import { AIOpossum, formatInchesCompact, useOpossumAIState } from "../General/AI_State";
 import { getOpossumPreviewConfig } from "../../../AI/In-Game/Category/UI/Opossum_Selection_Screen/General";
 import { renderDrake2D } from "../../../../Characters/Opossums/Drake_Kone_Reynolds/Animations/2-D";
 import { renderRudy2D } from "../../../../Characters/Opossums/Rudy_Kone-Reynolds/Animations/2-D";
@@ -705,6 +705,8 @@ export const OpossumSelectionMain: React.FC<OpossumSelectionMainProps> = ({
                 </p>
                 <div className={`bg-black/60 p-3 rounded border ${selectedAIOpossum.sex === "Jill" ? "border-green-900 text-green-500" : "border-blue-900 text-blue-500"} font-mono text-[11px] space-y-1`}>
                   <p>• Entity ID: {selectedAIOpossum.id}</p>
+                  <p>• Shoulder Height: {typeof selectedAIOpossum.shoulderHeightInches === "number" ? formatInchesCompact(selectedAIOpossum.shoulderHeightInches) : "Calibrating"}</p>
+                  <p>• Body Length: {typeof selectedAIOpossum.bodyLengthInches === "number" ? `${formatInchesCompact(selectedAIOpossum.bodyLengthInches)}` : "Calibrating"}</p>
                   <p>• Vocal Signature: {selectedAIOpossum.sex === "Jill" ? "Elegant Chatter" : "Robust Grunt"}</p>
                   <p>• Vocal Source: {selectedAIOpossum.vocalSource}</p>
                   <p>• Color Profile: {selectedAIOpossum.color}</p>

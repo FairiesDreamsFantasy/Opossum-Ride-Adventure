@@ -587,3 +587,23 @@ To protect the standardization of the accessibility system, the following mandat
 *   **Monotonic Asymptotic Progress & Zero-Hang Overlay (`Smart_Arenas/Types.ts`, `Smart_Arenas/Generator.ts`, `Smart_Levels/index.tsx`, `AI_State.ts`, `Arena_Loading_Overlay/index.tsx`, `Play_Area/index.tsx`)**:
     *   Replaced guessed fixed-interval timers with `ArenaGenerationMeta` stream telemetry and monotonic saturation math (`22% -> 43%` during reasoning, `44% -> 94%` driven by real received JSON chars).
     *   Added live retry countdowns and clean failure state (`HALTED` / `0%` amber state instead of hanging or showing 100% on error) so percentages never stall when attempts fail.
+
+---
+
+### 51. `Smart_Arenas/Templates/` Expansion: `Rainbows_and_Gardens` & `Simple_Pixelated_Template` (`v0.1.0.9`)
+*   **`Rainbows_and_Gardens/` Flat Modules (`src/System/AI/External/Gemini/Smart_Arenas/Templates/Rainbows_and_Gardens/`)**:
+    *   Created `PrismaticOptics.ts` (42.0°/51.0° Snell/Cauchy dispersion refraction constants & garden scenery profiles), `GardenAcoustics.ts` (Sabine RT60 reverberation & botanical substrate friction constants), `Archetypes.ts` (`RAINBOWS_AND_GARDENS_TEMPLATES`: `rng_prismatic_rose_terrace`, `rng_conservatory_arcade`, `rng_sunshower_clover_dell`), `index.ts`, and `AGENTS.md`.
+*   **`Simple_Template/Simple_Pixelated_Template/` Flat Modules (`src/System/AI/External/Gemini/Smart_Arenas/Templates/Simple_Template/Simple_Pixelated_Template/`)**:
+    *   Created `VoxelGridConstants.ts` (texel-grid quantization & crisp Sabine acoustics), `PaletteAndLighting.ts` (high-contrast pixel palette lighting profiles), `Archetypes.ts` (`SIMPLE_PIXELATED_TEMPLATES`: `smp_px_emerald_meadow`, `smp_px_sandstone_courtyard`), `index.ts`, and `AGENTS.md`.
+*   **Registry Wiring (`Simple_Template/index.ts`, `Templates/index.ts`)**: Exported both template suites cleanly into `ALL_ARENA_TEMPLATES` and `ArenaTemplateRegistry` without altering existing baseline templates or introducing shadow stems.
+
+---
+
+### 52. AI-Generated Opossum Flat Modularization & Biometric Anti-Drift Standards (`v0.1.0.9`)
+*   **`Characters/Opossums/AI-Generated/` Core Flat Modules & Enriched Submodules**:
+    *   Added `Types.ts`, `ColorPalette.ts`, and `Biometrics.ts` directly inside `Characters/Opossums/AI-Generated/` enforcing hard non-negotiable minimum dimensions: **Jills** (`shoulderHeightInches >= 60.0` / `5 feet`, `bodyLengthInches >= 84.0` / `7 feet`) and **Jacks** (`shoulderHeightInches >= 36.0` / `3 feet`, proportional compact floor `bodyLengthInches >= 58.0`).
+    *   Detached `Drawing.ts` from UI `AI_State.ts`, applying proportional scaling and anatomical rendering directly from `ColorPalette.ts` and `Biometrics.ts`.
+    *   Enriched all previously stubbed modules (`General/index.tsx`, `Accessories/index.tsx`, `Animations/{General,2-D,3-D,Geometry,Polygons,Pixelations,Color_Palette/{Pattern_Palette,Texture_Palette},Movements/General}/index.tsx`) with Froude pendulum gait kinematics, metric 3-D skeletal rigs, ellipsoidal triangle mesh budgets, texel grid specs, and free-tier Jack ribbon constraints.
+*   **`Opossum_Selection_Screen/General/` Flat Split & Prompt Hardening**:
+    *   Refactored 958-line `AI_State.ts` into `AICatalogStorage.ts`, `PrototypeSynthesizer.ts`, `OpossumPromptBuilder.ts`, and a slim `AI_State.ts` React hook facade, baking explicit Jill/Jack minimum inch standards into Gemini prompts and clamping all hydrated, synthesized, and converted (`utils/ai-conversion.ts`, `DriftsFound.getSafeFallbackOpossum`) characters.
+    *   Updated `Graphics_Display/index.tsx` and `Opossum_Selection_Screen/Main/index.tsx` to display clamped `Shoulder Height` and `Body Length` telemetry.

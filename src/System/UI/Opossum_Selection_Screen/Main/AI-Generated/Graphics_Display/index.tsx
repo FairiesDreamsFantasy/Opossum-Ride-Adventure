@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { AIOpossum, resolveOpossumColorHex } from "../../../General/AI_State";
+import { AIOpossum, formatInchesCompact, resolveOpossumColorHex } from "../../../General/AI_State";
 
 interface GraphicsDisplayProps {
   loading?: boolean;
@@ -179,9 +179,14 @@ export const GraphicsDisplay: React.FC<GraphicsDisplayProps> = ({ loading, selec
                 </p>
                 <p className="text-[10px] text-zinc-400">Skin: {selectedOpossum.skinTone}</p>
                 <p className="text-[10px] text-zinc-400">Furry Face: {furryFacePercent}%</p>
+                {typeof selectedOpossum.shoulderHeightInches === "number" && (
+                  <p className="text-[10px] text-emerald-300">
+                    Shoulder: {formatInchesCompact(selectedOpossum.shoulderHeightInches)}
+                  </p>
+                )}
                 {typeof selectedOpossum.bodyLengthInches === "number" && (
                   <p className="text-[10px] text-zinc-400">
-                    Dimensions: {selectedOpossum.bodyWidthInches}×{selectedOpossum.bodyLengthInches}"
+                    Body: {selectedOpossum.bodyWidthInches}" W × {selectedOpossum.bodyLengthInches}" L
                   </p>
                 )}
               </div>

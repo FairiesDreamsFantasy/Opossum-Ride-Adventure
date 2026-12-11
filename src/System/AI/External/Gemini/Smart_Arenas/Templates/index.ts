@@ -12,6 +12,7 @@ export * from "./Arts_and_Crafts";
 export * from "./Travel";
 export * from "./Idren-Friendly_Inspired";
 export * from "./Simple_Template";
+export * from "./Rainbows_and_Gardens";
 export * from "./Skies";
 
 import { ArenaTemplateArchetype } from "./Types";
@@ -22,7 +23,8 @@ import { SCIENCE_FICTION_TEMPLATES } from "./Science_Fiction";
 import { ARTS_AND_CRAFTS_TEMPLATES } from "./Arts_and_Crafts";
 import { TRAVEL_TEMPLATES } from "./Travel";
 import { IDREN_FRIENDLY_TEMPLATES } from "./Idren-Friendly_Inspired";
-import { SIMPLE_TEMPLATES } from "./Simple_Template";
+import { SIMPLE_TEMPLATES, SIMPLE_PIXELATED_TEMPLATES } from "./Simple_Template";
+import { RAINBOWS_AND_GARDENS_TEMPLATES } from "./Rainbows_and_Gardens";
 import { SKY_TEMPLATES, SkyTemplateProfile } from "./Skies";
 
 export const ALL_ARENA_TEMPLATES: ArenaTemplateArchetype[] = [
@@ -33,7 +35,9 @@ export const ALL_ARENA_TEMPLATES: ArenaTemplateArchetype[] = [
   ...ARTS_AND_CRAFTS_TEMPLATES,
   ...TRAVEL_TEMPLATES,
   ...IDREN_FRIENDLY_TEMPLATES,
-  ...SIMPLE_TEMPLATES
+  ...SIMPLE_TEMPLATES,
+  ...SIMPLE_PIXELATED_TEMPLATES,
+  ...RAINBOWS_AND_GARDENS_TEMPLATES
 ];
 
 export class ArenaTemplateRegistry {

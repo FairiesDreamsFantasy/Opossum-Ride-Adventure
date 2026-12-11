@@ -790,3 +790,25 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - On transient `503`/`504` high-demand errors, `server.ts` executes jittered exponential retries and falls back smoothly across valid tier-matched models (`FREE_MODEL_RESILIENCE_CHAIN` / `PAID_MODEL_RESILIENCE_CHAIN`).
 - **Telemetry-Driven UI & Error Recovery (`Smart_Arenas/Types.ts`, `Smart_Arenas/Generator.ts`, `Arena_Loading_Overlay/index.tsx`, `Play_Area/index.tsx`)**:
   - `ArenaGenerationMeta` streams real `elapsedMs`, `charsReceived`, `activeModel`, `attempt`, and `phase`; waiting and streaming progress follow monotonic exponential/saturation curves while retries count down live and failed runs transition cleanly to `0%` fallback without hanging.
+
+---
+
+## 53. `Smart_Arenas/Templates/` Expansion: `Rainbows_and_Gardens` & `Simple_Pixelated_Template` (`v0.1.0.9`)
+- **`Rainbows_and_Gardens/` Flat Suite (`Templates/Rainbows_and_Gardens/`)**:
+  - `PrismaticOptics.ts`: Snell/Cauchy droplet dispersion parameters (`42.0°` primary / `51.0°` secondary arcs) and optical botanical scenery palettes.
+  - `GardenAcoustics.ts`: Sabine reverberation & porous substrate friction constants (`terracedFlagstoneWithMoss`, `botanicalConservatoryBrick`, `sunshowerCloverLoam`).
+  - `Archetypes.ts` & `index.ts`: `RAINBOWS_AND_GARDENS_TEMPLATES` (`rng_prismatic_rose_terrace`, `rng_conservatory_arcade`, `rng_sunshower_clover_dell`) + `AGENTS.md`.
+- **`Simple_Template/Simple_Pixelated_Template/` Flat Suite (`Templates/Simple_Template/Simple_Pixelated_Template/`)**:
+  - `VoxelGridConstants.ts`: Quantized texel grid constants (`0.25m`, 16-bit color depth) and acoustic baselines.
+  - `PaletteAndLighting.ts` & `Archetypes.ts`: `SIMPLE_PIXELATED_TEMPLATES` (`smp_px_emerald_meadow`, `smp_px_sandstone_courtyard`) + `index.ts` + `AGENTS.md`.
+- **Registry Integration (`Simple_Template/index.ts`, `Templates/index.ts`)**: Re-exported and merged into `ALL_ARENA_TEMPLATES` for `ArenaTemplateRegistry.sampleArchetype(...)` while preserving all existing template categories untouched.
+
+---
+
+## 54. `AI-Generated` Opossum Flat Modularization, Stub Enrichment & Biometric Floors (`v0.1.0.9`)
+- **`Characters/Opossums/AI-Generated/` Core Flat Modules**:
+  - `Types.ts`, `ColorPalette.ts`, `Biometrics.ts` (`AI_OPOSSUM_BIOMETRIC_MINIMUMS`: Jill min `60"` / `5 ft` shoulder & `84"` / `7 ft` length; Jack min `36"` / `3 ft` shoulder & `58"` length; `deriveAIOpossumBiometrics`, `enforceAIOpossumBiometrics`, `calculateAIOpossumRiderCapacity`, `formatInchesToFeetAndInches`), plus updated `Drawing.ts` & `index.tsx`.
+  - Enriched `General/`, `Accessories/`, and all `Animations/*` submodules (`2-D`, `3-D`, `Geometry`, `Polygons`, `Pixelations`, `Color_Palette/{Pattern_Palette,Texture_Palette}`, `Movements/General`) with biomechanical kinematics, planar/3-D projections, mesh budgets, and accessory rules.
+- **`Opossum_Selection_Screen/General/` Clean Flat Decomposition**:
+  - Split `AI_State.ts` into `AICatalogStorage.ts`, `PrototypeSynthesizer.ts`, `OpossumPromptBuilder.ts`, and slim `AI_State.ts` facade with re-exports preserved.
+  - Updated `utils/ai-conversion.ts`, `Safety/Drifts_Found/index.tsx`, `Graphics_Display/index.tsx`, and `Opossum_Selection_Screen/Main/index.tsx` to enforce and surface exact Jill/Jack minimums across UI, fallback containment, and gameplay.
