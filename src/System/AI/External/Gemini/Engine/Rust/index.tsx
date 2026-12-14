@@ -11,7 +11,11 @@ import React from "react";
 import { GeminiRustMemoryBlock, GeminiRustBorrow, GeminiRustAddressGen } from "./General";
 import { GeminiRustMemorySafety } from "./Memory_Safety";
 import { GeminiRustSIMDKernel } from "./SIMD_Kernel";
+import { SafeRustBorrowChecker, BorrowRecord } from "./RustKernel";
 import { EngineTelemetryHUD } from "../Components/TelemetryHUD";
+
+export { SafeRustBorrowChecker };
+export type { BorrowRecord };
 
 export interface ArcReference<T> {
   ptr: string;

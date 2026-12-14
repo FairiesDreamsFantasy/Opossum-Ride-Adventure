@@ -54,8 +54,11 @@ import { GeminiToolboxMenu } from "./Components/Menus";
 import { GeminiMaps } from "./Maps";
 import { GeminiExternalPythonValidator } from "./Python";
 import { GeminiExternalGOOrchestrator } from "./GO";
+import { GeminiWasm, GeminiWasmEngine } from "./Engine/WebAssembly";
 
 export {
+  GeminiWasm,
+  GeminiWasmEngine,
   SmartLevels,
   SmartLeaderboard,
   SmartSky,

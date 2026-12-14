@@ -52,7 +52,9 @@ import { GeminiDocumentsEngine } from "./Documents";
 import { GeminiImagesEngine } from "./Images";
 import { GeminiJSONEngine } from "./JSON";
 import { GeminiJSEngine } from "./JS";
+import { GeminiWasmEngine } from "./WebAssembly";
 
+export { GeminiWasmEngine } from "./WebAssembly";
 export { GeminiEngineGeneral } from "./General";
 export { GeminiEngineMathematics } from "./Mathematics";
 export { GeminiEngineScience } from "./Science";
@@ -119,6 +121,8 @@ class GeminiScientificEngine {
   public readonly Images = new GeminiImagesEngine();
   public readonly JSON = new GeminiJSONEngine();
   public readonly JS = new GeminiJSEngine();
+  public readonly WebAssembly = new GeminiWasmEngine();
+  public readonly WASM = this.WebAssembly;
 
   /**
    * Evaluates and updates dynamic environmental acoustics for the engine,

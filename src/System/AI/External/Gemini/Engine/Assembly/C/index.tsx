@@ -8,8 +8,14 @@
  */
 
 import React from "react";
+import { NativeCArenaAllocator, NativeCKinematics, Vec3, KinematicsState } from "./NativeCKernel";
+
+export { NativeCArenaAllocator, NativeCKinematics };
+export type { Vec3, KinematicsState };
 
 export class GeminiNativeCEngine {
+  public readonly arena = new NativeCArenaAllocator(131072);
+  public readonly kinematics = NativeCKinematics;
   private ram: Record<number, number> = {};
   private heapPtr = 0x8000; // Manual C heap pointer start offset
 

@@ -455,7 +455,12 @@ export class ProceduralSoundSystem {
     if (isAIGen) {
       const { GeminiSystem } = await import("../AI/External/Gemini");
       if (ambientDest && ctx) {
-        GeminiSystem.AudioSynth.triggerSyntheticAmbientScape(ctx, ambientDest, id);
+        const helmholtzHz = RoomReverbAcoustics.helmholtzResonance(1.2, this.currentArenaAcousticSpec.volumeM3, 0.15);
+        GeminiSystem.AudioSynth.triggerSyntheticAmbientScape(ctx, ambientDest, id, {
+          helmholtzHz,
+          reverbDecaySec: this.currentArenaAcousticSpec.rt60Seconds,
+          absorptionAlpha: this.currentArenaAcousticSpec.meanAbsorptionAlpha
+        });
       }
       return; // AI Generated scapes are handled by the synthetic engine
     }
@@ -596,6 +601,10 @@ export class ProceduralSoundSystem {
     globalCaveAmbience.stopCaveAmbience();
     globalCropFieldAmbience.stopCropFieldAmbience();
     globalWildernessAmbience.stopWildernessAmbience();
+    
+    import("../AI/External/Gemini").then(m => {
+      m.GeminiSystem.AudioSynth.stopSyntheticAmbientScape?.(this.ctx);
+    }).catch(() => {});
     
     if (this.dropletTimeout) {
       clearTimeout(this.dropletTimeout);
