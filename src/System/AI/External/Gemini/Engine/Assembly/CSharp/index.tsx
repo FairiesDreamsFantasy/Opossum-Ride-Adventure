@@ -8,6 +8,10 @@
  */
 
 import React from "react";
+import { ClrManagedHeap, ClrHeapStats } from "./CSharpKernel";
+
+export { ClrManagedHeap };
+export type { ClrHeapStats };
 
 export interface ManagedObject {
   id: string;

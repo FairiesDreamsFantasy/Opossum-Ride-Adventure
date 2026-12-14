@@ -3,6 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { PhysicsSpatialSolver, BoundingBox3D, ParticleState } from "./PhysicsSolverKernel";
+
+export { PhysicsSpatialSolver };
+export type { BoundingBox3D, ParticleState };
+
 export const GeminiPhysicsEngineGeneral = {
   systemName: "Gemini Physics Engine General Subsystem",
   status: "Active",
@@ -10,6 +15,7 @@ export const GeminiPhysicsEngineGeneral = {
   collisionResolution: "Continuous Speculative",
   airResistance: 0.02,
   terminalVelocity: 54.0,
+  spatialSolver: PhysicsSpatialSolver,
 
   /**
    * Ultra-Scientific Vector Collision Impulse Equation.

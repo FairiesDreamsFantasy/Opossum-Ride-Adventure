@@ -8,6 +8,9 @@
  */
 
 import React from "react";
+import { SafeVector, RaiiScope } from "./CppKernel";
+
+export { SafeVector, RaiiScope };
 
 export class GeminiCPPEngine {
   private resources: Set<string> = new Set();

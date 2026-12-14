@@ -7,7 +7,8 @@ import { AudioSynthWildcard } from "./_Wildcard_";
 
 export const GeminiAudioSynth = {
   ...AudioSynthWildcard,
-  triggerSyntheticAmbientScape: AudioSynthWildcard.General.triggerSyntheticAmbientScape
+  triggerSyntheticAmbientScape: AudioSynthWildcard.General.triggerSyntheticAmbientScape,
+  stopSyntheticAmbientScape: AudioSynthWildcard.General.stopSyntheticAmbientScape
 };
 
 export * from "./_Wildcard_";

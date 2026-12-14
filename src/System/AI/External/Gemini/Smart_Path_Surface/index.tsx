@@ -3,6 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { SurfaceFrictionModel, SurfacePhysicsParameters } from "./SurfaceFrictionModel";
+
+export { SurfaceFrictionModel };
+export type { SurfacePhysicsParameters };
+
 export type SurfaceType = "grass" | "stone" | "snow" | "mud" | "wood" | "metal" | "water";
 
 export interface SurfaceAcoustics {
