@@ -3,9 +3,9 @@
 **Game Title:** Opossum Ride Adventure  
 **License:** GNU General Public License v3 (GPL v3) & Creative Commons Attribution-ShareAlike 4.0 (CC-BY-SA-4.0)  
 **Authorship & Sovereignty:** Fairies Dreams & Fantasy  
-**Version:** 0.1.0.8  
+**Version:** 0.1.1  
 **Branch Targets:** WorkspaceSync / Stable / Staging / System-Characters-Opossums-Protection-Shield / System-Sound-SFX-Opossum-Chatter-Shield / System-AI-InGame-Stabilization-Shield  
-**Milestone Release:** v0.1.0.8 - Modular Physical Acoustics Subsystem & Polyglot Computer-Science Stabilization
+**Milestone Release:** v0.1.1 - Complete Polyglot Kernel Architecture & System Stabilization
 
 ---
 
@@ -812,3 +812,36 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 - **`Opossum_Selection_Screen/General/` Clean Flat Decomposition**:
   - Split `AI_State.ts` into `AICatalogStorage.ts`, `PrototypeSynthesizer.ts`, `OpossumPromptBuilder.ts`, and slim `AI_State.ts` facade with re-exports preserved.
   - Updated `utils/ai-conversion.ts`, `Safety/Drifts_Found/index.tsx`, `Graphics_Display/index.tsx`, and `Opossum_Selection_Screen/Main/index.tsx` to enforce and surface exact Jill/Jack minimums across UI, fallback containment, and gameplay.
+
+---
+
+## 55. AI-Generated Arena Ambience Repair, Stub Elimination & Core Polyglot Hardening (`v0.1.0.9`)
+- **AI-Generated Arena Ambience Fix (`SabineAcousticSynthesizer.ts`, `System/Sound/index.tsx`, `System/UI/Play_Area/index.tsx`)**:
+  - Resolved the `stopScape()` 700ms delayed cleanup self-destruct bug by snapshotting `nodesToStop` and `gainToStop` before resetting active references and tracking `scapeGeneration`.
+  - Eliminated the async `import("../AI/External/Gemini")` cancellation race in `ProceduralSoundSystem.stopBGM` via synchronous `SabineAcousticSynthesizer.stopScape`, `bgmSessionId` cancellation, and `ctx.resume()` handling when `AudioContext` is suspended after async AI arena streaming.
+  - Replaced narrow bandpass attenuation and `-85 dB` pink-noise attenuation with warm lowpass Helmholtz drone + reflection-weighted harmonic overtone + Paul Kellet pink-noise gust modulation, fed by real Gemini `theme`, `windSpeed`, `acoustics`, and `biome` parameters from `Play_Area/index.tsx`.
+- **Zero-Stub Verification & Algorithm Replacement**:
+  - Replaced all placeholder/no-op stubs across `GeminiRustSIMDKernel`, `GeminiCotlinNativeInterop`, `GeminiSoundCPPDSP`, `GeminiSoundRustBuffer`, `GeminiInGameAIRustPath`, `GeminiInGameAIPythonLogic`, `GeminiBlocksCPPMesh`, `GeminiVisualsCPPSIMD`, `GeminiVisualsRustBuffer`, `GeminiVisualsPythonOptimizer`, and `calculateMaxOpossumWidth`.
+- **Native Polyglot Compute Kernels Across Core Game Directories**:
+  - Added compile-verified `.c`/`.h`/`.cpp`/`.hpp`/`.cs`/`.py`/`.rs`/`.wat` kernels across `Characters/`, `Arena/`, `Levels/Engine/`, `World/`, `System/Sound/`, `System/Visuals/`, `System/AI/In-Game/`, `System/Accessibility/`, `System/Building_Blocks/`, `System/DOM/`, `System/Hardware_Virtualization/`, and `System/Index/Engine/` (with `AGENTS.md` shields and `PROTECTIONS_NOTICES.md` updated).
+
+---
+
+## 56. Complete `System/AI/External/Gemini/` Touch-Up & Full `System/` Polyglot Compute Expansion (`v0.1.0.9`)
+- **Complete `System/AI/External/Gemini/` Polyglot Coverage (63 Subsystems + Engine/Character/Sound/Visuals Submodules)**:
+  - Populated every world/architecture module (`Arena`, `Arenas`, `Building_Blocks`, `Ceiling`, `Doors`, `Elevators`, `Flooring`, `Obstacles`, `Procedural_Generator`, `Ramps_and_Stairways`, `Smart_Arenas`, `Smart_Leaderboard`, `Smart_Levels`, `Walls_and_Barriers`, `Windows`, `World`), AI/telemetry/IO module (`Category`, `Characters/{General,Opossums,Moose,Monkeys}`, `Components`, `Data/{Lotka_Volterra,Atmosphere_Profiles,Heuristics}`, `Fun`, `General`, `Input`, `Items`, `Registry`, `Safety`, `Security`, `Sound/{Master_Volume_Control,Surround_Sound}`, `UI`, `Visuals/{Colors,Resolution/1024K}`), Workspace/App module (`Blogger`, `Chat`, `ChromeCast`, `Cloud_Storage`, `Defaults`, `Docs`, `Drawings`, `GCP`, `GMail`, `Lens`, `Live`, `Local_Storage`, `Maps`, `Photos`, `Play/Books`, `Sheets`, `Shopping`, `Slides`, `VO`, `Workspace`, `YouTube`), and `Gemini/Engine/` submodules (`Atmosphere`, `Biology`, `CSV`, `Cotlin`, `Graphical_Renderer`, `JSON`, `Java`, `Mathematics`, `Movements`, `Optimization`, `Physics`, `RAM_Disk`, `Rust`, `SQL`, `Science`) with genuine multi-language compute kernels.
+- **Full `System/` Module Polyglot Expansion**:
+  - Added verified C, C++, C#, Python, Rust, WebAssembly, Go, Kotlin, Java, and Swift kernels across `System/AI/General`, `System/Characters`, `System/Components`, `System/Engine/*`, `System/General`, `System/Items/*`, `System/Keyboards_and_Controllers/*`, `System/Levels/*`, `System/Maintenance/*`, `System/Plugins/Zip_Engine`, `System/Registry/*`, `System/Security/*`, `System/Sound/Engine/*`, `System/Themes`, `System/UI/*`, `System/Utilities/Rust`, and `System/Visuals/Engine/*`.
+  - All C/C++/header/Python kernels syntax-verified and all TypeScript/Vite/lint checks verified clean with zero duplicate extension stems.
+
+---
+
+## 57. Deep `Arena/`, `Characters/`, `World/` & Game Root (`/`) Polyglot Layering (`v0.1.0.9`)
+- **`Arena/` Biome & Submodule Kernels**: Added `ArenaGeometryKernel.{h,c}`, `ArenaTelemetrySync.go`, plus domain physics/acoustics/optics kernels inside `AI-Generated/`, `Cave/`, `Crop_Field/{C_Plus_Plus,C_Sharp,Python,Rust,Web_Assembly}`, `Desert/`, `Diamond_Mine/`, `Emerald_Mine/`, `Farm/Goat_Farm/`, `Forest/`, `Garden/Zen_Stone_Garden/`, `Gold_Mine/`, `Mountains/`, `Plain/`, `Quarry/`, `Salt_Mine/`, `Silver_Mine/`, `Simulated_Gold_Mine/`, `Temple/Grand_Fairy_Temple/`, `The_Grand_Orchard/General/`, `Vegetable_Field/General/`, and `Wilderness/{Cave,Desert,Forest,Mountains,Plain}`.
+- **`Characters/` Biomechanical & AI Kernels**: Added `CharacterKinematicsC.{h,c}`, `CharacterStatsSync.go`, plus species-specific kernels across `Opossums/{C_Plus_Plus,Rust,AI-Generated,General}`, `Riders/{C_Sharp,Web_Assembly}`, `Monkeys/{C_Plus_Plus,Rust}`, `Deer/Moose/`, `Goats/General/`, `Pigs/Feral/`, `Cattle/General/`, `Chickens/General/`, `Ducks/General/`, `Frogs/General/`, `Geese/General/`, `Owls/General/`, and `Sheep/General/`.
+- **`World/` & Repository Root (`/`, `/src/`) Kernels**: Added `WorldClimateC.{h,c}`, `WorldClockSync.wat`, `WorldTelemetryBus.go`, `World/{1/Levels,2/General,3/General,4/General,General,Index}`, `src/GameRootBridge.{h,c}`, and top-level `/GameKernelRoot.{h,c}`, `/GameKinematicsRoot.cpp`, `/GameContractRoot.cs`, `/GameMetricsRoot.py`, `/GameBorrowRoot.rs`, `/GameMathRoot.wat`, `/GameTelemetryRoot.go`, `/GameStateRoot.kt`, `/GameBootRoot.java`, and `/GameAudioRoot.swift` verified cleanly across C, C++, Python, TypeScript, and Vite builds.
+
+---
+
+## 58. Master Version Increment to `0.1.1` (`v0.1.1`)
+- **Version Synchronization**: Incremented version identifier to `0.1.1` across `src/System/Registry/Version/index.tsx` (`VersionRegistry.current`), `src/System/Registry/C_Sharp/index.ts` (`Opossum-System-Registry-v0.1.1`), `src/System/Registry/App.tsx`, `VERSION.txt`, `public/VERSION.txt`, `package.json`, `sync-build-assets.js`, `public/Assets/JS/System/Registry/index.js`, `src/Game_Config.php`, `src/Index/`, `src/System/Accessibility/Engine/General/`, `src/System/Security/Engine/`, `src/System/Keyboards_and_Controllers/Controller/`, and `src/System/UI/`.

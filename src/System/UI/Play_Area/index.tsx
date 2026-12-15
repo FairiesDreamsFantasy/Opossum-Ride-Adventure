@@ -679,12 +679,30 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
     }
   };
 
-  // Synchronize current place ID with the Sound System
+  // Synchronize current place ID and AI acoustic telemetry with the Sound System
   useEffect(() => {
     if (soundSystemRef.current) {
-      soundSystemRef.current.setPlaceId(currentLevel.placeId);
+      const isAIGen = Boolean(currentLevel.placeId?.toLowerCase().startsWith("ai_gen_"));
+      const lvlAny = currentLevel as any;
+      const aiOptions = isAIGen
+        ? {
+            theme: lvlAny.theme || currentArena?.theme || currentLevel.name,
+            windSpeed:
+              typeof lvlAny.windSpeed === "number"
+                ? lvlAny.windSpeed
+                : currentArena?.realWorldBlueprint?.environmentalPhysics?.windVelocityMs,
+            helmholtzHz:
+              lvlAny.acoustics?.helmholtzHz ?? currentArena?.realWorldBlueprint?.acoustics?.helmholtzHz,
+            reverbDecaySec:
+              lvlAny.acoustics?.reverbDecaySec ?? currentArena?.realWorldBlueprint?.acoustics?.reverbDecaySec,
+            absorptionAlpha:
+              lvlAny.acoustics?.absorptionAlpha ?? currentArena?.realWorldBlueprint?.acoustics?.absorptionAlpha,
+            biome: currentArena?.realWorldBlueprint?.biome
+          }
+        : null;
+      soundSystemRef.current.setPlaceId(currentLevel.placeId, isAIGen, aiOptions);
     }
-  }, [currentLevel]);
+  }, [currentLevel, currentArena]);
 
   // Level Setup Spawner
   const startLevel = async (
@@ -697,6 +715,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
     stateRef.current.ticksEaten = 0;
 
     let levelObj: any;
+    let activeArena: SmartArenaConfig | null = null;
     
     // AI Arena Generation Logic (applies to World 1 standard stages when enabled or when loading a saved arena)
     const shouldGenerateAI =
@@ -734,6 +753,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
           setAiLoadingStatus("Arena Ready!");
           setAiLoadingMeta(null);
         }
+        activeArena = arena;
         
         const aiLevel = arena.levels[levelInArena] || arena.levels[arena.levels.length - 1];
         const rawPid = typeof aiLevel?.placeId === "string" && aiLevel.placeId.trim() ? aiLevel.placeId.trim() : `ai_gen_sector_${levelId}`;
@@ -761,6 +781,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
         synthesisFailed = true;
         const errReason = e?.message || "Gemini endpoint unreachable";
         console.error("AI Level Generation Failed:", errReason, e);
+        activeArena = null;
         setCurrentArena(null);
         setAiLoadingError(true);
         setAiProgressPercent(0);
@@ -776,6 +797,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
         }, hideDelayMs);
       }
     } else {
+      activeArena = null;
       setCurrentArena(null);
       setIsAiGenerating(false);
       setAiLoadingError(false);
@@ -882,7 +904,24 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
       setStatusMessage(`Entering World ${worldId} Stage ${levelId}: ${levelObj.name}`);
 
       if (soundSystemRef.current) {
-        soundSystemRef.current.setPlaceId(placeCheck.id, Boolean(levelObj.placeId?.startsWith("ai_gen_")));
+        const isAIGen = Boolean(levelObj.placeId?.toLowerCase().startsWith("ai_gen_"));
+        const aiOptions = isAIGen
+          ? {
+              theme: levelObj.theme || activeArena?.theme || levelObj.name,
+              windSpeed:
+                typeof levelObj.windSpeed === "number"
+                  ? levelObj.windSpeed
+                  : activeArena?.realWorldBlueprint?.environmentalPhysics?.windVelocityMs,
+              helmholtzHz:
+                levelObj.acoustics?.helmholtzHz ?? activeArena?.realWorldBlueprint?.acoustics?.helmholtzHz,
+              reverbDecaySec:
+                levelObj.acoustics?.reverbDecaySec ?? activeArena?.realWorldBlueprint?.acoustics?.reverbDecaySec,
+              absorptionAlpha:
+                levelObj.acoustics?.absorptionAlpha ?? activeArena?.realWorldBlueprint?.acoustics?.absorptionAlpha,
+              biome: activeArena?.realWorldBlueprint?.biome
+            }
+          : null;
+        soundSystemRef.current.setPlaceId(placeCheck.id, isAIGen, aiOptions);
         soundSystemRef.current.playBGM();
       }
     }

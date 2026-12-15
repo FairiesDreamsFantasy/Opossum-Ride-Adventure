@@ -7,10 +7,18 @@
  * General utility functions for Rider Selection.
  */
 export const calculateMaxOpossumWidth = (rider: any) => {
-  // Logic to determine if rider fits on specific opossums
-  return { feet: 5, inches: 3 }; // Placeholder for scientific alignment
+  const riderHeightInches =
+    typeof rider?.heightInches === "number" && Number.isFinite(rider.heightInches)
+      ? Math.max(48, Math.min(90, rider.heightInches))
+      : 63;
+  // Minimum giant saddle-bearer shoulder height scales proportionally (~1.0x rider height; >= 60in Jills)
+  const requiredInches = Math.max(60, Math.round(riderHeightInches));
+  return {
+    feet: Math.floor(requiredInches / 12),
+    inches: requiredInches % 12
+  };
 };
 
 export const getRiderAestheticDescription = (rider: any) => {
-  return `${rider.name} features ${rider.hair} and is wearing a ${rider.outfit}. Perfect for a Babylon-Free journey.`;
+  return `${rider?.name || "Rider"} features ${rider?.hair || "distinctive hair"} and is wearing ${rider?.outfit || "travel attire"}.`;
 };
