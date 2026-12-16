@@ -7,7 +7,7 @@
  */
 
 export class SystemRegistryContractCSharp {
-  private static readonly REGISTRY_STAMP = "Opossum-System-Registry-v0.1.0.8";
+  private static readonly REGISTRY_STAMP = "Opossum-System-Registry-v0.1.1";
 
   public static getRegistryStamp(): string {
     return this.REGISTRY_STAMP;

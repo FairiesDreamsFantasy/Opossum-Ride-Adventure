@@ -20,7 +20,7 @@ export interface NintendoInputState {
 
 export const NintendoGeneralConfig = {
   name: "Nintendo Controller Driver Config",
-  version: "0.1.0.2",
+  version: "0.1.1",
   standard: "40,000,000,000%_ULTRA_BROAD",
   deadzone: 0.15,
   buttons: {

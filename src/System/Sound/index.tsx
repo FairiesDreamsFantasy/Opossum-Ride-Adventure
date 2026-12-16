@@ -67,6 +67,10 @@ import {
   RoomReverbAcoustics,
   ArenaRoomAcousticSpec
 } from "../Engine/Science/Acoustics";
+import {
+  SabineAcousticSynthesizer,
+  type SyntheticAmbientOptions
+} from "../AI/External/Gemini/Audio_Synth/General/SabineAcousticSynthesizer";
 
 /**
  * Master Procedural Sound System v4.0
@@ -76,6 +80,8 @@ export class ProceduralSoundSystem {
   private ctx: AudioContext | null = null;
   private placeId: string = "garden";
   private isAIGenerated: boolean = false;
+  private aiAmbientOptions: SyntheticAmbientOptions | null = null;
+  private bgmSessionId: number = 0;
   private dropletTimeout: any = null;
   public musicEnabled: boolean = false; // Off by default! Ambience first!
   public customTrackId: string | null = null; // null represents Dynamic "Play Each Track Via Arena"
@@ -353,11 +359,21 @@ export class ProceduralSoundSystem {
     return this.masterGain || ctx.destination;
   }
 
-  public setPlaceId(id: string, isAIGenerated: boolean = false) {
+  public setAIAmbientOptions(options: SyntheticAmbientOptions | null) {
+    this.aiAmbientOptions = options ? { ...options } : null;
+  }
+
+  public setPlaceId(id: string, isAIGenerated: boolean = false, aiOptions?: SyntheticAmbientOptions | null) {
+    if (aiOptions !== undefined) {
+      this.aiAmbientOptions = aiOptions ? { ...aiOptions } : null;
+    }
     const autoAIGen = isAIGenerated || (typeof id === "string" && id.trim().toLowerCase().startsWith("ai_gen_"));
     if (this.placeId === id && this.isAIGenerated === autoAIGen) return;
     this.placeId = id;
     this.isAIGenerated = autoAIGen;
+    if (!autoAIGen && aiOptions === undefined) {
+      this.aiAmbientOptions = null;
+    }
     this.currentArenaAcousticSpec = RoomReverbAcoustics.resolveArenaSpec(id);
     console.log(`Sound System: Environment Shift to ${id}${autoAIGen ? " (AI Generated)" : ""}.`);
 
@@ -435,14 +451,22 @@ export class ProceduralSoundSystem {
    */
   public async playBGM() {
     const ctx = this.getContext();
-    if (!ctx || ctx.state === "suspended") return;
-    
+    if (!ctx) return;
+
+    // Stop active BGM tracks synchronously before starting new track
+    this.stopBGM();
+    const sessionId = ++this.bgmSessionId;
+
+    if (ctx.state === "suspended") {
+      try {
+        await ctx.resume();
+      } catch {}
+    }
+    if (sessionId !== this.bgmSessionId || ctx.state !== "running") return;
+
     this.initAudioGraph(ctx);
     const dest = this.bgmPanner || this.bgmGain || this.masterGain;
     if (!dest) return;
-
-    // Stop active BGM tracks before starting new track
-    this.stopBGM();
 
     const id = this.placeId.toLowerCase();
     if (id === "floor_foyer" || id.includes("foyer")) {
@@ -453,13 +477,22 @@ export class ProceduralSoundSystem {
     const isAIGen = this.isAIGenerated || id.startsWith("ai_gen_");
 
     if (isAIGen) {
-      const { GeminiSystem } = await import("../AI/External/Gemini");
       if (ambientDest && ctx) {
-        const helmholtzHz = RoomReverbAcoustics.helmholtzResonance(1.2, this.currentArenaAcousticSpec.volumeM3, 0.15);
-        GeminiSystem.AudioSynth.triggerSyntheticAmbientScape(ctx, ambientDest, id, {
-          helmholtzHz,
-          reverbDecaySec: this.currentArenaAcousticSpec.rt60Seconds,
-          absorptionAlpha: this.currentArenaAcousticSpec.meanAbsorptionAlpha
+        const aiOpts = this.aiAmbientOptions;
+        const calculatedHelmholtz = RoomReverbAcoustics.helmholtzResonance(1.2, this.currentArenaAcousticSpec.volumeM3, 0.15);
+        const targetHelmholtz =
+          typeof aiOpts?.helmholtzHz === "number" && Number.isFinite(aiOpts.helmholtzHz) && aiOpts.helmholtzHz >= 28
+            ? aiOpts.helmholtzHz
+            : calculatedHelmholtz >= 28
+            ? calculatedHelmholtz
+            : undefined;
+        SabineAcousticSynthesizer.triggerScape(ctx, ambientDest, aiOpts?.theme || id, {
+          windSpeed: aiOpts?.windSpeed,
+          helmholtzHz: targetHelmholtz,
+          reverbDecaySec: aiOpts?.reverbDecaySec ?? this.currentArenaAcousticSpec.rt60Seconds,
+          absorptionAlpha: aiOpts?.absorptionAlpha ?? this.currentArenaAcousticSpec.meanAbsorptionAlpha,
+          biome: aiOpts?.biome,
+          theme: aiOpts?.theme || id
         });
       }
       return; // AI Generated scapes are handled by the synthetic engine
@@ -588,6 +621,7 @@ export class ProceduralSoundSystem {
   }
 
   public stopBGM() {
+    this.bgmSessionId += 1;
     stopWhenBabylonFalls();
     globalGardenOfWisdomTrack.stopTrack();
     globalZenStoneGardenTrack.stopTrack();
@@ -601,10 +635,7 @@ export class ProceduralSoundSystem {
     globalCaveAmbience.stopCaveAmbience();
     globalCropFieldAmbience.stopCropFieldAmbience();
     globalWildernessAmbience.stopWildernessAmbience();
-    
-    import("../AI/External/Gemini").then(m => {
-      m.GeminiSystem.AudioSynth.stopSyntheticAmbientScape?.(this.ctx);
-    }).catch(() => {});
+    SabineAcousticSynthesizer.stopScape(this.ctx || undefined);
     
     if (this.dropletTimeout) {
       clearTimeout(this.dropletTimeout);

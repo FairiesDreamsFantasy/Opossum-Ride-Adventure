@@ -5,7 +5,7 @@
 
 export interface AccessibilityEngineConfigModel {
   name: "System Accessibility Engine";
-  version: "0.1.0.2";
+  version: "0.1.1";
   standard: "40,000,000,000%_ULTRA_BROAD";
   wcagAAMinimumContrastRatio: 4.5;
   wcagAAALargeContrastRatio: 7.0;
@@ -16,7 +16,7 @@ export interface AccessibilityEngineConfigModel {
 
 export const AccessibilityEngineGeneralConfig: AccessibilityEngineConfigModel = {
   name: "System Accessibility Engine",
-  version: "0.1.0.2",
+  version: "0.1.1",
   standard: "40,000,000,000%_ULTRA_BROAD",
   wcagAAMinimumContrastRatio: 4.5,
   wcagAAALargeContrastRatio: 7.0,

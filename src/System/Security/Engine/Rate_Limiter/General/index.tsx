@@ -13,7 +13,7 @@ export interface BurstMetricsReport {
 export const RateLimiterGeneralConfig = {
   name: "Rate Limiter General",
   module: "System/Security/Engine/Rate_Limiter",
-  version: "0.1.0.2",
+  version: "0.1.1",
   standard: "40,000,000,000%_ULTRA_BROAD",
   bucketCapacity: 60,
   leakRatePerSec: 20

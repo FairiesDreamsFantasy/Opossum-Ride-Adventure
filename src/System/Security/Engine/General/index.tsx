@@ -5,7 +5,7 @@
 
 export interface SecurityEngineConfigModel {
   name: "System Security Engine";
-  version: "0.1.0.2";
+  version: "0.1.1";
   standard: "40,000,000,000%_ULTRA_BROAD";
   entropyThresholdBits: number;
   burstThresholdEventsPerSec: number;
@@ -15,7 +15,7 @@ export interface SecurityEngineConfigModel {
 
 export const SecurityEngineGeneralConfig: SecurityEngineConfigModel = {
   name: "System Security Engine",
-  version: "0.1.0.2",
+  version: "0.1.1",
   standard: "40,000,000,000%_ULTRA_BROAD",
   entropyThresholdBits: 3.2,
   burstThresholdEventsPerSec: 45,
