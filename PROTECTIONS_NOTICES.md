@@ -48,3 +48,5 @@
    - **`World/` & Root (`/`, `/src/`)**: Expanded `World/` (`WorldClimateC.{h,c}`, `WorldClockSync.wat`, `WorldTelemetryBus.go`), `World/{1/Levels,2/General,3/General,4/General,General,Index}`, `/src/GameRootBridge.{h,c}`, and root `/Game*Root.{h,c,cpp,cs,py,rs,wat,go,kt,java,swift}` sovereign physics, contract, acoustics, and telemetry kernels.
 6. **Global Version Increment to `0.1.1`**:
    - Synchronized game version to `0.1.1` across `System/Registry/Version/index.tsx`, `System/Registry/C_Sharp/index.ts`, `System/Registry/App.tsx`, `VERSION.txt`, `public/VERSION.txt`, `package.json`, `sync-build-assets.js`, `public/Assets/JS/System/Registry/index.js`, `src/Game_Config.php`, `src/Index/`, and System subsystem configs.
+7. **Concurrent Boot Lock Hardening (`scripts/server-sentinel.js`)**:
+   - Added atomic OS temporary lockfile (`wx` exclusive create + PID/age staleness detection + `Atomics.wait` sleep backoff) around wake-up truncation recovery with double-checked missing path verification inside the lock and idempotent `ensureOriginRemote()` recovery.

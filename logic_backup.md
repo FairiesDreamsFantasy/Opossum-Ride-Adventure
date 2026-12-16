@@ -845,3 +845,9 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 
 ## 58. Master Version Increment to `0.1.1` (`v0.1.1`)
 - **Version Synchronization**: Incremented version identifier to `0.1.1` across `src/System/Registry/Version/index.tsx` (`VersionRegistry.current`), `src/System/Registry/C_Sharp/index.ts` (`Opossum-System-Registry-v0.1.1`), `src/System/Registry/App.tsx`, `VERSION.txt`, `public/VERSION.txt`, `package.json`, `sync-build-assets.js`, `public/Assets/JS/System/Registry/index.js`, `src/Game_Config.php`, `src/Index/`, `src/System/Accessibility/Engine/General/`, `src/System/Security/Engine/`, `src/System/Keyboards_and_Controllers/Controller/`, and `src/System/UI/`.
+
+---
+
+## 59. Concurrent Boot Lock Hardening (`scripts/server-sentinel.js`, `v0.1.1`)
+- **Atomic Boot Lock (`acquireSentinelLock` / `releaseSentinelLock`)**: Serializes concurrent `npm run dev` wake-up executions using an exclusive (`wx`) lockfile in `os.tmpdir()` with PID liveness and 45s staleness verification plus `Atomics.wait` backoff.
+- **Double-Checked Recovery & Idempotent Origin Remote**: Re-evaluates `findMissingCriticalPaths()` after acquiring the lock so queued boot processes skip redundant recovery, and wraps `ensureOriginRemote()` cleanly against `remote origin already exists` races.
