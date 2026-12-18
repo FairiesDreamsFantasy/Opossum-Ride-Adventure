@@ -43,5 +43,13 @@ export const LandingPageRegistry = {
     header: "• OFFICIAL ARCHIVE REGISTRY •",
     title: "Opossum Ride Adventure Source Code Archive",
     description: "Download the complete source code ZIP archive of Opossum Ride Adventure, featuring all system building blocks, custom audio synthesis engines, and multi-page folder structures."
+  },
+  sourceCodeRepository: {
+    id: "Explore_Source_Code_GitHub_Button",
+    label: "Explore Source Code On GitHub",
+    url: "https://github.com/FairiesDreamsFantasy/Opossum-Ride-Adventure",
+    target: "_blank",
+    rel: "noopener noreferrer",
+    ariaLabel: "Explore Source Code On GitHub (opens in a new window)"
   }
 };

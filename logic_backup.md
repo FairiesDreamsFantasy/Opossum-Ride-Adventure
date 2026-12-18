@@ -851,3 +851,9 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 ## 59. Concurrent Boot Lock Hardening (`scripts/server-sentinel.js`, `v0.1.1`)
 - **Atomic Boot Lock (`acquireSentinelLock` / `releaseSentinelLock`)**: Serializes concurrent `npm run dev` wake-up executions using an exclusive (`wx`) lockfile in `os.tmpdir()` with PID liveness and 45s staleness verification plus `Atomics.wait` backoff.
 - **Double-Checked Recovery & Idempotent Origin Remote**: Re-evaluates `findMissingCriticalPaths()` after acquiring the lock so queued boot processes skip redundant recovery, and wraps `ensureOriginRemote()` cleanly against `remote origin already exists` races.
+
+---
+
+## 60. Landing Page GitHub Source Code Button (`v0.1.1`)
+- **Registry Configuration (`src/System/Registry/Landing_Page/index.tsx`)**: Added `LandingPageRegistry.sourceCodeRepository` (`id: "Explore_Source_Code_GitHub_Button"`, `label: "Explore Source Code On GitHub"`, `url: "https://github.com/FairiesDreamsFantasy/Opossum-Ride-Adventure"`, `target: "_blank"`, `rel: "noopener noreferrer"`).
+- **Landing Page UI (`src/System/UI/Landing_Page/index.tsx`)**: Added `<button>Explore Source Code On GitHub</button>` exclusively on the Landing Page immediately below `"Keyboard Commands"`, opening the repository URL in a new window via an anchor ref without altering any other Landing Page content.

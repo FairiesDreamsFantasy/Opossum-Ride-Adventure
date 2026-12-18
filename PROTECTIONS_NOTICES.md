@@ -50,3 +50,5 @@
    - Synchronized game version to `0.1.1` across `System/Registry/Version/index.tsx`, `System/Registry/C_Sharp/index.ts`, `System/Registry/App.tsx`, `VERSION.txt`, `public/VERSION.txt`, `package.json`, `sync-build-assets.js`, `public/Assets/JS/System/Registry/index.js`, `src/Game_Config.php`, `src/Index/`, and System subsystem configs.
 7. **Concurrent Boot Lock Hardening (`scripts/server-sentinel.js`)**:
    - Added atomic OS temporary lockfile (`wx` exclusive create + PID/age staleness detection + `Atomics.wait` sleep backoff) around wake-up truncation recovery with double-checked missing path verification inside the lock and idempotent `ensureOriginRemote()` recovery.
+8. **Landing Page GitHub Source Code Button (`System/Registry/Landing_Page/`, `System/UI/Landing_Page/`)**:
+   - Registered `LandingPageRegistry.sourceCodeRepository` (`label`, `url`, `target`, `rel`, `id`, `ariaLabel`) without inline hardcoding and added the Landing-Page-exclusive `<button>Explore Source Code On GitHub</button>` directly beneath `"Keyboard Commands"` to open the GitHub repository in a new window.

@@ -21,6 +21,7 @@ interface LandingPageProps {
 
 export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onLearnGameSounds }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const githubLinkRef = useRef<HTMLAnchorElement | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [showCommandsModal, setShowCommandsModal] = useState(false);
   const [showTouchCommandsModal, setShowTouchCommandsModal] = useState(false);
@@ -340,6 +341,28 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onLearnGa
             className="cursor-pointer bg-zinc-900 hover:bg-zinc-800 border border-green-800 text-green-400 hover:text-white font-bold uppercase tracking-wider px-6 py-2.5 rounded-md transition-all text-sm font-mono"
           >
             Keyboard Commands
+          </button>
+
+          <a
+            ref={githubLinkRef}
+            href={registry.sourceCodeRepository.url}
+            target={registry.sourceCodeRepository.target}
+            rel={registry.sourceCodeRepository.rel}
+            tabIndex={-1}
+            aria-hidden="true"
+            className="hidden"
+          />
+          <button
+            id={registry.sourceCodeRepository.id}
+            type="button"
+            aria-label={registry.sourceCodeRepository.ariaLabel}
+            onClick={() => {
+              playProceduralSound("tick");
+              githubLinkRef.current?.click();
+            }}
+            className="cursor-pointer bg-zinc-900 hover:bg-zinc-800 border border-green-700 text-green-300 hover:text-white font-bold uppercase tracking-wider px-6 py-2.5 rounded-md transition-all text-sm font-mono"
+          >
+            {registry.sourceCodeRepository.label}
           </button>
 
           {/* Touchscreen Commands Button: Exclusive for mobile phones with touchscreens held vertically */}
