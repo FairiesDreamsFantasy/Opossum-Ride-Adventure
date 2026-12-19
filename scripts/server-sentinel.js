@@ -8,12 +8,87 @@
  */
 
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
+import crypto from 'crypto';
 import { execFileSync } from 'child_process';
 
 const ROOT_DIR = process.cwd();
 const REPO_URL = 'https://github.com/FairiesDreamsFantasy/Opossum-Ride-Adventure.git';
 const SHADOW_ARCHIVES = new Set(['opossum-ride-adventure.zip']);
+const LOCK_ID = crypto.createHash('sha1').update(ROOT_DIR).digest('hex').slice(0, 12);
+const LOCK_PATH = path.join(os.tmpdir(), `opossum-sentinel-${LOCK_ID}.lock`);
+const LOCK_TIMEOUT_MS = 45000;
+const STALE_LOCK_MS = 45000;
+const SLEEP_BUF = new Int32Array(new SharedArrayBuffer(4));
+
+function sleepMs(ms) {
+  Atomics.wait(SLEEP_BUF, 0, 0, ms);
+}
+
+function isProcessAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return err && err.code === 'EPERM';
+  }
+}
+
+function releaseSentinelLock() {
+  try {
+    if (!fs.existsSync(LOCK_PATH)) return;
+    const raw = fs.readFileSync(LOCK_PATH, 'utf8');
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.pid === process.pid) {
+      fs.rmSync(LOCK_PATH, { force: true });
+    }
+  } catch {
+    // Ignore already-released lock cleanup errors
+  }
+}
+
+function acquireSentinelLock() {
+  const deadline = Date.now() + LOCK_TIMEOUT_MS;
+  let loggedWait = false;
+
+  while (Date.now() < deadline) {
+    try {
+      const fd = fs.openSync(LOCK_PATH, 'wx');
+      const payload = JSON.stringify({ pid: process.pid, ts: Date.now(), root: ROOT_DIR });
+      fs.writeFileSync(fd, payload, 'utf8');
+      fs.closeSync(fd);
+      return true;
+    } catch (err) {
+      if (!err || err.code !== 'EEXIST') {
+        throw err;
+      }
+
+      // Inspect lock ownership/staleness before waiting
+      try {
+        const raw = fs.readFileSync(LOCK_PATH, 'utf8');
+        const info = JSON.parse(raw);
+        const ageMs = Date.now() - Number(info?.ts || 0);
+        if (!isProcessAlive(Number(info?.pid)) || ageMs > STALE_LOCK_MS) {
+          fs.rmSync(LOCK_PATH, { force: true });
+          continue;
+        }
+      } catch {
+        // Lock file may be mid-write or concurrently released; wait briefly
+      }
+
+      if (!loggedWait) {
+        console.log('⏳ [Sentinel] Another boot check is running; waiting for lock...');
+        loggedWait = true;
+      }
+      sleepMs(150);
+    }
+  }
+
+  console.warn('⚠️ [Sentinel] Timed out waiting for concurrent boot lock; continuing.');
+  return false;
+}
 
 console.log('⚡ [Sentinel] Running pre-flight dev server integrity check...');
 
@@ -67,30 +142,40 @@ function findMissingCriticalPaths() {
   return CRITICAL_SOURCE_PATHS.filter((relPath) => !fs.existsSync(path.join(ROOT_DIR, relPath)));
 }
 
+function ensureOriginRemote() {
+  let hasOrigin = false;
+  try {
+    const existingUrl = execFileSync('git', ['remote', 'get-url', 'origin'], { cwd: ROOT_DIR, encoding: 'utf8', stdio: 'pipe' }).trim();
+    hasOrigin = existingUrl.length > 0;
+    if (existingUrl !== REPO_URL) {
+      execFileSync('git', ['remote', 'set-url', 'origin', REPO_URL], { cwd: ROOT_DIR, stdio: 'pipe' });
+    }
+  } catch {
+    hasOrigin = false;
+  }
+
+  if (!hasOrigin) {
+    try {
+      execFileSync('git', ['remote', 'add', 'origin', REPO_URL], { cwd: ROOT_DIR, stdio: 'pipe' });
+    } catch {
+      // Idempotent recovery in case an external git command added origin concurrently
+      execFileSync('git', ['remote', 'set-url', 'origin', REPO_URL], { cwd: ROOT_DIR, stdio: 'pipe' });
+    }
+  }
+}
+
 function restoreMissingFilesNonDestructively() {
   try {
     const gitDir = path.join(ROOT_DIR, '.git');
     if (!fs.existsSync(gitDir)) {
       console.log('🔄 [Sentinel] .git directory missing after container wake-up; re-linking origin/main...');
       execFileSync('git', ['init'], { cwd: ROOT_DIR, stdio: 'pipe' });
-      execFileSync('git', ['config', '--global', '--add', 'safe.directory', ROOT_DIR], { cwd: ROOT_DIR, stdio: 'pipe' });
+      execFileSync('git', ['config', '--global', '--replace-all', 'safe.directory', ROOT_DIR], { cwd: ROOT_DIR, stdio: 'pipe' });
       execFileSync('git', ['config', 'user.name', 'Fairies Dreams Fantasy'], { cwd: ROOT_DIR, stdio: 'pipe' });
       execFileSync('git', ['config', 'user.email', 'info@fairiesdreamsfantasy.com'], { cwd: ROOT_DIR, stdio: 'pipe' });
     }
 
-    let hasOrigin = false;
-    try {
-      const existingUrl = execFileSync('git', ['remote', 'get-url', 'origin'], { cwd: ROOT_DIR, encoding: 'utf8', stdio: 'pipe' }).trim();
-      hasOrigin = existingUrl.length > 0;
-      if (existingUrl !== REPO_URL) {
-        execFileSync('git', ['remote', 'set-url', 'origin', REPO_URL], { cwd: ROOT_DIR, stdio: 'pipe' });
-      }
-    } catch {
-      hasOrigin = false;
-    }
-    if (!hasOrigin) {
-      execFileSync('git', ['remote', 'add', 'origin', REPO_URL], { cwd: ROOT_DIR, stdio: 'pipe' });
-    }
+    ensureOriginRemote();
 
     execFileSync('git', ['fetch', '--depth', '1', 'origin', 'main'], {
       cwd: ROOT_DIR,
@@ -134,8 +219,21 @@ function restoreMissingFilesNonDestructively() {
 let healedCount = 0;
 const initialMissingCritical = findMissingCriticalPaths();
 if (initialMissingCritical.length > 0) {
-  console.warn(`🚨 [Sentinel] Workspace truncation detected (${initialMissingCritical.length} critical path(s) missing: ${initialMissingCritical.slice(0, 5).join(', ')}...)`);
-  healedCount += restoreMissingFilesNonDestructively();
+  const lockAcquired = acquireSentinelLock();
+  try {
+    // Re-check inside the lock so queued concurrent boots skip redundant recovery
+    const lockedMissing = findMissingCriticalPaths();
+    if (lockedMissing.length > 0) {
+      console.warn(`🚨 [Sentinel] Workspace truncation detected (${lockedMissing.length} critical path(s) missing: ${lockedMissing.slice(0, 5).join(', ')}...)`);
+      healedCount += restoreMissingFilesNonDestructively();
+    } else {
+      console.log('🛡️ [Sentinel] Concurrent boot already restored workspace files.');
+    }
+  } finally {
+    if (lockAcquired) {
+      releaseSentinelLock();
+    }
+  }
 }
 
 // 3. Self-healing integrity check for core application bootstrap files
