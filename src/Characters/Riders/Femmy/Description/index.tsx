@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 export const FEMMY_DESCRIPTION = `Femmy is a short woman who only has 1 child who outgrew her size since years ago. Unfortunately, she isn't able to have more idren because, her nurse discovered something is not right, and that requires her to have an operation to fix this problem.

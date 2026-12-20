@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  * 
  * Opossum Ride Adventure - Fast Spatial Proximity WASM Accelerator
  * WebAssembly 2.0 Computational Pipeline
