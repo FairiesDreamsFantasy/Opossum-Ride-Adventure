@@ -1,5 +1,5 @@
 // <license>
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 // 
 // Opossum Ride Adventure - C# Scientific Kernel Specification
 // Target: .NET Standard 2.1 / C# 9.0+

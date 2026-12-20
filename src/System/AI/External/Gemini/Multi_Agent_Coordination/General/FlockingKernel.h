@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  * 
  * Opossum Ride Adventure - C Reynolds Flocking & Swarm Kernel Header
  * Standard ISO C99/C11 Specification

@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 import { TeaPartyGeneral, getCurrentTeaRoomTimeProfile, TeaRoomTimeProfile, TeaPartySubsystemConfig, DEFAULT_TEA_PARTY_CONFIG } from "./General";
