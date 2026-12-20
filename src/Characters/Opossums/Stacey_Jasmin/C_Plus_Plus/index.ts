@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  * 
  * Opossum Ride Adventure - Stacey Jasmin Beagle Pattern Kernel
  * Native C++ High-Precision Individual Character Kernel
