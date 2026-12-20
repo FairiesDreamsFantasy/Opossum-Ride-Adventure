@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Opossum Ride Adventure - Gemini Registry Key Hash & Lookup Contract (C#)
 
 using System;

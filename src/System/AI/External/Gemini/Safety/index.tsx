@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 import { AntiSpanking, AntiSpankingGuard, AntiSpankingValidationResult, Disarmament, DisarmamentController } from "./Anti-Spanking";

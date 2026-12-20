@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Opossum Ride Adventure - Smart Leaderboard Elo & Speedrun Scoring Kernel (Rust)
 
 pub fn compute_elo_delta(player_rating: f64, opponent_rating: f64, actual_score: f64, k_factor: f64) -> f64 {

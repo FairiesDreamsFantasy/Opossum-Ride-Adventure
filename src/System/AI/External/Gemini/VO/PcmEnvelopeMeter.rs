@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Opossum Ride Adventure - Gemini VO & Live PCM RMS Envelope Normalizer (Rust)
 
 pub fn compute_pcm_rms_dbfs(samples: &[f32]) -> f64 {
