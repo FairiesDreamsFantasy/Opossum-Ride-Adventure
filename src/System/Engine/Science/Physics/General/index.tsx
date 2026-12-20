@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 export function checkCollision(x1: number, y1: number, r1: number, x2: number, y2: number, r2: number): boolean {

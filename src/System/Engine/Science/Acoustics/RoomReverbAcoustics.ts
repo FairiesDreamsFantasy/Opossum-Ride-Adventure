@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * RoomReverbAcoustics — Architectural & Cavern Acoustics Engine
  * Models Sabine/Eyring RT60 reverberation decay, Helmholtz cavity resonance,

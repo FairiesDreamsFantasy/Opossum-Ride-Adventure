@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * NumericalIntegrators — RK4, Symplectic Euler, Velocity Verlet, and Simpson's 1/3 Solvers.
  */

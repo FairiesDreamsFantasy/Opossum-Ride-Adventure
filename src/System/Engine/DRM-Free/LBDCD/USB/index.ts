@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  * 
  * LBDCD USB Multi-Port (USB-A, USB-B, Micro-USB, USB-C) Architecture Bridge
  */

@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  * 
  * LBDCD COM (RS-232 / RS-422 / RS-485 / DB-9 / DB-25) Serial Port Bridge
  */

@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * SpatialBinauralSolver — 3D Binaural Localization, Woodworth-Schlosser ITD,
  * Constant-Power Stereophonic Panning, and Atmospheric High-Frequency Shadowing.

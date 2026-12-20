@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  * 
  * LBDCD VGA (DE-15 / 15-pin D-sub) Analog Video Protocol Bridge
  */

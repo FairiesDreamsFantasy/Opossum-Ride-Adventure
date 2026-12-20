@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  * 
  * Opossum Ride Adventure - Canvas Layout Geometry & DPI Scaler
  * C# (.NET Strong-Type Emulation Bridge)

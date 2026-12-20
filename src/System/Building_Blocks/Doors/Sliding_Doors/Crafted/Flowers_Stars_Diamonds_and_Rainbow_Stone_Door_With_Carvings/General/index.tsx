@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * General Configuration - Flowers, Stars, Diamonds & Rainbow Stone Door With Carvings
  */

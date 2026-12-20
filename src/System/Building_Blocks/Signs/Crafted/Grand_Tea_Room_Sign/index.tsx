@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Crafted Building Block Sign: Grand Tea Room Wall Sign (Manor 1st Floor - Floor Foyer West Wall)
  * - Size: 48 inches x 48 inches (4 ft x 4 ft)

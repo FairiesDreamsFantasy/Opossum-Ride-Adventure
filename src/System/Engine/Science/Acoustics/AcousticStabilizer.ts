@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * AcousticStabilizer — Computer-Science & IEEE 754 Numerical Stabilization Kernel
  * Prevents Web Audio subnormal CPU stalls, GC allocation spikes, parameter zipper noise,
