@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * SpatialStabilizer3D — IEEE 754 Guard, Near-Plane Singularity Prevention, & Vertex Float64 Pool.
  */

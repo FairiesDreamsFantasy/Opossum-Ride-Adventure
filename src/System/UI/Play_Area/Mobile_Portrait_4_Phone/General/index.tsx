@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 import { MobileLayoutStyleType } from "../../../../Registry/UI/Play_Area/Mobile_Portrait_4_Phone";

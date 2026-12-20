@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * SurfaceNormalLighting3D — Cross-Product Normals, Back-Face Culling, & Lambertian Shading.
  */

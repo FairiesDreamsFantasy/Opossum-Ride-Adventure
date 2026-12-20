@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * GeometryCurveEvaluator — Parametric Arcs, Quadratic/Cubic Bezier & Tangent Solvers.
  */

@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * QuaternionKinematics3D — Gimbal-Lock-Free 3-Axis Rotation & SLERP Kernel.
  */

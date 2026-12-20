@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * BoundingVolumeCulling3D — 3D AABB Overlap & View Frustum Sphere Visibility Culling.
  */

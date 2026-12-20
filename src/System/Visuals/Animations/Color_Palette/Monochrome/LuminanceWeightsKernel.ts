@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * LuminanceWeightsKernel — ITU-R BT.601 / BT.709 / CRT Phosphor Transformations.
  */
