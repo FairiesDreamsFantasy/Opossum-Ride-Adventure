@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * FrameBudgetGovernorAI — EWMA Frame-Time Controller for Adaptive Visual LOD & Effect Scaling.
  */

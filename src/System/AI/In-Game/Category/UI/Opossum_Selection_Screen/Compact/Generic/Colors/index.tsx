@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 import { COMPACT_OPOSSUMS_REGISTRY, CompactOpossumDefinition } from "../../../../../../../../../System/Registry/Characters/Opossums/Compact";
