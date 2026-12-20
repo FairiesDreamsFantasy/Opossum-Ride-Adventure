@@ -1,5 +1,5 @@
 @echo off
-REM SPDX-License-Identifier: Apache-2.0
+REM SPDX-License-Identifier: GPL-3.0-or-later
 REM FREEDOS_VERIFY.BAT - FreeDOS / DOS Offline Media & Copyleft Check for Opossum Ride Adventure
 REM Ensures writable CD-R/DVD-R backups and OEM FreeDOS discs run DRM-Free.
 

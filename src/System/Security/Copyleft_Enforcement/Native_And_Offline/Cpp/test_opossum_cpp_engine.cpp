@@ -1,5 +1,5 @@
 /**
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * test_opossum_cpp_engine.cpp — Automated C++17 Verification Harness
  */
@@ -53,6 +53,17 @@ int main() {
   auto vCart = OpossumCopyleftEngine::evaluate(nxCart);
   check(!vCart.isCompliant, "Switch cartridge must be blocked");
   check(vCart.fingerprintId.rfind("DRM-CART-NX-LOTCHECK-", 0) == 0, "Switch prefix match");
+
+  PhysicalMediaContext spoofCart = nxCart;
+  spoofCart.authorizedHomebrew = true;
+  auto vSpoof = OpossumCopyleftEngine::evaluate(spoofCart);
+  check(!vSpoof.isCompliant, "Spoofed homebrew with Switch DRM must remain blocked");
+  check(vSpoof.consumerReport.find("HOMEBREW-SPOOF-REJECTED") != std::string::npos, "Spoof rejected tag");
+
+  PhysicalMediaContext cleanHb;
+  cleanHb.authorizedHomebrew = true;
+  auto vHb = OpossumCopyleftEngine::evaluate(cleanHb);
+  check(vHb.isCompliant && vHb.platformType == "HOMEBREW_DEVICE", "Clean homebrew permitted");
 
   std::cout << "Opossum C++ XCP Trace: " << vXcp.fingerprintId << "\n";
   std::cout << "Opossum C++ Switch Trace: " << vCart.fingerprintId << "\n";

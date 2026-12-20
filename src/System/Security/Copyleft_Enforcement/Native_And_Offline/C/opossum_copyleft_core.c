@@ -1,5 +1,5 @@
 /**
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * opossum_copyleft_core.c — Standalone C99 GNU GPL v3 Copyleft & Physical-Media Forensics Engine
  * for Opossum Ride Adventure.
@@ -78,8 +78,7 @@ int fdf_verify_spdx_header(const char *header_text) {
     memcpy(buf, p, copy_len);
     buf[copy_len] = '\0';
     if (fdf_contains_icase(buf, "SPDX-License-Identifier:") &&
-        (fdf_contains_icase(buf, "GPL-3.0") ||
-         fdf_contains_icase(buf, "Apache-2.0"))) {
+        fdf_contains_icase(buf, "GPL-3.0")) {
       return 1;
     }
     if (!eol) break;
@@ -157,16 +156,8 @@ FdfCopyleftVerdict fdf_evaluate_copyleft(const FdfPhysicalMediaInput *input) {
       input->disc_media_form == FDF_DISC_OEM_OPEN_SOURCE ||
       (input->protection_skipped && input->oem_disc_manufacturer && input->oem_disc_manufacturer[0] != '\0');
 
-  if (input->is_authorized_homebrew) {
-    out.is_compliant = 1;
-    out.platform = FDF_PLATFORM_HOMEBREW_DEVICE;
-    snprintf(out.media_class_code, sizeof(out.media_class_code), "NONE");
-    snprintf(out.subtype_code, sizeof(out.subtype_code), "CLEAN");
-    snprintf(out.fingerprint_id, sizeof(out.fingerprint_id), "NONE");
-    snprintf(out.watermark_tag, sizeof(out.watermark_tag), "DRM-FREE");
-    snprintf(out.summary, sizeof(out.summary), "Authorized Homebrew / Modded Console Permitted");
-    return out;
-  }
+  /* Do NOT short-circuit on `is_authorized_homebrew` before active DRM checks:
+   * hostile DRM wrappers must never be able to stall enforcement by spoofing homebrew. */
 
   /* Rootkit / Stealth Software DRM Drivers */
   {
@@ -271,6 +262,15 @@ FdfCopyleftVerdict fdf_evaluate_copyleft(const FdfPhysicalMediaInput *input) {
 
   if (vector_count == 0) {
     out.is_compliant = 1;
+    if (input->is_authorized_homebrew) {
+      out.platform = FDF_PLATFORM_HOMEBREW_DEVICE;
+      snprintf(out.media_class_code, sizeof(out.media_class_code), "NONE");
+      snprintf(out.subtype_code, sizeof(out.subtype_code), "CLEAN");
+      snprintf(out.fingerprint_id, sizeof(out.fingerprint_id), "NONE");
+      snprintf(out.watermark_tag, sizeof(out.watermark_tag), "DRM-FREE");
+      snprintf(out.summary, sizeof(out.summary), "Authorized Homebrew / Modded Console Permitted");
+      return out;
+    }
     out.platform = (input->medium_type == FDF_MEDIUM_OPTICAL_DISC ||
                     input->medium_type == FDF_MEDIUM_DIGITAL_PACKAGE ||
                     out.is_writable_disc_exempt ||
@@ -341,7 +341,8 @@ FdfCopyleftVerdict fdf_evaluate_copyleft(const FdfPhysicalMediaInput *input) {
   snprintf(out.fingerprint_id, sizeof(out.fingerprint_id), "DRM-%s-%s-%08X",
            out.media_class_code, out.subtype_code, digest);
   snprintf(out.watermark_tag, sizeof(out.watermark_tag), "WM:%s", out.fingerprint_id);
-  snprintf(out.summary, sizeof(out.summary), "Blocked Unauthorized DRM [%s] (%s)",
+  snprintf(out.summary, sizeof(out.summary), "%sBlocked Unauthorized DRM [%s] (%s)",
+           input->is_authorized_homebrew ? "[HOMEBREW-SPOOF-REJECTED] " : "",
            out.fingerprint_id, out.subtype_code);
   return out;
 }

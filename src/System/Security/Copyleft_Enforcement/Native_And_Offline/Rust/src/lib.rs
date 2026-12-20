@@ -1,4 +1,4 @@
-//! SPDX-License-Identifier: Apache-2.0
+//! SPDX-License-Identifier: GPL-3.0-or-later
 //!
 //! `fdf_opossum_copyleft_core` — Memory-safe Rust Physical-Media & Digital-Copy Copyleft Engine
 //! for Opossum Ride Adventure.
@@ -119,8 +119,7 @@ pub fn is_writable_disc_form(form: DiscMediaForm) -> bool {
 pub fn verify_spdx_header(header_text: &str) -> bool {
     header_text.lines().take(24).any(|line| {
         let low = line.to_ascii_lowercase();
-        low.contains("spdx-license-identifier:")
-            && (low.contains("gpl-3.0") || low.contains("apache-2.0"))
+        low.contains("spdx-license-identifier:") && low.contains("gpl-3.0")
     })
 }
 
@@ -134,17 +133,7 @@ pub fn evaluate_copyleft(ctx: &PhysicalMediaContext<'_>) -> ForensicVerdict {
         || matches!(ctx.disc_form, DiscMediaForm::OemOpenSourcePressing)
         || (ctx.protection_skipped && !ctx.oem_disc_manufacturer.trim().is_empty());
 
-    if ctx.authorized_homebrew {
-        return ForensicVerdict {
-            is_compliant: true,
-            platform_type: "HOMEBREW_DEVICE",
-            fingerprint_id: "NONE".to_string(),
-            watermark_tag: "DRM-FREE".to_string(),
-            software_drm_blocked: false,
-            oem_homebrew_disc_exempt: oem_exempt,
-            writable_optical_disc_exempt: writable_exempt,
-        };
-    }
+    // Never bypass active DRM vector scans on `authorized_homebrew` alone.
 
     let has_driver = |needle: &str| -> bool {
         let n = needle.to_ascii_lowercase();
@@ -237,7 +226,9 @@ pub fn evaluate_copyleft(ctx: &PhysicalMediaContext<'_>) -> ForensicVerdict {
     if vectors.is_empty() {
         return ForensicVerdict {
             is_compliant: true,
-            platform_type: if matches!(ctx.medium, MediumKind::OpticalDisc | MediumKind::DigitalPackage)
+            platform_type: if ctx.authorized_homebrew {
+                "HOMEBREW_DEVICE"
+            } else if matches!(ctx.medium, MediumKind::OpticalDisc | MediumKind::DigitalPackage)
                 || writable_exempt
                 || oem_exempt
             {

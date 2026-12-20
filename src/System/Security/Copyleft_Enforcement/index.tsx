@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 import React, { useState } from "react";
@@ -28,7 +28,8 @@ export {
   buildCopyleftWasmBinary,
   isWasmCopyleftEngineActive,
   computeFnv1aViaWasm,
-  evaluateComplianceViaWasm
+  evaluateComplianceViaWasm,
+  WASM_VEC_CLOSED_CONSOLE_SDK
 } from "./Native_And_Offline/WebAssembly/WasmCopyleftBridge";
 
 /**
@@ -100,6 +101,11 @@ export const CopyleftEnforcementNotice: React.FC<{
             {trace.lockMechanisms.length > 0 && (
               <p className="text-amber-200/90 break-words">
                 Detected DRM: {trace.lockMechanisms.join(" | ")}
+              </p>
+            )}
+            {result?.homebrewSpoofAttemptDetected && (
+              <p className="text-red-400 font-bold break-words">
+                Tamper Alert: Spoofed Homebrew flag rejected alongside active DRM lock.
               </p>
             )}
             <div className="flex items-center justify-between pt-1">

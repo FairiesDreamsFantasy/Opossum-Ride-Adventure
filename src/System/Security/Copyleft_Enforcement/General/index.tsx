@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 import {
@@ -57,6 +57,7 @@ export interface CopyleftPlatformCheckResult {
   openFork?: ForkCompatibilityAssessment;
   fingerprintReport?: DRMMediaFingerprintReport;
   drmMatch?: DRMDetectionMatch;
+  homebrewSpoofAttemptDetected?: boolean;
 }
 
 export const COPYLEFT_MESSAGES = {
@@ -174,26 +175,13 @@ export function evaluateCopyleftCompliance(
   const openFork = assessForkCompatibility(snapshot);
   const fingerprintReport = fingerprintUnauthorizedDRMMedia(snapshot);
 
-  // Legitimate open-source homebrew / modded consoles take precedence over stock console wrapper heuristics
-  if (homebrew.isHomebrew) {
-    return {
-      isCompliant: true,
-      platformType: "HOMEBREW_DEVICE",
-      detectedSignature: homebrew.matchedLabel,
-      canRideOpossum: true,
-      drmWatermarkTag: "DRM-FREE",
-      snapshot,
-      browserAndOS,
-      firmwareAndBIOS,
-      oemInstall,
-      homebrew,
-      openFork,
-      fingerprintReport
-    };
-  }
-
+  // Evaluate active DRM detectors FIRST so a hostile DRM wrapper cannot stall
+  // enforcement by spoofing `window.__FDF_HOMEBREW_AUTHENTICATED__` or CFW UA tokens.
+  // Note: `MediaFingerprintAI` already exempts stock `CLOSED_CONSOLE_SDK_LOCK`
+  // heuristics on genuine DRM-free homebrew / modded consoles.
   const drmMatch = runAllUnauthorizedDRMDetectors(snapshot);
   if (drmMatch) {
+    const homebrewSpoofAttemptDetected = homebrew.isHomebrew;
     let enforcementMessage = COPYLEFT_MESSAGES.CLOSED_CONSOLE_DRM;
     let canRideOpossum = false;
 
@@ -226,10 +214,14 @@ export function evaluateCopyleftCompliance(
         break;
     }
 
+    const detectedSignature = homebrewSpoofAttemptDetected
+      ? `${drmMatch.detectedSignature} [HOMEBREW-SPOOF-REJECTED]`
+      : drmMatch.detectedSignature;
+
     return {
       isCompliant: false,
       platformType: drmMatch.platformType,
-      detectedSignature: drmMatch.detectedSignature,
+      detectedSignature,
       enforcementMessage,
       canRideOpossum,
       drmWatermarkTag: fingerprintReport.watermarkFingerprintTag,
@@ -240,7 +232,27 @@ export function evaluateCopyleftCompliance(
       homebrew,
       openFork,
       fingerprintReport,
-      drmMatch
+      drmMatch,
+      homebrewSpoofAttemptDetected
+    };
+  }
+
+  // Legitimate open-source homebrew / modded consoles with ZERO active DRM locks
+  if (homebrew.isHomebrew) {
+    return {
+      isCompliant: true,
+      platformType: "HOMEBREW_DEVICE",
+      detectedSignature: homebrew.matchedLabel,
+      canRideOpossum: true,
+      drmWatermarkTag: "DRM-FREE",
+      snapshot,
+      browserAndOS,
+      firmwareAndBIOS,
+      oemInstall,
+      homebrew,
+      openFork,
+      fingerprintReport,
+      homebrewSpoofAttemptDetected: false
     };
   }
 

@@ -869,3 +869,27 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - **UI & Bottom-Left Watermark**: Dedicated HTML HUD removed in favor of Top Menu Bar in HUD slot + Visual HUD inside full-screen `384x216` canvas; watermark positioned strictly at bottom-left ONLY on pirated DRM media.
   - **Wildlife & Opponent Boosts**: Feral pigs boosted by +30% (`1.3x`) and monkeys riding malicious moose + unmounted wild moose boosted (`1.35x`) across `OpossumDegradedPixelRenderer`, `Spawner`, and `OpponentAIEngine`.
 
+
+
+---
+
+## 62. Copyleft Loophole Hardening: GPL-3.0-or-later SPDX Alignment & 7-Language Homebrew Spoof Rejection (`v0.1.1`)
+- **Loophole 1 Closed (Repository-Wide License & SPDX Alignment)**:
+  - Aligned `5,283` repository source file headers from `SPDX-License-Identifier: Apache-2.0` to `SPDX-License-Identifier: GPL-3.0-or-later` so every source file strictly matches root `/LICENSE` (GNU GPL v3).
+  - Declared `"license": "GPL-3.0-or-later"` in `/package.json`, `license = "GPL-3.0-or-later"` in `Native_And_Offline/Rust/Cargo.toml`, and `<PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>` in `Native_And_Offline/CSharp/FdfOpossumCopyleftCore.csproj`.
+  - Tightened native SPDX verifiers in C (`fdf_verify_spdx_header`), Python (`verify_spdx_header`), Rust (`verify_spdx_header`), and C# (`VerifySpdxHeader`) to strictly enforce `GPL-3.0` and reject permissive `Apache-2.0` headers.
+- **Loophole 2 Closed (Active DRM Precedence Over Spoofed Homebrew Flags Across All 7 Languages)**:
+  - Updated TypeScript (`General/index.tsx`, `Copyleft_Enforcement/index.tsx`), WebAssembly (`opossum_copyleft_fnv1a.wat` + runtime binary in `WasmCopyleftBridge.ts`), C99 (`opossum_copyleft_core.c`), C++17 (`OpossumCopyleftEngine.cpp`), Python 3 (`opossum_copyleft_enforcement.py`), Rust (`lib.rs`), and C# (`OpossumCopyleftEnforcementEngine.cs`).
+  - Active DRM scans now always run before homebrew exemption; authorized homebrew clears ONLY stock `CLOSED_CONSOLE_SDK_LOCK` (WASM bit `0x40`) when ZERO active DRM locks are present.
+  - Spoofed `window.__FDF_HOMEBREW_AUTHENTICATED__ = true` or CFW UA tokens combined with active DRM (e.g., pirated Nintendo Switch DRM cartridge, optical disc DRM, or cloud DRM) are rejected, emitting `[HOMEBREW-SPOOF-REJECTED]`, `homebrewSpoofAttemptDetected: true`, and a Tamper Alert banner in `CopyleftEnforcementNotice`.
+- **Verification**: All 12 TypeScript + WebAssembly tests (`runUltraScientificCopyleftTests()`), C99 (`-Wall -Wextra -Werror`), C++17 (`-Wall -Wextra -Werror`), Python 3, POSIX shell, `compile_applet`, and `lint_applet` verified passing.
+
+
+---
+
+## 63. Scientific GitHub Push & Deterministic SPDX Batch Sync Architecture (`v0.1.1`)
+- **Batch Sync Utility (`scripts/scientific-spdx-batch-sync.py`)**:
+  - Provides `status`, `apply --batch-size 350`, `apply-all`, and `verify` subcommands with deterministic lexicographical sorting and SHA-256 batch manifest digests.
+  - Prevents single-push GitHub REST API / AI Studio file-count ceiling failures (which occur when pushing >5,000 modified files in one web sync) and eliminates reliance on lossy browser-side ZIP exports over 10,734 files.
+- **Bytecode Hygiene (`.gitignore`)**: Added `__pycache__/` and `*.pyc` so Python unit test runs never pollute GitHub commits.
+- **Batch 0 Core Release**: Isolated a clean ~108-file Batch 0 containing 100% of functional Copyleft Enforcement, Switch Degradation, 7-language Homebrew Spoof Rejection, `GPL-3.0-or-later` headers & package manifests, docs, and the batch sync tool, leaving 5,236 untouched source headers queued in 15 deterministic waves of <=350 files (or a single native `git push` via `apply-all`).

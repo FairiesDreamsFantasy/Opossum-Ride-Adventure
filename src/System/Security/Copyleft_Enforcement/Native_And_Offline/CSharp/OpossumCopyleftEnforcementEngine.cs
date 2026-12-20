@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //
 // OpossumCopyleftEnforcementEngine.cs — Standalone C# (.NET 8 / Mono / Godot C# / Unity)
 // Browser-Free Physical Media Forensics for Opossum Ride Adventure.
@@ -119,8 +119,7 @@ namespace Fdf.Opossum.Security.CopyleftEnforcement
             foreach (var line in lines)
             {
                 if (line.Contains("SPDX-License-Identifier:", StringComparison.OrdinalIgnoreCase) &&
-                    (line.Contains("GPL-3.0", StringComparison.OrdinalIgnoreCase) ||
-                     line.Contains("Apache-2.0", StringComparison.OrdinalIgnoreCase)))
+                    line.Contains("GPL-3.0", StringComparison.OrdinalIgnoreCase))
                 {
                     return true;
                 }
@@ -138,14 +137,7 @@ namespace Fdf.Opossum.Security.CopyleftEnforcement
                 ctx.DiscForm == DiscMediaForm.OemOpenSourcePressing ||
                 (ctx.ProtectionSkipped && !string.IsNullOrWhiteSpace(ctx.OemDiscManufacturer));
 
-            if (ctx.AuthorizedHomebrew)
-            {
-                return new ForensicVerdict(
-                    true, "HOMEBREW_DEVICE", "NONE", "DRM-FREE",
-                    false, oemExempt, writableExempt,
-                    "Authorized Homebrew / Modded Console Permitted."
-                );
-            }
+            // Never bypass active DRM vector scans on `AuthorizedHomebrew` alone.
 
             var drivers = ctx.DriverOrFilterNames ?? Array.Empty<string>();
             var sectorFlags = ctx.SectorVerificationFlags ?? Array.Empty<string>();
@@ -217,6 +209,14 @@ namespace Fdf.Opossum.Security.CopyleftEnforcement
 
             if (vectors.Count == 0)
             {
+                if (ctx.AuthorizedHomebrew)
+                {
+                    return new ForensicVerdict(
+                        true, "HOMEBREW_DEVICE", "NONE", "DRM-FREE",
+                        false, oemExempt, writableExempt,
+                        "Authorized Homebrew / Modded Console Permitted."
+                    );
+                }
                 return new ForensicVerdict(
                     true, "LEGITIMATE_DIGITAL_COPY", "NONE", "DRM-FREE",
                     false, oemExempt, writableExempt,
@@ -263,7 +263,7 @@ namespace Fdf.Opossum.Security.CopyleftEnforcement
                 vectors.Contains("DIGITAL_WRAPPER_DRM_LOCK"),
                 oemExempt,
                 writableExempt,
-                $"Trace ID: {fpId} | Blocked DRM: {string.Join(", ", sortedMechs)}"
+                $"{(ctx.AuthorizedHomebrew ? "[HOMEBREW-SPOOF-REJECTED] " : "")}Trace ID: {fpId} | Blocked DRM: {string.Join(", ", sortedMechs)}"
             );
         }
     }

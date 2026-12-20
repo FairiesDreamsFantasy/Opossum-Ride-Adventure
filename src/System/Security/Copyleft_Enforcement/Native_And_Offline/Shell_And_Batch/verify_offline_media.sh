@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: GPL-3.0-or-later
 # verify_offline_media.sh — Portable POSIX Offline Physical Disc & Folder Auditor
 # for Opossum Ride Adventure.
 # Usage: ./verify_offline_media.sh <mount_or_directory_path> [--oem-skipped]

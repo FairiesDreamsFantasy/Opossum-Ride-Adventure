@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: GPL-3.0-or-later
 """
 opossum_copyleft_enforcement.py — Offline Python 3 Physical-Media & Digital-Copy Forensics Engine
 for Opossum Ride Adventure (GNU GPL v3 Section 6 Anti-Tivoization).
@@ -81,9 +81,7 @@ def fnv1a_32(canonical: str) -> int:
 def verify_spdx_header(header_text: str) -> bool:
     for line in header_text.splitlines()[:24]:
         low = line.lower()
-        if "spdx-license-identifier:" in low and (
-            "gpl-3.0" in low or "apache-2.0" in low
-        ):
+        if "spdx-license-identifier:" in low and "gpl-3.0" in low:
             return True
     return False
 
@@ -99,19 +97,7 @@ def evaluate_copyleft(desc: PhysicalMediaDescriptor) -> CopyleftVerdict:
         or (desc.protection_skipped and bool(desc.oem_disc_manufacturer.strip()))
     )
 
-    if desc.authorized_homebrew:
-        return CopyleftVerdict(
-            is_compliant=True,
-            platform_type="HOMEBREW_DEVICE",
-            fingerprint_id="NONE",
-            watermark_tag="DRM-FREE",
-            software_drm_blocked=False,
-            oem_homebrew_disc_exempt=oem_exempt,
-            writable_optical_disc_exempt=writable_exempt,
-            active_vectors=(),
-            mechanism_codes=(),
-            consumer_report="Authorized Homebrew / Modded Console Permitted.",
-        )
+    # Never bypass active DRM checks on `authorized_homebrew` alone.
 
     autorun = desc.autorun_target.lower()
     drivers = [d.lower() for d in desc.driver_or_filter_names]
@@ -196,6 +182,19 @@ def evaluate_copyleft(desc: PhysicalMediaDescriptor) -> CopyleftVerdict:
             add_mech("DIGILOCK")
 
     if not vectors:
+        if desc.authorized_homebrew:
+            return CopyleftVerdict(
+                is_compliant=True,
+                platform_type="HOMEBREW_DEVICE",
+                fingerprint_id="NONE",
+                watermark_tag="DRM-FREE",
+                software_drm_blocked=False,
+                oem_homebrew_disc_exempt=oem_exempt,
+                writable_optical_disc_exempt=writable_exempt,
+                active_vectors=(),
+                mechanism_codes=(),
+                consumer_report="Authorized Homebrew / Modded Console Permitted.",
+            )
         is_clean_local_or_disc = (
             desc.medium_type in {"OPTICAL_DISC", "DIGITAL_PACKAGE"}
             or desc.distribution_source in LEGITIMATE_SOURCES
@@ -247,7 +246,10 @@ def evaluate_copyleft(desc: PhysicalMediaDescriptor) -> CopyleftVerdict:
         writable_optical_disc_exempt=writable_exempt,
         active_vectors=sorted_vecs,
         mechanism_codes=sorted_mechs,
-        consumer_report=f"Trace ID: {fp_id} | Medium: {media_class} | Blocked DRM: {', '.join(sorted_mechs)}",
+        consumer_report=(
+            f"{'[HOMEBREW-SPOOF-REJECTED] ' if desc.authorized_homebrew else ''}"
+            f"Trace ID: {fp_id} | Medium: {media_class} | Blocked DRM: {', '.join(sorted_mechs)}"
+        ),
     )
 
 

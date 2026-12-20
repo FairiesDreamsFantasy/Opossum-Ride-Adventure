@@ -1,5 +1,5 @@
 /**
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * test_opossum_c_core.c — Automated Verification Suite for C99 Opossum Copyleft Core Engine
  */
@@ -88,9 +88,35 @@ int main(void) {
     printf("Opossum C Switch Trace: %s (%s)\n", v.fingerprint_id, v.watermark_tag);
   }
 
+  {
+    const char *flags[] = {"CART_LOTCHECK_SIG"};
+    FdfPhysicalMediaInput spoof;
+    FdfCopyleftVerdict v;
+    memset(&spoof, 0, sizeof(spoof));
+    spoof.medium_type = FDF_MEDIUM_CARTRIDGE;
+    spoof.is_authorized_homebrew = 1;
+    spoof.sector_flags = flags;
+    spoof.sector_flag_count = 1;
+    v = fdf_evaluate_copyleft(&spoof);
+    ok &= assert_true(v.is_compliant == 0, "Spoofed homebrew with Switch DRM must be blocked");
+    ok &= assert_true(strstr(v.summary, "HOMEBREW-SPOOF-REJECTED") != NULL, "Spoof rejection noted");
+  }
+
+  {
+    FdfPhysicalMediaInput clean_hb;
+    FdfCopyleftVerdict v;
+    memset(&clean_hb, 0, sizeof(clean_hb));
+    clean_hb.is_authorized_homebrew = 1;
+    v = fdf_evaluate_copyleft(&clean_hb);
+    ok &= assert_true(v.is_compliant == 1 && v.platform == FDF_PLATFORM_HOMEBREW_DEVICE, "Clean homebrew permitted");
+  }
+
   ok &= assert_true(
-      fdf_verify_spdx_header("/* SPDX-License-Identifier: Apache-2.0 */\n") == 1,
-      "SPDX Apache-2.0 check");
+      fdf_verify_spdx_header("/* SPDX-License-Identifier: GPL-3.0-or-later */\n") == 1,
+      "SPDX GPL-3.0-or-later check");
+  ok &= assert_true(
+      fdf_verify_spdx_header("/* SPDX-License-Identifier: Apache-2.0 */\n") == 0,
+      "SPDX permissive Apache-2.0 must not satisfy GPL copyleft check");
 
   if (!ok) return 1;
   printf("ALL OPOSSUM C99 COPYLEFT TESTS PASSED\n");

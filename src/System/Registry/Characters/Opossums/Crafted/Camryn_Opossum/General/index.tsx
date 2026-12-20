@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 import { CAMRYN_OPOSSUM_GENERAL } from "../../../../../../../Characters/Opossums/Camryn_Opossum/General";

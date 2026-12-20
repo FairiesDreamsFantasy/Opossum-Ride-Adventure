@@ -1,5 +1,5 @@
 /**
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * OpossumCopyleftEngine.cpp — C++17 Physical-Media Forensics & Copyleft Engine
  * for Opossum Ride Adventure.
@@ -73,14 +73,7 @@ ForensicVerdict OpossumCopyleftEngine::evaluate(const PhysicalMediaContext &ctx)
       ctx.discForm == DiscMediaForm::OemOpenSourcePressing ||
       (ctx.protectionSkipped && !ctx.oemDiscManufacturer.empty());
 
-  if (ctx.authorizedHomebrew) {
-    v.isCompliant = true;
-    v.platformType = "HOMEBREW_DEVICE";
-    v.fingerprintId = "NONE";
-    v.watermarkTag = "DRM-FREE";
-    v.consumerReport = "Authorized Homebrew / Modded Console Permitted.";
-    return v;
-  }
+  // Never bypass active DRM vector scans on `authorizedHomebrew` alone.
 
   auto hasDriver = [&](const std::string &needle) {
     if (containsIcase(ctx.autorunTarget, needle)) return true;
@@ -164,6 +157,13 @@ ForensicVerdict OpossumCopyleftEngine::evaluate(const PhysicalMediaContext &ctx)
 
   if (vecSet.empty()) {
     v.isCompliant = true;
+    if (ctx.authorizedHomebrew) {
+      v.platformType = "HOMEBREW_DEVICE";
+      v.fingerprintId = "NONE";
+      v.watermarkTag = "DRM-FREE";
+      v.consumerReport = "Authorized Homebrew / Modded Console Permitted.";
+      return v;
+    }
     bool localOrDisc =
         ctx.medium == MediumKind::OpticalDisc ||
         ctx.medium == MediumKind::DigitalPackage ||
@@ -228,7 +228,9 @@ ForensicVerdict OpossumCopyleftEngine::evaluate(const PhysicalMediaContext &ctx)
 
   v.fingerprintId = fp.str();
   v.watermarkTag = "WM:" + v.fingerprintId;
-  v.consumerReport = "Trace ID: " + v.fingerprintId + " | Blocked DRM: " + joinedMechs;
+  v.consumerReport =
+      std::string(ctx.authorizedHomebrew ? "[HOMEBREW-SPOOF-REJECTED] " : "") +
+      "Trace ID: " + v.fingerprintId + " | Blocked DRM: " + joinedMechs;
   return v;
 }
 

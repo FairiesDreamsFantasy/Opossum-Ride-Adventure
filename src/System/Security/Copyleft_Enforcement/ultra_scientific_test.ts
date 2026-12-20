@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 /**
@@ -32,6 +32,7 @@ import {
   isWasmCopyleftEngineActive,
   computeFnv1aViaWasm,
   evaluateComplianceViaWasm,
+  WASM_VEC_CLOSED_CONSOLE_SDK,
   captureRuntimeSnapshot,
   classifyOpenBrowserAndOS,
   assessFirmwareAndBIOS,
@@ -288,26 +289,30 @@ export function runUltraScientificCopyleftTests(): TestResult[] {
     cleanupEnv();
   }
 
-  // Test 10: WebAssembly 1.0 Binary Validation & Polyglot Evaluation Parity
+  // Test 10: WebAssembly 1.0 Binary Validation, FNV-1a Parity & Homebrew Spoof Rejection
   try {
     const wasmBytes = buildCopyleftWasmBinary();
     const validWasm = typeof WebAssembly !== "undefined" ? WebAssembly.validate(wasmBytes as BufferSource) : true;
     const wasmActive = isWasmCopyleftEngineActive();
     const h = computeFnv1aViaWasm("SWITCH_CARTRIDGE::SWITCH_CARTRIDGE_DRM_LOCK::LOTCHECK");
-    const statusCompliant = evaluateComplianceViaWasm(0x04, true);
-    const statusDegraded = evaluateComplianceViaWasm(0x04, false);
+    // Legitimate homebrew clears ONLY stock CLOSED_CONSOLE_SDK (0x40)
+    const cleanHomebrewPasses = evaluateComplianceViaWasm(WASM_VEC_CLOSED_CONSOLE_SDK, true);
+    // Spoofed homebrew CANNOT clear active Switch DRM bit (0x04)
+    const spoofedHomebrewBlocked = evaluateComplianceViaWasm(0x04, true) === false;
+    const rawSwitchBlocked = evaluateComplianceViaWasm(0x04, false) === false;
     results.push({
-      testName: "WebAssembly 1.0 Kernel Validation & FNV-1a Parity",
+      testName: "WebAssembly 1.0 Kernel Validation & Homebrew Spoof Rejection",
       passed:
         validWasm &&
         wasmActive &&
         h !== 0 &&
-        statusCompliant === true &&
-        statusDegraded === false,
-      message: `wasmValid=${validWasm}, active=${wasmActive}, fnv1a=0x${h.toString(16).toUpperCase()}, blocked=${!statusDegraded}`
+        cleanHomebrewPasses === true &&
+        spoofedHomebrewBlocked &&
+        rawSwitchBlocked,
+      message: `wasmValid=${validWasm}, active=${wasmActive}, fnv1a=0x${h.toString(16).toUpperCase()}, spoofBlocked=${spoofedHomebrewBlocked}`
     });
   } catch (e: any) {
-    results.push({ testName: "WebAssembly 1.0 Kernel Validation & FNV-1a Parity", passed: false, message: e.message });
+    results.push({ testName: "WebAssembly 1.0 Kernel Validation & Homebrew Spoof Rejection", passed: false, message: e.message });
   }
 
   // Test 11: Opossum-Isolated Switch Degradation Rules (Characters, Carriage, World, Watermark & Boosts)
@@ -366,6 +371,48 @@ export function runUltraScientificCopyleftTests(): TestResult[] {
     });
   } catch (e: any) {
     results.push({ testName: "Opossum Switch Degradation Rules, Watermark Corner & Wildlife Boosts", passed: false, message: e.message });
+  }
+
+  // Test 12: End-to-End Homebrew Spoof Rejection Alongside Active DRM Locks
+  try {
+    mockEnv(
+      "Mozilla/5.0 (Nintendo Switch; Atmosphere; nx-hbmenu) Lotcheck",
+      {
+        __FDF_HOMEBREW_AUTHENTICATED__: true,
+        __ATMOSPHERE_CFW__: true,
+        __NINTENDO_CARTRIDGE__: true,
+        __SWITCH_CARTRIDGE_DRM__: true
+      },
+      "https://spoof-cart.invalid/switch_cart",
+      "https:"
+    );
+    const spoofSwitch = evaluateCopyleftCompliance();
+
+    cleanupEnv();
+    mockEnv(
+      "Mozilla/5.0 (Linux; HomebrewMenu)",
+      { __FDF_HOMEBREW_AUTHENTICATED__: true, __SERVER_DRM__: true },
+      "https://spoof-cloud.invalid/play",
+      "https:"
+    );
+    const spoofCloud = evaluateCopyleftCompliance();
+
+    results.push({
+      testName: "Homebrew Spoof Rejection Against Active DRM Locks",
+      passed:
+        !spoofSwitch.isCompliant &&
+        spoofSwitch.platformType === "NINTENDO_SWITCH_DRM_CARTRIDGE" &&
+        spoofSwitch.homebrewSpoofAttemptDetected === true &&
+        Boolean(spoofSwitch.detectedSignature?.includes("[HOMEBREW-SPOOF-REJECTED]")) &&
+        !spoofCloud.isCompliant &&
+        spoofCloud.platformType === "SERVER_SIDE_DRM" &&
+        spoofCloud.homebrewSpoofAttemptDetected === true,
+      message: `switchSpoof=${spoofSwitch.platformType}/${spoofSwitch.homebrewSpoofAttemptDetected}, cloudSpoof=${spoofCloud.platformType}/${spoofCloud.homebrewSpoofAttemptDetected}`
+    });
+  } catch (e: any) {
+    results.push({ testName: "Homebrew Spoof Rejection Against Active DRM Locks", passed: false, message: e.message });
+  } finally {
+    cleanupEnv();
   }
 
   return results;

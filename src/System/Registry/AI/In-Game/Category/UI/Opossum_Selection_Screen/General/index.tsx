@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 import { getOpossumPreviewConfig } from "../../../../../../../AI/In-Game/Category/UI/Opossum_Selection_Screen/General";

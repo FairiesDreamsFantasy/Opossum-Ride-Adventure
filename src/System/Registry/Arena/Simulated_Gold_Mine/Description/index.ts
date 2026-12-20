@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 import { SIMULATED_GOLD_MINE_DESCRIPTION } from "../../../../../Arena/Simulated_Gold_Mine/Description";

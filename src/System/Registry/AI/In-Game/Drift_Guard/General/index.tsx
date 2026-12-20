@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  * 
  * System/Registry/AI/In-Game/Drift_Guard/General
  * Registry Metadata & Telemetry Definitions for Universal Anti-Drift Matrix

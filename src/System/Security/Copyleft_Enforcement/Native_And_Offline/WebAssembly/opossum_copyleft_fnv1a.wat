@@ -1,4 +1,4 @@
-;; SPDX-License-Identifier: Apache-2.0
+;; SPDX-License-Identifier: GPL-3.0-or-later
 ;;
 ;; opossum_copyleft_fnv1a.wat — WebAssembly 1.0 Module for FNV-1a Media Fingerprinting
 ;; & DRM Vector Compliance Evaluation (Zero PII, 100% Offline & Browser/WASI Safe)
@@ -32,10 +32,11 @@
     (local.get $hash)
   )
 
-  ;; Returns 1 if authorized homebrew != 0 OR active DRM vector bitmask == 0; else 0.
+  ;; Authorized homebrew ONLY exempts stock CLOSED_CONSOLE_SDK bit (0x40);
+  ;; active hardware/media/software DRM bits can NEVER be bypassed by homebrew flags.
   (func (export "evaluate_vector_compliance") (param $vector_mask i32) (param $is_homebrew i32) (result i32)
     (if (result i32) (i32.ne (local.get $is_homebrew) (i32.const 0))
-      (then (i32.const 1))
+      (then (i32.eqz (i32.and (local.get $vector_mask) (i32.const -65))))
       (else (i32.eqz (local.get $vector_mask)))
     )
   )

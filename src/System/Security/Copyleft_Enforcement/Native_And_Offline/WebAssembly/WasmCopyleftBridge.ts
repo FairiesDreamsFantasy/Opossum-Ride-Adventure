@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Opossum Ride Adventure — WebAssembly 1.0 Binary Builder & Synchronous Execution Bridge
  * corresponding 1:1 to `opossum_copyleft_fnv1a.wat`.
@@ -101,13 +101,17 @@ export function buildCopyleftWasmBinary(): Uint8Array {
     0x0b
   ];
 
+  // evalBody: if (is_homebrew != 0) return ((vector_mask & ~0x40) == 0); else return (vector_mask == 0);
   const evalBody = [
     0x00,
     0x20, 0x01,
     0x41, 0x00,
     0x47,
     0x04, 0x7f,
-      0x41, 0x01,
+      0x20, 0x00,
+      0x41, ...encodeSleb128(~0x40),
+      0x71,
+      0x45,
     0x05,
       0x20, 0x00,
       0x45,
@@ -177,6 +181,8 @@ export function computeFnv1aViaWasm(canonical: string): number {
   return hash >>> 0;
 }
 
+export const WASM_VEC_CLOSED_CONSOLE_SDK = 0x40;
+
 export function evaluateComplianceViaWasm(
   vectorBitmask: number,
   isAuthorizedHomebrew: boolean
@@ -185,5 +191,8 @@ export function evaluateComplianceViaWasm(
   if (exports) {
     return exports.evaluate_vector_compliance(vectorBitmask | 0, isAuthorizedHomebrew ? 1 : 0) === 1;
   }
-  return isAuthorizedHomebrew || vectorBitmask === 0;
+  const effectiveMask = isAuthorizedHomebrew
+    ? (vectorBitmask & ~WASM_VEC_CLOSED_CONSOLE_SDK)
+    : vectorBitmask;
+  return effectiveMask === 0;
 }

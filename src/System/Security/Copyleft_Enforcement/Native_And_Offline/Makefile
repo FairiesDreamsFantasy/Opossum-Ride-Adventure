@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Build & Verify Multi-Language Copyleft Enforcement Offline Core (Opossum Ride Adventure)
 
 CC ?= gcc

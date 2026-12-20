@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 /// SPDX License & Copyleft Header Verification in Rust
 
 pub fn contains_spdx_identifier(header_text: &str, allowed_ids: &[&str]) -> bool {

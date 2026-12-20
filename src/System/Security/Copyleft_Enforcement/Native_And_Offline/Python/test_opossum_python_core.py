@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Automated Python 3 Verification Suite for Opossum Ride Adventure Offline Copyleft Enforcement."""
 
 import os
@@ -66,7 +66,20 @@ def main() -> None:
         dirty_res = scan_directory_for_drm_artifacts(tmpdir)
         assert not dirty_res.is_compliant and dirty_res.fingerprint_id.startswith("DRM-DISC-SAFEDISC-")
 
-    assert verify_spdx_header("# SPDX-License-Identifier: Apache-2.0\n")
+    v_spoof = evaluate_copyleft(
+        PhysicalMediaDescriptor(
+            medium_type="CARTRIDGE",
+            authorized_homebrew=True,
+            sector_verification_flags=("CART_LOTCHECK_SIG",),
+        )
+    )
+    assert not v_spoof.is_compliant and "HOMEBREW-SPOOF-REJECTED" in v_spoof.consumer_report
+
+    v_hb = evaluate_copyleft(PhysicalMediaDescriptor(authorized_homebrew=True))
+    assert v_hb.is_compliant and v_hb.platform_type == "HOMEBREW_DEVICE"
+
+    assert verify_spdx_header("# SPDX-License-Identifier: GPL-3.0-or-later\n")
+    assert not verify_spdx_header("# SPDX-License-Identifier: Apache-2.0\n")
     print(f"Opossum Python XCP Trace: {v_xcp.fingerprint_id}")
     print(f"Opossum Python Switch Trace: {v_nx.fingerprint_id}")
     print("ALL OPOSSUM PYTHON 3 COPYLEFT TESTS PASSED")

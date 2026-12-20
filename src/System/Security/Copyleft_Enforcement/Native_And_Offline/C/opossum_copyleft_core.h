@@ -1,5 +1,5 @@
 /**
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * opossum_copyleft_core.h — Standalone C99 GNU GPL v3 Copyleft & Physical-Media Forensics Engine
  * for Opossum Ride Adventure.

@@ -2,6 +2,7 @@
   "name": "react-example",
   "private": true,
   "version": "0.1.1",
+  "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
     "dev": "node scripts/server-sentinel.js && tsx server.ts",
