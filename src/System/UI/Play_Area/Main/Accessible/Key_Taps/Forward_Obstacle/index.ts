@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  * 
  * Dynamic Forward Spatial Navigation & Obstacle Calculation Engine
  * Calculates real-time distance to doors, portals, boundaries, and obstacles
