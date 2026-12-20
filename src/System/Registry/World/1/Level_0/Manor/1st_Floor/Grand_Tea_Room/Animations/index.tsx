@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 import { RenderGrandTeaRoomEastWall } from "../../../../../../../../../World/1/Levels/Level_0/Manor/1st_Floor/Grand_Tea_Room/Animations/East";
