@@ -1,0 +1,17 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { OpenOSProfile } from "../FreeDOS";
+
+export const ANDROID_OS_PROFILES: readonly OpenOSProfile[] = [
+  { id: "grapheneos", label: "GrapheneOS", openSourceKernel: true, tokens: ["grapheneos"] },
+  { id: "lineageos", label: "LineageOS", openSourceKernel: true, tokens: ["lineageos"] },
+  { id: "android", label: "Android / AOSP", openSourceKernel: true, tokens: ["android"] }
+] as const;
+
+export function isAndroidOS(userAgent = "", platform = ""): boolean {
+  const signal = `${userAgent} ${platform}`.toLowerCase();
+  return ANDROID_OS_PROFILES.some((p) => p.tokens.some((t) => signal.includes(t)));
+}

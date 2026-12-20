@@ -857,3 +857,15 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 ## 60. Landing Page GitHub Source Code Button (`v0.1.1`)
 - **Registry Configuration (`src/System/Registry/Landing_Page/index.tsx`)**: Added `LandingPageRegistry.sourceCodeRepository` (`id: "Explore_Source_Code_GitHub_Button"`, `label: "Explore Source Code On GitHub"`, `url: "https://github.com/FairiesDreamsFantasy/Opossum-Ride-Adventure"`, `target: "_blank"`, `rel: "noopener noreferrer"`).
 - **Landing Page UI (`src/System/UI/Landing_Page/index.tsx`)**: Added `<button>Explore Source Code On GitHub</button>` exclusively on the Landing Page immediately below `"Keyboard Commands"`, opening the repository URL in a new window via an anchor ref without altering any other Landing Page content.
+
+---
+
+## 61. Modular Copyleft Enforcement & Opossum Switch Degradation (`v0.1.1`)
+- **Isolated Subsystems (`src/System/Security/Copyleft_Enforcement/`)**:
+  - Added `Environment/`, `Browsers_And_OS/`, `Firmware_And_BIOS/`, `Homebrew_And_Modded_Consoles/`, `Open_Forks/`, `Native_And_Offline/` (WASM `.wat` + runtime binary, C, C++, Python, Rust, C#, FreeDOS Batch, Shell with bit-exact FNV-1a parity), `DRM_Media_Fingerprint/`, `DRM_Detectors/`, and `Switch_Degradation/`, strictly branded and isolated to Opossum Ride Adventure (`https://arcade.fairiesdreamsfantasy.com/Opossum_Ride_Adventure/`).
+- **Pirated Switch DRM Cartridge Controlled Degradation (`NINTENDO_SWITCH_DRM_CARTRIDGE`)**:
+  - **4 Replacement Riders (`Josh`, `Simone`, `Joseph`, `Susan`)**: `Josh` and `Simone` ride generic gray opossums (24" Jill / 12" Jack proportions); `Joseph` and `Susan` cannot ride opossums directly and toggle between Walk Alongside Only (POV) and a "Babylonian" wooden carriage pulled by a generic gray opossum.
+  - **Christian / "Babylon" World Replacements**: Manor swapped for a 100x100 ft Christian Home; Tea Room swapped for a Christian Prayer & Hymn Hall (no tea, no Dynamic Picture Frame); Garden swapped for 13 Christian Path Levels (`maxArenaLevels: 13`) featuring Level 1's 84-inch Rainbow-Winged Babylon-Free Fairy carrying the Anti-DRM Sign.
+  - **UI & Bottom-Left Watermark**: Dedicated HTML HUD removed in favor of Top Menu Bar in HUD slot + Visual HUD inside full-screen `384x216` canvas; watermark positioned strictly at bottom-left ONLY on pirated DRM media.
+  - **Wildlife & Opponent Boosts**: Feral pigs boosted by +30% (`1.3x`) and monkeys riding malicious moose + unmounted wild moose boosted (`1.35x`) across `OpossumDegradedPixelRenderer`, `Spawner`, and `OpponentAIEngine`.
+

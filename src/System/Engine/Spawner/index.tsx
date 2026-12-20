@@ -19,6 +19,10 @@ import { isWildernessPlaceId } from "../../AI/In-Game/Category/Accessibility/Nar
 import { TRIANGULAR_STONE_FENCE_SPEC } from "../../Building_Blocks/Triangular_Stone_Fence";
 import { CORE_GOAT_CAMEOS, GOAT_KIDS } from "../../../Characters/Goats";
 import { GOAT_PASTURE_BOUNDS } from "../../AI/In-Game/Category/Animal/Goat";
+import {
+  isPiratedSwitchCartridge,
+  PIRATED_SWITCH_CARTRIDGE_CONFIG
+} from "../../Security/Copyleft_Enforcement";
 
 export { MOOSE_BABYLON_NAMES, MONKEY_BABYLON_NAMES };
 
@@ -252,9 +256,12 @@ export const Spawner = {
 
       const inclusionProfile = FeralPigArenaInclusionEngine.getInclusionProfileForArena(arenaType, levelObj.placeId);
       
-      // Calculate pig population based on target distance and density multiplier
+      // Calculate pig population based on target distance and density multiplier (+30% on pirated Switch DRM cartridges)
       const baseSpacing = 90 / (inclusionProfile.spawnDensityMultiplier || 1.0);
-      const pigCount = Math.floor((levelObj.targetDistance - 60) / baseSpacing);
+      const basePigCount = Math.floor((levelObj.targetDistance - 60) / baseSpacing);
+      const pigCount = isPiratedSwitchCartridge()
+        ? Math.ceil(basePigCount * PIRATED_SWITCH_CARTRIDGE_CONFIG.feralPigBoostMultiplier)
+        : basePigCount;
 
       for (let i = 0; i < pigCount; i++) {
         const gender: "Boar" | "Sow" = inclusionProfile.allowedGenders[i % inclusionProfile.allowedGenders.length];
