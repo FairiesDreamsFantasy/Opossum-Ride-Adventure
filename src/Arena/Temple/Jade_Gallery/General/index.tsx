@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 import { JADE_GALLERY_DESCRIPTION, JADE_GALLERY_DIMENSIONS } from "../Description";
