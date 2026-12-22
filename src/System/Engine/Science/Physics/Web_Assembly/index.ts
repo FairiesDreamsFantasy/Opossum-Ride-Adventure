@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  * 
  * WebAssembly 64-Bit Physics & DSP Engine Bridge
  * Interfaces directly with Assets/C/index.c compiled WebAssembly module (/Assets/Web_Assembly/index.wasm).

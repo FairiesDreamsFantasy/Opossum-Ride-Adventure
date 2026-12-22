@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 export const playBass = (ctx: AudioContext, dest: AudioNode, volume: number = 0.8, time?: number) => {

@@ -857,3 +857,39 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 ## 60. Landing Page GitHub Source Code Button (`v0.1.1`)
 - **Registry Configuration (`src/System/Registry/Landing_Page/index.tsx`)**: Added `LandingPageRegistry.sourceCodeRepository` (`id: "Explore_Source_Code_GitHub_Button"`, `label: "Explore Source Code On GitHub"`, `url: "https://github.com/FairiesDreamsFantasy/Opossum-Ride-Adventure"`, `target: "_blank"`, `rel: "noopener noreferrer"`).
 - **Landing Page UI (`src/System/UI/Landing_Page/index.tsx`)**: Added `<button>Explore Source Code On GitHub</button>` exclusively on the Landing Page immediately below `"Keyboard Commands"`, opening the repository URL in a new window via an anchor ref without altering any other Landing Page content.
+
+---
+
+## 61. Modular Copyleft Enforcement & Opossum Switch Degradation (`v0.1.1`)
+- **Isolated Subsystems (`src/System/Security/Copyleft_Enforcement/`)**:
+  - Added `Environment/`, `Browsers_And_OS/`, `Firmware_And_BIOS/`, `Homebrew_And_Modded_Consoles/`, `Open_Forks/`, `Native_And_Offline/` (WASM `.wat` + runtime binary, C, C++, Python, Rust, C#, FreeDOS Batch, Shell with bit-exact FNV-1a parity), `DRM_Media_Fingerprint/`, `DRM_Detectors/`, and `Switch_Degradation/`, strictly branded and isolated to Opossum Ride Adventure (`https://arcade.fairiesdreamsfantasy.com/Opossum_Ride_Adventure/`).
+- **Pirated Switch DRM Cartridge Controlled Degradation (`NINTENDO_SWITCH_DRM_CARTRIDGE`)**:
+  - **4 Replacement Riders (`Josh`, `Simone`, `Joseph`, `Susan`)**: `Josh` and `Simone` ride generic gray opossums (24" Jill / 12" Jack proportions); `Joseph` and `Susan` cannot ride opossums directly and toggle between Walk Alongside Only (POV) and a "Babylonian" wooden carriage pulled by a generic gray opossum.
+  - **Christian / "Babylon" World Replacements**: Manor swapped for a 100x100 ft Christian Home; Tea Room swapped for a Christian Prayer & Hymn Hall (no tea, no Dynamic Picture Frame); Garden swapped for 13 Christian Path Levels (`maxArenaLevels: 13`) featuring Level 1's 84-inch Rainbow-Winged Babylon-Free Fairy carrying the Anti-DRM Sign.
+  - **UI & Bottom-Left Watermark**: Dedicated HTML HUD removed in favor of Top Menu Bar in HUD slot + Visual HUD inside full-screen `384x216` canvas; watermark positioned strictly at bottom-left ONLY on pirated DRM media.
+  - **Wildlife & Opponent Boosts**: Feral pigs boosted by +30% (`1.3x`) and monkeys riding malicious moose + unmounted wild moose boosted (`1.35x`) across `OpossumDegradedPixelRenderer`, `Spawner`, and `OpponentAIEngine`.
+
+
+
+---
+
+## 62. Copyleft Loophole Hardening: GPL-3.0-or-later SPDX Alignment & 7-Language Homebrew Spoof Rejection (`v0.1.1`)
+- **Loophole 1 Closed (Repository-Wide License & SPDX Alignment)**:
+  - Aligned `5,283` repository source file headers from `SPDX-License-Identifier: Apache-2.0` to `SPDX-License-Identifier: GPL-3.0-or-later` so every source file strictly matches root `/LICENSE` (GNU GPL v3).
+  - Declared `"license": "GPL-3.0-or-later"` in `/package.json`, `license = "GPL-3.0-or-later"` in `Native_And_Offline/Rust/Cargo.toml`, and `<PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>` in `Native_And_Offline/CSharp/FdfOpossumCopyleftCore.csproj`.
+  - Tightened native SPDX verifiers in C (`fdf_verify_spdx_header`), Python (`verify_spdx_header`), Rust (`verify_spdx_header`), and C# (`VerifySpdxHeader`) to strictly enforce `GPL-3.0` and reject permissive `Apache-2.0` headers.
+- **Loophole 2 Closed (Active DRM Precedence Over Spoofed Homebrew Flags Across All 7 Languages)**:
+  - Updated TypeScript (`General/index.tsx`, `Copyleft_Enforcement/index.tsx`), WebAssembly (`opossum_copyleft_fnv1a.wat` + runtime binary in `WasmCopyleftBridge.ts`), C99 (`opossum_copyleft_core.c`), C++17 (`OpossumCopyleftEngine.cpp`), Python 3 (`opossum_copyleft_enforcement.py`), Rust (`lib.rs`), and C# (`OpossumCopyleftEnforcementEngine.cs`).
+  - Active DRM scans now always run before homebrew exemption; authorized homebrew clears ONLY stock `CLOSED_CONSOLE_SDK_LOCK` (WASM bit `0x40`) when ZERO active DRM locks are present.
+  - Spoofed `window.__FDF_HOMEBREW_AUTHENTICATED__ = true` or CFW UA tokens combined with active DRM (e.g., pirated Nintendo Switch DRM cartridge, optical disc DRM, or cloud DRM) are rejected, emitting `[HOMEBREW-SPOOF-REJECTED]`, `homebrewSpoofAttemptDetected: true`, and a Tamper Alert banner in `CopyleftEnforcementNotice`.
+- **Verification**: All 12 TypeScript + WebAssembly tests (`runUltraScientificCopyleftTests()`), C99 (`-Wall -Wextra -Werror`), C++17 (`-Wall -Wextra -Werror`), Python 3, POSIX shell, `compile_applet`, and `lint_applet` verified passing.
+
+
+---
+
+## 63. Scientific GitHub Push & Deterministic SPDX Batch Sync Architecture (`v0.1.1`)
+- **Batch Sync Utility (`scripts/scientific-spdx-batch-sync.py`)**:
+  - Provides `status`, `apply --batch-size 350`, `apply-all`, and `verify` subcommands with deterministic lexicographical sorting and SHA-256 batch manifest digests.
+  - Prevents single-push GitHub REST API / AI Studio file-count ceiling failures (which occur when pushing >5,000 modified files in one web sync) and eliminates reliance on lossy browser-side ZIP exports over 10,734 files.
+- **Bytecode Hygiene (`.gitignore`)**: Added `__pycache__/` and `*.pyc` so Python unit test runs never pollute GitHub commits.
+- **Batch 0 Core Release**: Isolated a clean ~108-file Batch 0 containing 100% of functional Copyleft Enforcement, Switch Degradation, 7-language Homebrew Spoof Rejection, `GPL-3.0-or-later` headers & package manifests, docs, and the batch sync tool, leaving 5,236 untouched source headers queued in 15 deterministic waves of <=350 files (or a single native `git push` via `apply-all`).

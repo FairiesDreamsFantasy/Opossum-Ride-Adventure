@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 export const GeminiEngineScienceRendererGeneral = { systemName: "Gemini AI Engine Science Renderer General Subsystem" };

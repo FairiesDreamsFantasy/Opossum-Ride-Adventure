@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Dedicated 2D Blueprint and 3D Perspective Renderer for World 2 Level 0:
  * - Temple Courtyard (4000x3000 ft, 25 ft stone block walls, 007-inspired open East windows, locked West door overlooking crop fields)

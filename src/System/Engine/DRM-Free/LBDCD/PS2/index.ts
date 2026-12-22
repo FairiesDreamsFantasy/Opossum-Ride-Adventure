@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  * 
  * LBDCD PS/2 (Mini-DIN 6-Pin) Dual-Port Interrupt Controller Bridge
  */

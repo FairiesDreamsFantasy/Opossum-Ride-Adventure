@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  * 
  * Opossum Ride Adventure - Modern C++ Scientific Kernel Header
  * Standard ISO C++17 Specification

@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  * 
  * Opossum Ride Adventure - Native Hardware Resource Governor
  * C++ CPU/GPU Thermal & Cycle Optimization Kernel

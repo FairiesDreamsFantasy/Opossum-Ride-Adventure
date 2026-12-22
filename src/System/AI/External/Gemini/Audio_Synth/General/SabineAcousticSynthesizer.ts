@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  * 
  * Opossum Ride Adventure - Sabine & Helmholtz Web Audio Acoustic Synthesizer
  * Generates dynamic, high-fidelity ambient soundscapes based on Gemini geophysical parameters.

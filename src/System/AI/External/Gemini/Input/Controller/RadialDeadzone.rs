@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Opossum Ride Adventure - Gemini Input Radial Deadzone & Response Curve Filter (Rust)
 
 pub fn apply_radial_deadzone(x: f64, y: f64, deadzone: f64) -> (f64, f64) {

@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 import { BOTANICAL_MAZE_DESCRIPTION } from "../../../../../Arena/Garden/Botanical_Maze/Description";

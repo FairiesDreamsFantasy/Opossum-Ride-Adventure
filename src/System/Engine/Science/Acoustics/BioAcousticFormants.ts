@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * BioAcousticFormants — Vocal-Tract Acoustic Tube Physics, Allometric Pitch Scaling,
  * and Pole-Verified Digital Biquad Filter Coefficients.

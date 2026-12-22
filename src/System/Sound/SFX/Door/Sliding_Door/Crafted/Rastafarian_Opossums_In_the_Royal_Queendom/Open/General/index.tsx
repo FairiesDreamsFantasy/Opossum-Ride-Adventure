@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  * 
  * Preserved Sliding Door Open Synthesis - Rastafarian Opossums In the Royal Queendom
  */

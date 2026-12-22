@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Opossum Ride Adventure - Gemini Heuristics Exponential Cost Evaluator (Rust)
 
 pub fn evaluate_manhattan_weighted_heuristic(dx: f64, dz: f64, friction_mu: f64, hazard_weight: f64) -> f64 {

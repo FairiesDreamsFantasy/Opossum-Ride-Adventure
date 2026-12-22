@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 import { RUDY_KONE_REYNOLDS_DESCRIPTION } from "../../../../../../../../Characters/Opossums/Rudy_Kone-Reynolds/Description";

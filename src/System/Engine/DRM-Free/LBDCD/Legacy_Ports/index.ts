@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  * 
  * LBDCD Legacy Multi-Port Expansion Bridges
  * Provides hardware interfaces for Parallel/IEEE 1284, MIDI/Gameport, DIN-5 AT, Ethernet, and Optical S/PDIF.

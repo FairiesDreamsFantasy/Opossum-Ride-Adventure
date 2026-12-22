@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  * 
  * Go High-Parallel Synthesis Orchestrator for Gemini AI
  * Manages parallel fan-out / fan-in asynchronous worker queues for arena and level synthesis.

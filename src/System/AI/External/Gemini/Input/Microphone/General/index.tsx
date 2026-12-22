@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 import { VirtualMicrophoneConfig, DEFAULT_VIRTUAL_MICROPHONE_CONFIG } from "../Data";

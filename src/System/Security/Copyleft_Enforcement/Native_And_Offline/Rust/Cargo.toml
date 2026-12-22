@@ -1,0 +1,10 @@
+[package]
+name = "fdf_opossum_copyleft_core"
+version = "0.1.1"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Browser-free physical media forensics, OEM/writable disc exemption, and anti-tivoization copyleft engine for Opossum Ride Adventure."
+
+[lib]
+name = "fdf_opossum_copyleft_core"
+path = "src/lib.rs"

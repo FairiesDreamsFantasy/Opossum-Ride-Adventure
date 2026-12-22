@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  * 
  * System/AI/In-Game/Drift_Guard/General
  * Ultra-Scientific AI & Engine Anti-Drift Stabilization Matrix

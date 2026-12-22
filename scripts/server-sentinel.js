@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  * 
  * Opossum Ride Adventure - Pre-Flight Boot Sentinel
  * Scientific degassing & self-healing engine for development server lifecycle.

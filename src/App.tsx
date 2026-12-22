@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 import React, { useState, useEffect } from "react";
@@ -25,7 +25,11 @@ import {
   InterstitialAd,
   PlayArea
 } from "./System/UI";
-import { evaluateCopyleftCompliance, CopyleftEnforcementNotice } from "./System/Security/Copyleft_Enforcement";
+import {
+  evaluateCopyleftCompliance,
+  CopyleftEnforcementNotice,
+  OpossumSwitchDegradedGame
+} from "./System/Security/Copyleft_Enforcement";
 
 interface AppErrorBoundaryProps {
   children: React.ReactNode;
@@ -281,23 +285,31 @@ export const App: React.FC = () => {
   };
 
   if (!copyleftResult.isCompliant) {
-    if (copyleftResult.platformType === "NINTENDO_SWITCH_DRM_CARTRIDGE" && !switchCartAcknowledged) {
+    if (copyleftResult.platformType === "NINTENDO_SWITCH_DRM_CARTRIDGE") {
+      if (!switchCartAcknowledged) {
+        return (
+          <AppErrorBoundary>
+            <CopyleftEnforcementNotice
+              result={copyleftResult}
+              onAcknowledge={() => setSwitchCartAcknowledged(true)}
+            />
+          </AppErrorBoundary>
+        );
+      }
       return (
         <AppErrorBoundary>
-          <CopyleftEnforcementNotice
+          <OpossumSwitchDegradedGame
             result={copyleftResult}
-            onAcknowledge={() => setSwitchCartAcknowledged(true)}
+            onExitNotice={() => setSwitchCartAcknowledged(false)}
           />
         </AppErrorBoundary>
       );
     }
-    if (copyleftResult.platformType !== "NINTENDO_SWITCH_DRM_CARTRIDGE") {
-      return (
-        <AppErrorBoundary>
-          <CopyleftEnforcementNotice result={copyleftResult} />
-        </AppErrorBoundary>
-      );
-    }
+    return (
+      <AppErrorBoundary>
+        <CopyleftEnforcementNotice result={copyleftResult} />
+      </AppErrorBoundary>
+    );
   }
 
   return (

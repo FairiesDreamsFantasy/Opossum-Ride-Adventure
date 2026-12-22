@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 import { OpossumCharacter, RiderCharacter, GameViewMode, GameLevel, TickItem, Opponent, ObstacleItem, AnimalItem } from "../../../../types";

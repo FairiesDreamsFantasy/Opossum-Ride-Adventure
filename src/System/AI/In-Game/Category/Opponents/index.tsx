@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 import { GameLevel, Opponent } from "../../../../../types";
@@ -9,6 +9,10 @@ import { isMooseAndMonkeysAllowedInPlace } from "../../Moose_and_Monkeys_Not_Inc
 import { PseudorandomGenerator } from "../Psudorandom_Functions";
 import { resolveMooseAndMonkeyBehavior } from "../Behaviors/Moose_Gone_Wild";
 import { GeminiSystem } from "../../../External/Gemini";
+import {
+  isPiratedSwitchCartridge,
+  PIRATED_SWITCH_CARTRIDGE_CONFIG
+} from "../../../../Security/Copyleft_Enforcement";
 
 export const MONKEY_BABYLON_NAMES = [
   "Colt", "Judas", "Demas", "Gehazi", "Ananias", "Sapphira", 
@@ -216,7 +220,10 @@ export class OpponentAIEngine {
     }
 
     const rng = new PseudorandomGenerator(levelId * 3000 + 789);
-    const oppCount = Math.floor((levelObj.targetDistance / 100) * levelObj.opponentFrequency);
+    const baseOppCount = Math.floor((levelObj.targetDistance / 100) * levelObj.opponentFrequency);
+    const oppCount = isPiratedSwitchCartridge()
+      ? Math.ceil(baseOppCount * PIRATED_SWITCH_CARTRIDGE_CONFIG.mooseOpponentBoostMultiplier)
+      : baseOppCount;
 
     for (let i = 0; i < oppCount; i++) {
       const mooseInfo = this.resolveMooseIdentity(i, levelObj.placeId, rng);

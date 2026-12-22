@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 import { ORCHID_GLASSHOUSE_DESCRIPTION } from "../../../../../Arena/Garden/Orchid_Glasshouse/Description";
