@@ -138,9 +138,44 @@ def check_manifests() -> Tuple[bool, List[str]]:
     return len(issues) == 0, issues
 
 
+def scan_zero_and_stub_files() -> Tuple[List[str], List[str]]:
+    """Detect any 0-byte files or empty/export-{}-only TypeScript stubs inside src/."""
+    src_root = ROOT / "src"
+    zero_byte_files: List[str] = []
+    empty_ts_stubs: List[str] = []
+    if not src_root.exists():
+        return zero_byte_files, empty_ts_stubs
+
+    for dirpath, dirnames, filenames in os.walk(src_root):
+        dirnames[:] = sorted(d for d in dirnames if d not in EXCLUDED_DIRS)
+        for name in sorted(filenames):
+            p = Path(dirpath) / name
+            try:
+                sz = p.stat().st_size
+            except OSError:
+                continue
+            rel = p.relative_to(ROOT).as_posix()
+            if sz == 0:
+                zero_byte_files.append(rel)
+            elif sz < 160 and p.suffix in {".ts", ".tsx"}:
+                try:
+                    raw = p.read_text(encoding="utf-8", errors="ignore")
+                except OSError:
+                    continue
+                code_lines = [
+                    line.strip()
+                    for line in raw.splitlines()
+                    if line.strip() and not line.strip().startswith(("//", "/*", "*"))
+                ]
+                if len(code_lines) == 0 or code_lines == ["export {};"]:
+                    empty_ts_stubs.append(rel)
+    return zero_byte_files, empty_ts_stubs
+
+
 def cmd_status(batch_size: int) -> int:
     gpl_files, pending_apache = scan_headers()
     manifests_ok, manifest_issues = check_manifests()
+    zero_files, stub_files = scan_zero_and_stub_files()
     dirty = get_git_dirty_count()
     total_spdx = len(gpl_files) + len(pending_apache)
     waves_remaining = math.ceil(len(pending_apache) / batch_size) if pending_apache else 0
@@ -152,6 +187,8 @@ def cmd_status(batch_size: int) -> int:
         "spdx_apache_pending": len(pending_apache),
         "spdx_total_tracked": total_spdx,
         "alignment_percent": round((len(gpl_files) / total_spdx) * 100.0, 2) if total_spdx else 100.0,
+        "zero_byte_files_in_src": len(zero_files),
+        "empty_export_stubs_in_src": len(stub_files),
         "git_dirty_files": dirty,
         "recommended_batch_size": batch_size,
         "waves_remaining_at_batch_size": waves_remaining,
@@ -189,16 +226,37 @@ def cmd_apply(batch_size: int, apply_all: bool) -> int:
     return 0
 
 
+def cmd_check_stubs() -> int:
+    zero_files, stub_files = scan_zero_and_stub_files()
+    clean = len(zero_files) == 0 and len(stub_files) == 0
+    result = {
+        "zero_stub_gate_passed": clean,
+        "zero_byte_files_in_src": len(zero_files),
+        "empty_export_stubs_in_src": len(stub_files),
+        "zero_byte_sample": zero_files[:20],
+        "empty_stub_sample": stub_files[:20],
+    }
+    print(json.dumps(result, indent=2))
+    return 0 if clean else 1
+
+
 def cmd_verify() -> int:
     gpl_files, pending_apache = scan_headers()
     manifests_ok, manifest_issues = check_manifests()
-    ok = len(pending_apache) == 0 and manifests_ok
+    zero_files, stub_files = scan_zero_and_stub_files()
+    zero_stub_clean = len(zero_files) == 0 and len(stub_files) == 0
+    ok = len(pending_apache) == 0 and manifests_ok and zero_stub_clean
     result = {
         "verified_gpl3_complete": ok,
         "spdx_gpl3_aligned": len(gpl_files),
         "spdx_apache_pending": len(pending_apache),
         "package_manifests_aligned": manifests_ok,
         "manifest_issues": manifest_issues,
+        "zero_stub_gate_passed": zero_stub_clean,
+        "zero_byte_files_in_src": len(zero_files),
+        "empty_export_stubs_in_src": len(stub_files),
+        "zero_byte_sample": zero_files[:10],
+        "empty_stub_sample": stub_files[:10],
     }
     print(json.dumps(result, indent=2))
     return 0 if ok else 1
@@ -206,18 +264,19 @@ def cmd_verify() -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Scientific deterministic SPDX GPL-3.0-or-later batch sync for GitHub pushes."
+        description="Scientific deterministic SPDX GPL-3.0-or-later batch sync and zero-stub integrity gate."
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_status = sub.add_parser("status", help="Inspect exact SPDX alignment and Git dirty counts.")
+    p_status = sub.add_parser("status", help="Inspect exact SPDX alignment, zero-stub gate, and Git dirty counts.")
     p_status.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE)
 
     p_apply = sub.add_parser("apply", help="Apply the next deterministic batch of GPL-3.0-or-later headers.")
     p_apply.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE)
 
     sub.add_parser("apply-all", help="Apply all remaining GPL-3.0-or-later headers (ideal for local/VPS native git push).")
-    sub.add_parser("verify", help="Exit 0 only if 100% of SPDX headers and package manifests are GPL-3.0-or-later.")
+    sub.add_parser("check-stubs", help="Exit 0 only if zero 0-byte files and zero empty export-{}-only stubs exist in src/.")
+    sub.add_parser("verify", help="Exit 0 only if 100% of SPDX headers, package manifests, and zero-stub checks pass.")
 
     args = parser.parse_args()
     if args.command == "status":
@@ -226,6 +285,8 @@ def main() -> int:
         return cmd_apply(max(1, args.batch_size), apply_all=False)
     if args.command == "apply-all":
         return cmd_apply(DEFAULT_BATCH_SIZE, apply_all=True)
+    if args.command == "check-stubs":
+        return cmd_check_stubs()
     if args.command == "verify":
         return cmd_verify()
     return 2
@@ -233,3 +294,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+

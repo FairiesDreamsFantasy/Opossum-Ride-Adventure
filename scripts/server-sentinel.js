@@ -153,9 +153,13 @@ const CRITICAL_SOURCE_PATHS = [
   'src/System/Security/Copyleft_Enforcement/Switch_Degradation/OpossumSwitchDegradedGame.tsx'
 ];
 
-function countFilesRecursive(dirPath) {
+function scanSrcIntegrity(dirPath) {
   let count = 0;
-  if (!fs.existsSync(dirPath)) return 0;
+  const zeroByteFiles = [];
+  const emptyStubFiles = [];
+  if (!fs.existsSync(dirPath)) {
+    return { count, zeroByteFiles, emptyStubFiles };
+  }
   const stack = [dirPath];
   while (stack.length > 0) {
     const current = stack.pop();
@@ -174,17 +178,40 @@ function countFilesRecursive(dirPath) {
         stack.push(full);
       } else if (entry.isFile()) {
         count += 1;
+        try {
+          const stat = fs.statSync(full);
+          if (stat.size === 0) {
+            zeroByteFiles.push(path.relative(ROOT_DIR, full));
+          } else if (stat.size < 160 && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) {
+            const raw = fs.readFileSync(full, 'utf8');
+            const codeLines = raw
+              .split(/\r?\n/)
+              .map((line) => line.trim())
+              .filter((line) => line.length > 0 && !line.startsWith('//') && !line.startsWith('/*') && !line.startsWith('*'));
+            if (codeLines.length === 0 || (codeLines.length === 1 && codeLines[0] === 'export {};')) {
+              emptyStubFiles.push(path.relative(ROOT_DIR, full));
+            }
+          }
+        } catch {
+          // Ignore transient stat/read errors during concurrent writes
+        }
       }
     }
   }
-  return count;
+  return { count, zeroByteFiles, emptyStubFiles };
 }
 
 function findMissingCriticalPaths() {
   const missing = CRITICAL_SOURCE_PATHS.filter((relPath) => !fs.existsSync(path.join(ROOT_DIR, relPath)));
-  const srcCount = countFilesRecursive(path.join(ROOT_DIR, 'src'));
-  if (srcCount < MIN_EXPECTED_SRC_FILES) {
-    missing.push(`src/*(partial-hydration:${srcCount}<${MIN_EXPECTED_SRC_FILES})`);
+  const scan = scanSrcIntegrity(path.join(ROOT_DIR, 'src'));
+  if (scan.count < MIN_EXPECTED_SRC_FILES) {
+    missing.push(`src/*(partial-hydration:${scan.count}<${MIN_EXPECTED_SRC_FILES})`);
+  }
+  if (scan.zeroByteFiles.length > 0) {
+    console.warn(`⚠️ [Sentinel] Zero-byte source file(s) detected (${scan.zeroByteFiles.length}): ${scan.zeroByteFiles.slice(0, 5).join(', ')}`);
+  }
+  if (scan.emptyStubFiles.length > 0) {
+    console.warn(`⚠️ [Sentinel] Empty export-{}-only stub file(s) detected (${scan.emptyStubFiles.length}): ${scan.emptyStubFiles.slice(0, 5).join(', ')}`);
   }
   return missing;
 }

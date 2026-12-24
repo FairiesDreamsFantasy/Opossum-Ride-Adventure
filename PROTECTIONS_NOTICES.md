@@ -67,6 +67,10 @@
    - Upgraded all `132` previously zero-byte (`106`) and `export {};` (`26`) files across `src/Characters/`, `src/System/UI/`, `src/System/Items/`, `src/System/Sound/`, `src/System/Visuals/`, `src/System/Hardware_Virtualization/`, and `src/General/` into working, typed, GPL-3.0-or-later computer science modules (procedural coat patterns, anisotropic fur microsurface, Froude allometric biomechanics, 2-bone analytical limb IK, prehensile tail wave kinematics, acoustic DSP, computational geometry, and fixed-timestep scheduling), leaving `0` zero-byte files and `0` empty stubs across `src/`.
    - Built `src/Arena/CanonicalArenaRegistry.ts` and wired `ArenaIndex` and `RoomReverbAcoustics` so future arenas register dynamically in one canonical place without editing hardcoded switches.
    - Built and wired `src/System/Engine/Science/WebAssembly/SpatialPhysicsWasm.{wat,ts}` (verified WebAssembly 1.0 native `f64` bytecode for Sabine RT60, 2D AABB overlap depth, Reynolds Boids inverse-square separation, allometric Froude stride frequency, stable Coulomb deceleration, and equal-power stereo panning) with `AGENTS.md` shield and `verify_spatial_wasm.ts`.
+13. **Automated Zero-Byte & Zero-Stub Integrity Gate (`scripts/scientific-spdx-batch-sync.py`, `scripts/server-sentinel.js`)**:
+   - Upgraded `scripts/scientific-spdx-batch-sync.py` with `scan_zero_and_stub_files()`, a dedicated `check-stubs` subcommand, and strict enforcement inside `verify` (exiting non-zero if any 0-byte file or empty `export {};`-only `.ts`/`.tsx` stub ever reappears in `src/`).
+   - Upgraded `scripts/server-sentinel.js` (`scanSrcIntegrity`) to flag zero-byte files and empty `export {};` stubs during its single-pass recursive boot integrity check alongside the 10,000-file partial-hydration floor.
+
 
 
 
