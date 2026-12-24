@@ -59,7 +59,12 @@ export const AIGeneratedLevel: React.FC<{ config?: Partial<SmartLevelConfig> | n
         <div>LEVEL_NAME: {levelName}</div>
         <div>GRAVITY: {gravityStr} G</div>
         <div>WIND_VECTOR: {windStr} MS</div>
-        <div>SURFACE_INDEX: {surfaceStr}</div>
+        <div>
+          ACOUSTICS:{" "}
+          {typeof (config as any)?.acoustics?.reverbDecaySec === "number"
+            ? `RT60 ${(config as any).acoustics.reverbDecaySec}s / ${(config as any).acoustics.helmholtzHz ?? 85}Hz`
+            : surfaceStr}
+        </div>
       </div>
     </div>
   );

@@ -34,12 +34,14 @@ export const InterstitialAd: React.FC<InterstitialAdProps> = ({ onAdComplete }) 
     }, 1000);
 
     // Dynamic insertion of Revive Adserver async script strictly per request
+    let injectedScript: HTMLScriptElement | null = null;
     if (!scriptInjectedRef.current) {
       scriptInjectedRef.current = true;
       const script = document.createElement("script");
       script.async = true;
       script.src = "//ads.fairiesdreamsfantasy.com/adserver/www/delivery/asyncjs.php";
       document.body.appendChild(script);
+      injectedScript = script;
 
       // Also support triggering revive reload logic if it exists
       try {
@@ -55,6 +57,10 @@ export const InterstitialAd: React.FC<InterstitialAdProps> = ({ onAdComplete }) 
 
     return () => {
       clearInterval(interval);
+      if (injectedScript && injectedScript.parentNode) {
+        injectedScript.parentNode.removeChild(injectedScript);
+      }
+      scriptInjectedRef.current = false;
     };
   }, []);
 

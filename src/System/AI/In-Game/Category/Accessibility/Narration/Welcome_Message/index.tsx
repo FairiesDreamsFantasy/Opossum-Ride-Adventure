@@ -50,7 +50,7 @@ export class WelcomeMessageEngine {
       : `an esteemed mount with exquisite craftsmanship`;
 
     const greeting = `Welcome to ${r.gameTitle} ${r.studioCredits} ${r.speechStopInstruction}`;
-    const presence = `You as ${characterName} is riding ${opossumName} the opossum in the ${placeDescription}. ${mountDescription}`;
+    const presence = `You, as ${characterName}, are riding ${opossumName} the opossum in the ${placeDescription}. ${mountDescription}`;
     
     const controls = [
       r.controls.forward,

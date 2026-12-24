@@ -908,3 +908,12 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - Unified arena acoustics, physics friction, aliases, and wildlife descriptors with O(1) lookup and `registerCanonicalArena()` for zero-hardcoding future arena additions; wired directly into `src/Arena/Index/index.tsx` and `src/System/Engine/Science/Acoustics/RoomReverbAcoustics.ts`.
 - **Compiled WebAssembly 1.0 Spatial, Acoustic & Allometric Physics (`src/System/Engine/Science/WebAssembly/SpatialPhysicsWasm.{wat,ts}`)**:
   - Implemented and verified native WebAssembly 1.0 `f64` bytecode for `sabine_rt60`, `aabb_overlap_depth`, `boids_sep_inv_sq`, `allometric_stride_hz`, `coulomb_decel`, and `equal_power_right_gain` with automated parity verification (`verify_spatial_wasm.ts`).
+
+
+---
+
+## 65. Automated Zero-Byte & Zero-Stub Integrity Gate (`v0.1.1`)
+- **Pre-Push Verification Gate (`scripts/scientific-spdx-batch-sync.py`)**:
+  - Added `scan_zero_and_stub_files()` and the `check-stubs` subcommand, and wired the gate directly into `status` and `verify` so `verify` exits non-zero whenever any 0-byte file or comment-only/`export {};`-only TypeScript stub exists in `src/`.
+- **Boot Sentinel Single-Pass Audit (`scripts/server-sentinel.js`)**:
+  - Upgraded `countFilesRecursive` to `scanSrcIntegrity`, checking both the 10,000-file partial-hydration floor and zero-byte/empty-stub regressions in one pass on dev server boot.

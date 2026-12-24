@@ -325,6 +325,14 @@ export function updateFoyerPhysics(
   setFoyerX(Math.round(stateRef.current.foyerX));
   setFoyerY(Math.round(stateRef.current.foyerY));
 
+  // Decay chatter and optional wildlife vocal pulses symmetrically with Level 1+ physics
+  if (stateRef.current.chatterPulse > 0) {
+    stateRef.current.chatterPulse = Math.max(0, stateRef.current.chatterPulse - delta * 2.2);
+  }
+  if ((stateRef.current as any).wildlifeVocalPulse > 0) {
+    (stateRef.current as any).wildlifeVocalPulse = Math.max(0, (stateRef.current as any).wildlifeVocalPulse - delta * 0.9);
+  }
+
   // Also simulate playerZ for rhythm footstep synthesizer/odometer
   stateRef.current.playerZ += Math.abs(stateRef.current.speed) * delta;
   const roundedFoyerZ = Math.round(stateRef.current.playerZ);
@@ -662,6 +670,14 @@ export function updateWorld2CourtyardPhysics(
   setFoyerX(Math.round(stateRef.current.foyerX));
   setFoyerY(Math.round(stateRef.current.foyerY));
 
+  // Decay chatter and optional wildlife vocal pulses symmetrically with Level 1+ physics
+  if (stateRef.current.chatterPulse > 0) {
+    stateRef.current.chatterPulse = Math.max(0, stateRef.current.chatterPulse - delta * 2.2);
+  }
+  if ((stateRef.current as any).wildlifeVocalPulse > 0) {
+    (stateRef.current as any).wildlifeVocalPulse = Math.max(0, (stateRef.current as any).wildlifeVocalPulse - delta * 0.9);
+  }
+
   stateRef.current.playerZ += Math.abs(stateRef.current.speed) * delta;
   const roundedZ = Math.round(stateRef.current.playerZ);
   if (lastRenderedZRef.current !== roundedZ) {
@@ -839,10 +855,13 @@ export function updateStandardPhysics(
     setPlayerY(stateRef.current.playerY);
   }
 
-  // Decay chatter pulse
+  // Decay chatter and optional wildlife vocal pulses
   if (stateRef.current.chatterPulse > 0) {
     stateRef.current.chatterPulse -= delta * 2.2;
     if (stateRef.current.chatterPulse < 0) stateRef.current.chatterPulse = 0;
+  }
+  if ((stateRef.current as any).wildlifeVocalPulse > 0) {
+    (stateRef.current as any).wildlifeVocalPulse = Math.max(0, (stateRef.current as any).wildlifeVocalPulse - delta * 0.9);
   }
 
   // Advance progress position

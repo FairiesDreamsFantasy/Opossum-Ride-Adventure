@@ -4,6 +4,7 @@
  */
 
 import { OpossumCharacter, OpossumId } from "../../../../types";
+import { buildResolvedAIOpossumPalette, resolveOpossumColorHex } from "../../../../Characters/Opossums/AI-Generated/ColorPalette";
 import {
   MelissaOpossum,
   AshleyOpossum,
@@ -1132,36 +1133,66 @@ export function resolveOpossumVisualProfile(opossum: OpossumCharacter): CraftedO
     return CRAFTED_OPOSSUM_VISUAL_PROFILES[matchedId];
   }
 
-  const aiBody = opossum?.aiData?.bodyColor || opossum?.color || "#9ca3af";
-  const isHex = typeof aiBody === "string" && aiBody.startsWith("#");
-  const safeBody = isHex ? aiBody : "#9ca3af";
+  const aiData = opossum?.aiData;
+  const palette = aiData
+    ? buildResolvedAIOpossumPalette(aiData)
+    : {
+        coatHex: resolveOpossumColorHex(opossum?.color),
+        earHex: resolveOpossumColorHex(opossum?.earColor || opossum?.color),
+        innerEarHex: resolveOpossumColorHex(opossum?.innerEarColor || "Blush Pink"),
+        tailHex: resolveOpossumColorHex(opossum?.tailColor || "Rose Pink"),
+        noseHex: resolveOpossumColorHex(opossum?.noseColor || "Blush Pink"),
+        eyeHex: resolveOpossumColorHex(opossum?.eyeColor || "Deep Blue")
+      };
+
+  const sex = aiData?.sex || opossum?.sex || (String(opossum?.gender || "").toLowerCase() === "male" ? "Jack" : "Jill");
+  const shoulderInches =
+    typeof aiData?.shoulderHeightInches === "number" && Number.isFinite(aiData.shoulderHeightInches)
+      ? aiData.shoulderHeightInches
+      : (typeof opossum?.size === "number" ? opossum.size * 63.0 : 63.0);
+  const isCompact = sex === "Jack" && shoulderInches <= 50.0;
+  const furryFacePercent =
+    typeof aiData?.furryFacePercent === "number" && Number.isFinite(aiData.furryFacePercent)
+      ? Math.max(0, Math.min(100, aiData.furryFacePercent))
+      : aiData?.faceType === "Non-Furry"
+      ? 0
+      : 80;
+  const snoutFactor = aiData?.snoutLength === "Long" ? 1.12 : aiData?.snoutLength === "Short" ? 0.88 : 1.0;
+  const earLengthScale = aiData?.earSize === "Large" ? 1.2 : aiData?.earSize === "Small" ? 0.82 : 1.0;
+  const skinColor = aiData?.skinTone === "Dark" ? "#6b7280" : "#f9fafb";
+  const bodyWidth =
+    typeof opossum?.width === "number" && Number.isFinite(opossum.width)
+      ? opossum.width
+      : typeof aiData?.bodyWidthInches === "number" && Number.isFinite(aiData.bodyWidthInches)
+      ? aiData.bodyWidthInches
+      : 36;
 
   return {
     id: OpossumId.MELISSA,
-    bodyWidth: opossum?.width || 36,
-    isCompact: false,
-    furBaseColor: safeBody,
+    bodyWidth,
+    isCompact,
+    furBaseColor: palette.coatHex,
     furOutlineColor: "#4b5563",
-    bootColor: safeBody,
-    headFurColor: safeBody,
-    skinColor: "#f9fafb",
-    furryFacePercent: 0,
-    furryFaceColor: "#f9fafb",
-    eyeColor: "#3b82f6",
-    noseColor: "#fda4af",
-    snoutFactor: 1.0,
-    outerEarColor: safeBody,
-    innerEarColor: "#fda4af",
+    bootColor: palette.coatHex,
+    headFurColor: palette.coatHex,
+    skinColor,
+    furryFacePercent,
+    furryFaceColor: furryFacePercent > 0 ? palette.coatHex : skinColor,
+    eyeColor: palette.eyeHex,
+    noseColor: palette.noseHex,
+    snoutFactor,
+    outerEarColor: palette.earHex,
+    innerEarColor: palette.innerEarHex,
     earOrientation: "upright",
-    earLengthScale: 1.0,
+    earLengthScale,
     earPattern: "none",
     earPatternColors: [],
-    tailColor: "#fda4af",
+    tailColor: palette.tailHex,
     tailWidth: 4.0,
     tailLengthScale: 1.0,
     tailFurryPercent: 0,
-    pawColor: safeBody,
-    pawPadColor: "#fda4af",
+    pawColor: palette.coatHex,
+    pawPadColor: palette.noseHex,
     coatPattern: "none",
     patternColors: []
   };

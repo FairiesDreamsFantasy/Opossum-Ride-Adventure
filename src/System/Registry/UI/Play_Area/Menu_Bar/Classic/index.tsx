@@ -45,6 +45,8 @@ interface ClassicMenuBarProps {
   setShowVisualHUD: (val: any) => void;
   showOpponentIndicators?: boolean;
   setShowOpponentIndicators?: (val: any) => void;
+  visualSoundCues?: boolean;
+  setVisualSoundCues?: (val: boolean) => void;
   speakWords: (text: string) => void;
 }
 
@@ -81,6 +83,8 @@ export const ClassicMenuBar: React.FC<ClassicMenuBarProps> = ({
   setShowVisualHUD,
   showOpponentIndicators = false,
   setShowOpponentIndicators,
+  visualSoundCues = false,
+  setVisualSoundCues,
   speakWords
 }) => {
   return (
@@ -211,6 +215,24 @@ export const ClassicMenuBar: React.FC<ClassicMenuBarProps> = ({
               >
                 Chatter Notifications {chatterNotifications ? "ON" : "OFF"}
               </button>
+              {setVisualSoundCues && (
+                <button
+                  id="btn-toggle-visual-sound-cues"
+                  onClick={() => {
+                    const next = !visualSoundCues;
+                    setVisualSoundCues(next);
+                    speakWords(`Visual sound cues for hard of hearing ${next ? "on" : "off"}`);
+                  }}
+                  aria-pressed={visualSoundCues}
+                  className={`text-[10px] font-mono px-3 py-1.5 rounded border transition shadow-sm ${
+                    visualSoundCues
+                      ? 'bg-emerald-300 text-black border-emerald-600 font-bold'
+                      : 'bg-indigo-700 text-yellow-400 border-indigo-900 font-bold'
+                  }`}
+                >
+                  Visual Sound Cues (Hard of Hearing) {visualSoundCues ? "ON" : "OFF"}
+                </button>
+              )}
               <button
                 onClick={() => {
                   const next = !announceSteering;

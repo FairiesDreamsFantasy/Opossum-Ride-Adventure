@@ -198,7 +198,8 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
       gcpLocation,
       gcpStorageClass,
       gcpObjectPrefix,
-      liveEnabled
+      liveEnabled,
+      youtubeEnabled
     };
 
     GeminiGcp.setVolatileCredentials({
@@ -243,7 +244,7 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
     setAiGeneratedOpossums(defaults.aiGeneratedOpossums ?? true);
     setGoogleAiLearnFromGenerations(defaults.googleAiLearnFromGenerations ?? true);
     setPreserveArenasLocalStorage(defaults.preserveArenasLocalStorage ?? false);
-    setGcsPreserveArenas(defaults.gcsPreserveArenas ?? true);
+    setGcsPreserveArenas(defaults.gcsPreserveArenas ?? false);
     setGcpProjectId(defaults.gcpProjectId || "");
     setGcpBucketName(defaults.gcpBucketName || "opossum-ride-adventure-world-states");
     setGcpLocation(defaults.gcpLocation || "us-central1");
@@ -306,7 +307,9 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
       gcpBucketName,
       gcpLocation,
       gcpStorageClass,
-      gcpObjectPrefix
+      gcpObjectPrefix,
+      liveEnabled,
+      youtubeEnabled
     });
 
     if (!initSuccess) {

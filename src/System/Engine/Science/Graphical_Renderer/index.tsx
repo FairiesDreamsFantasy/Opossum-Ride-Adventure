@@ -656,9 +656,12 @@ export function renderStandardLevel(
   // Draw Dynamic Scenery Objects
   if (!isMine) {
     const isOrchard = currentLevel.placeId === "the_grand_orchard";
-    const sceneryCount = isOrchard ? 8 : 4;
+    const sceneryList = Array.isArray(currentLevel.visuals?.scenery) ? currentLevel.visuals.scenery : [];
+    const sceneryCount = isOrchard ? 8 : Math.max(4, Math.min(8, sceneryList.length * 2 || 4));
+    const parallaxShift = -cameraX * 4.0;
     for (let i = 0; i < sceneryCount; i++) {
-      const sx = (i * (width / sceneryCount) + 50) % width;
+      const rawX = i * (width / sceneryCount) + 50 + parallaxShift;
+      const sx = ((rawX % width) + width) % width;
       const sy = horizonY;
       ctx.save();
       if (isOrchard) {
@@ -672,13 +675,67 @@ export function renderStandardLevel(
         ctx.lineTo(sx + 35, sy - 40);
         ctx.closePath();
         ctx.fill();
-      } else if (currentLevel.visuals?.scenery) {
-        ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
-        ctx.beginPath();
-        ctx.moveTo(sx - 40, sy);
-        ctx.lineTo(sx, sy - 60);
-        ctx.lineTo(sx + 40, sy);
-        ctx.fill();
+      } else if (sceneryList.length > 0) {
+        const tag = String(sceneryList[i % sceneryList.length] || "").toLowerCase();
+        const scaleH = 0.8 + ((i * 37) % 5) * 0.12;
+        if (/pillar|column|basalt|monolith|tor/.test(tag)) {
+          // Stepped basalt/mineral columns
+          ctx.fillStyle = "rgba(15, 23, 42, 0.58)";
+          ctx.fillRect(sx - 18, sy - 58 * scaleH, 14, 58 * scaleH);
+          ctx.fillRect(sx - 4, sy - 74 * scaleH, 16, 74 * scaleH);
+          ctx.fillRect(sx + 12, sy - 46 * scaleH, 12, 46 * scaleH);
+        } else if (/mist|fog|steam|cloud|vapor/.test(tag)) {
+          // Soft translucent mist bank hugging horizon
+          const mistGrad = ctx.createRadialGradient(sx, sy - 14, 6, sx, sy - 14, 58);
+          mistGrad.addColorStop(0, "rgba(226, 232, 240, 0.28)");
+          mistGrad.addColorStop(1, "rgba(226, 232, 240, 0)");
+          ctx.fillStyle = mistGrad;
+          ctx.beginPath();
+          ctx.ellipse(sx, sy - 14, 58, 20, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (/arch|bridge|gate|citadel|dome|tower/.test(tag)) {
+          // Sculpted stone arch / horizon structure
+          ctx.strokeStyle = "rgba(30, 41, 59, 0.65)";
+          ctx.lineWidth = 10;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 36 * scaleH, Math.PI, 2 * Math.PI);
+          ctx.stroke();
+        } else if (/crystal|quartz|spire|shard|obsidian/.test(tag)) {
+          // Faceted crystalline spire cluster
+          ctx.fillStyle = "rgba(99, 102, 241, 0.38)";
+          ctx.beginPath();
+          ctx.moveTo(sx - 14, sy);
+          ctx.lineTo(sx - 2, sy - 72 * scaleH);
+          ctx.lineTo(sx + 10, sy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = "rgba(167, 139, 250, 0.34)";
+          ctx.beginPath();
+          ctx.moveTo(sx + 2, sy);
+          ctx.lineTo(sx + 18, sy - 52 * scaleH);
+          ctx.lineTo(sx + 28, sy);
+          ctx.closePath();
+          ctx.fill();
+        } else if (/tree|canopy|flora|fern|pine|redwood|grove|forest|bamboo/.test(tag)) {
+          // Organic layered canopy silhouette
+          ctx.fillStyle = "rgba(6, 78, 59, 0.55)";
+          ctx.fillRect(sx - 4, sy - 28 * scaleH, 8, 28 * scaleH);
+          ctx.beginPath();
+          ctx.arc(sx, sy - 42 * scaleH, 24 * scaleH, 0, Math.PI * 2);
+          ctx.arc(sx - 14, sy - 32 * scaleH, 16 * scaleH, 0, Math.PI * 2);
+          ctx.arc(sx + 14, sy - 32 * scaleH, 16 * scaleH, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Natural geological cliff / ridge bluff
+          ctx.fillStyle = "rgba(15, 23, 42, 0.45)";
+          ctx.beginPath();
+          ctx.moveTo(sx - 48, sy);
+          ctx.lineTo(sx - 18, sy - 46 * scaleH);
+          ctx.lineTo(sx + 8, sy - 58 * scaleH);
+          ctx.lineTo(sx + 44, sy);
+          ctx.closePath();
+          ctx.fill();
+        }
       }
       ctx.restore();
     }
@@ -1759,21 +1816,45 @@ export function renderStandardLevel(
   }
 
   // Opossum Player
+  const playerMotion: PlayerMotionVisualState = {
+    playerY,
+    playerZ: gameState?.playerZ ?? 0,
+    speed: gameState?.speed ?? 0,
+    chatterPulse: gameState?.chatterPulse ?? 0,
+    chatterText: gameState?.chatterText ?? "",
+    showVisualSoundCues: Boolean(gameState?.visualSoundCues),
+    wildlifeVocalPulse: gameState?.wildlifeVocalPulse ?? 0,
+    wildlifeVocalLabel: gameState?.wildlifeVocalLabel ?? ""
+  };
   if (viewMode === GameViewMode.RIDER) {
     const playerRelativeZ = 14;
     const scale = focalLength / playerRelativeZ;
     const px = width / 2;
     const py = height - 35 - playerY * scale * 0.4;
-    renderOpossumRider(ctx, px, py, width, height, selectedOpossum, defaultRider, wireframe);
+    renderOpossumRider(ctx, px, py, width, height, selectedOpossum, defaultRider, wireframe, playerMotion);
   } else if (viewMode === GameViewMode.POV) {
     const px = width / 2;
-    const py = height - 46;
-    renderOpossumPOV(ctx, px, py, selectedOpossum);
+    const py = height - 46 - playerY * 9;
+    renderOpossumPOV(ctx, px, py, selectedOpossum, playerMotion);
+  }
+  if (playerMotion.showVisualSoundCues && playerMotion.wildlifeVocalPulse && playerMotion.wildlifeVocalPulse > 0.02) {
+    renderHardOfHearingWildlifeCue(ctx, width, playerMotion.wildlifeVocalPulse, playerMotion.wildlifeVocalLabel || "");
   }
 }
 
+export interface PlayerMotionVisualState {
+  playerY?: number;
+  playerZ?: number;
+  speed?: number;
+  chatterPulse?: number;
+  chatterText?: string;
+  showVisualSoundCues?: boolean;
+  wildlifeVocalPulse?: number;
+  wildlifeVocalLabel?: string;
+}
+
 /**
- * Renders the Level 0 Foyer 3D perspective.
+ * Renders the Level 0 World 2 Temple Courtyard 3D perspective.
  */
 export function renderWorld2Courtyard3D(
   ctx: CanvasRenderingContext2D,
@@ -1788,8 +1869,10 @@ export function renderWorld2Courtyard3D(
   wireframe: boolean,
   viewMode: GameViewMode,
   selectedOpossum: OpossumCharacter,
-  defaultRider: RiderCharacter
+  defaultRider: RiderCharacter,
+  motionState?: PlayerMotionVisualState
 ) {
+  const jumpY = motionState?.playerY ?? 0;
   renderWorld2Courtyard3DCore(
     ctx,
     width,
@@ -1806,9 +1889,9 @@ export function renderWorld2Courtyard3D(
     defaultRider,
     (c, w, h, op, rid, wf, vm) => {
       if (vm === GameViewMode.RIDER) {
-        renderOpossumRider(c, w / 2, h - 100, w, h, op, rid, wf);
+        renderOpossumRider(c, w / 2, h - 100 - jumpY * 14, w, h, op, rid, wf, motionState);
       } else {
-        renderOpossumPOV(c, w / 2, h - 46, op);
+        renderOpossumPOV(c, w / 2, h - 46 - jumpY * 9, op, motionState);
       }
     }
   );
@@ -1828,7 +1911,8 @@ export function renderFoyer3D(
   viewMode: GameViewMode,
   selectedOpossum: OpossumCharacter,
   defaultRider: RiderCharacter,
-  foyerDirection: string = "North"
+  foyerDirection: string = "North",
+  motionState?: PlayerMotionVisualState
 ) {
   const centerX = width / 2;
   const isPiratedCart = isPiratedSwitchCartridge();
@@ -2250,16 +2334,112 @@ export function renderFoyer3D(
     }
   });
 
-  // Opossum Player
+  // Opossum Player (synced with jump height, biomechanical stride phase, and chatter pulse)
+  const foyerJumpY = motionState?.playerY ?? 0;
   if (viewMode === GameViewMode.RIDER) {
     const px = width / 2;
-    const py = height - 100;
-    renderOpossumRider(ctx, px, py, width, height, selectedOpossum, defaultRider, wireframe);
+    const py = height - 100 - foyerJumpY * 14;
+    renderOpossumRider(ctx, px, py, width, height, selectedOpossum, defaultRider, wireframe, motionState);
   } else if (viewMode === GameViewMode.POV) {
     const px = width / 2;
-    const py = height - 46;
-    renderOpossumPOV(ctx, px, py, selectedOpossum);
+    const py = height - 46 - foyerJumpY * 9;
+    renderOpossumPOV(ctx, px, py, selectedOpossum, motionState);
   }
+}
+
+/**
+ * Computes deterministic biomechanical trot displacement strictly phase-locked
+ * to the opossum's acoustic stride interval (3.4m Jill / 2.8m Jack).
+ */
+function computeSyncedTrotOffset(selectedOpossum: OpossumCharacter, motionState?: PlayerMotionVisualState): { dx: number; dy: number } {
+  const speed = Math.abs(motionState?.speed ?? 0);
+  const jumpY = motionState?.playerY ?? 0;
+  if (speed <= 0.1 || jumpY > 0.05) return { dx: 0, dy: 0 };
+  const playerZ = motionState?.playerZ ?? 0;
+  const g = String(selectedOpossum?.gender || "").toLowerCase();
+  const isJack = g === "male" || g === "jack" || selectedOpossum?.aiData?.sex === "Jack";
+  const strideMeters = isJack ? 2.8 : 3.4;
+  const phase = (playerZ / strideMeters) * Math.PI;
+  const amp = Math.min(1.0, speed / 8.0);
+  return {
+    dx: Math.sin(phase) * 2.1 * amp,
+    dy: -Math.abs(Math.sin(phase)) * 3.8 * amp
+  };
+}
+
+/**
+ * Hard-of-Hearing Accessibility Visual Sound Cue for Opossum Chatter & Grunts.
+ * Strictly opt-in (only rendered when player enables Visual Sound Cues) so default gameplay
+ * stays free of visual noise and relies on procedural audio.
+ */
+function renderChatterPulseIndicator(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  pulse: number,
+  label?: string
+) {
+  if (pulse <= 0.02) return;
+  ctx.save();
+  ctx.globalAlpha = Math.min(0.92, pulse);
+  ctx.strokeStyle = "#86efac";
+  ctx.lineWidth = 1.8;
+  const radius = 12 + (1 - pulse) * 18;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, Math.PI * 1.15, Math.PI * 1.85);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x, y, radius + 6, Math.PI * 1.2, Math.PI * 1.8);
+  ctx.stroke();
+
+  const caption = (label || "♪ Opossum Chatter ♪").trim();
+  ctx.font = "bold 12px monospace";
+  const textW = ctx.measureText(caption).width;
+  const boxW = textW + 16;
+  const boxH = 22;
+  const boxX = x - boxW / 2;
+  const boxY = y - radius - 28;
+  ctx.fillStyle = "rgba(2, 6, 23, 0.82)";
+  ctx.strokeStyle = "#4ade80";
+  ctx.lineWidth = 1.2;
+  ctx.fillRect(boxX, boxY, boxW, boxH);
+  ctx.strokeRect(boxX, boxY, boxW, boxH);
+  ctx.fillStyle = "#dcfce7";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(caption, x, boxY + boxH / 2);
+  ctx.restore();
+}
+
+/**
+ * Hard-of-Hearing Accessibility Visual Sound Cue for Wildlife & Other Character Vocalizations
+ * (Moose snorts/grunts, Monkey calls, Feral Pig vocals). Opt-in only.
+ */
+function renderHardOfHearingWildlifeCue(
+  ctx: CanvasRenderingContext2D,
+  canvasWidth: number,
+  pulse: number,
+  label: string
+) {
+  if (pulse <= 0.02 || !label.trim()) return;
+  ctx.save();
+  ctx.globalAlpha = Math.min(0.95, pulse);
+  ctx.font = "bold 12px monospace";
+  const textW = ctx.measureText(label).width;
+  const boxW = Math.min(canvasWidth - 32, textW + 24);
+  const boxH = 26;
+  const boxX = (canvasWidth - boxW) / 2;
+  const boxY = 16;
+  ctx.fillStyle = "rgba(24, 24, 27, 0.88)";
+  ctx.strokeStyle = "#facc15";
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(boxX, boxY, boxW, boxH);
+  ctx.strokeRect(boxX, boxY, boxW, boxH);
+  ctx.fillStyle = "#fef08a";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, canvasWidth / 2, boxY + boxH / 2);
+  ctx.restore();
 }
 
 /**
@@ -2267,14 +2447,19 @@ export function renderFoyer3D(
  */
 export function renderOpossumRider(
   ctx: CanvasRenderingContext2D,
-  px: number,
-  py: number,
+  pxInput: number,
+  pyInput: number,
   width: number,
   height: number,
   selectedOpossum: OpossumCharacter,
   defaultRider: RiderCharacter,
-  wireframe: boolean
+  wireframe: boolean,
+  motionState?: PlayerMotionVisualState
 ) {
+  const trot = computeSyncedTrotOffset(selectedOpossum, motionState);
+  const px = pxInput + trot.dx;
+  const py = pyInput + trot.dy;
+
   if (wireframe) {
     drawCraftedOpossumPolygons(ctx, px, py, selectedOpossum);
   } else {
@@ -2285,11 +2470,15 @@ export function renderOpossumRider(
   const riderY = py + mountLayout.riderYOffset;
   const legSpreadX = mountLayout.legSpreadX;
 
-  // Rider Rendering (Fairy-Rider, Mary, Edward, George, Angela)
-  const isGeorge = defaultRider.id === "george";
-  const isAngela = defaultRider.id === "angela";
-  const isMary = defaultRider.id === "mary";
-  const isEdward = defaultRider.id === "edward";
+  // Rider Rendering (All 8 Crafted Riders: Fairy-Rider, Mary, Edward, George Blake, Angela Blake, Sean White, Shannon White, Femmy)
+  const riderId = (defaultRider.id || "").toLowerCase();
+  const isGeorge = riderId === "george";
+  const isAngela = riderId === "angela";
+  const isMary = riderId === "mary";
+  const isEdward = riderId === "edward";
+  const isSean = riderId === "sean_white";
+  const isShannon = riderId === "shannon_white";
+  const isFemmy = riderId === "femmy";
 
   // Outfit body
   if (isGeorge) {
@@ -2434,6 +2623,139 @@ export function renderOpossumRider(
     ctx.beginPath();
     ctx.arc(px, riderY - 46, 8.5, 0, Math.PI * 2);
     ctx.fill();
+  } else if (isSean) {
+    // Sean White (3'3" compact rider): White and indigo horizontal-striped onesie, brown hair, yellow hat
+    ctx.fillStyle = "#F8FAFC";
+    ctx.beginPath();
+    ctx.ellipse(px, riderY - 9, 8.5, 12.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#F8FAFC";
+    ctx.fillRect(px - 6.5, riderY - 27, 13, 13);
+
+    // Horizontal indigo stripes
+    ctx.fillStyle = "#4338CA";
+    for (let sy = riderY - 25; sy <= riderY - 4; sy += 4.5) {
+      ctx.fillRect(px - 6.5, sy, 13, 2);
+    }
+
+    // Rich Black skin head
+    ctx.fillStyle = defaultRider.skinColor || "#4B2E1E";
+    ctx.beginPath();
+    ctx.arc(px, riderY - 34, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Brown hair
+    ctx.fillStyle = "#5C3A21";
+    ctx.beginPath();
+    ctx.arc(px, riderY - 36.5, 6.8, Math.PI, Math.PI * 2);
+    ctx.fill();
+
+    // Yellow hat
+    ctx.fillStyle = "#FACC15";
+    ctx.beginPath();
+    ctx.ellipse(px, riderY - 39.5, 8.5, 2.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(px, riderY - 40, 5.5, Math.PI, Math.PI * 2);
+    ctx.fill();
+  } else if (isShannon) {
+    // Shannon White (5'11.5"): Large Cinderella-style blue gown with white apron, blond hair, silver moon tiara with white-gold gem, diamond necklace
+    ctx.fillStyle = "#3B82F6";
+    ctx.beginPath();
+    ctx.ellipse(px, riderY - 13, 14.5, 19, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#93C5FD";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // White apron overlay
+    ctx.fillStyle = "#F8FAFC";
+    ctx.beginPath();
+    ctx.ellipse(px, riderY - 12, 7.5, 10.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Upper bodice
+    ctx.fillStyle = "#2563EB";
+    ctx.fillRect(px - 8.5, riderY - 40, 17, 16);
+
+    // Diamond necklace with circular silver charm
+    ctx.strokeStyle = "#E2E8F0";
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(px, riderY - 39, 5.5, 0.2 * Math.PI, 0.8 * Math.PI);
+    ctx.stroke();
+    ctx.fillStyle = "#F1F5F9";
+    ctx.beginPath();
+    ctx.arc(px, riderY - 33.5, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Light-brown warm skin head
+    ctx.fillStyle = defaultRider.skinColor || "#D2A679";
+    ctx.beginPath();
+    ctx.arc(px, riderY - 48, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Blond hair
+    ctx.fillStyle = "#FDE047";
+    ctx.beginPath();
+    ctx.arc(px, riderY - 51, 8.2, Math.PI * 0.85, Math.PI * 2.15);
+    ctx.fill();
+    ctx.fillRect(px - 9.5, riderY - 50, 2.8, 13);
+    ctx.fillRect(px + 6.7, riderY - 50, 2.8, 13);
+
+    // Silver moon tiara with white-gold gem
+    ctx.fillStyle = "#CBD5E1";
+    ctx.beginPath();
+    ctx.moveTo(px - 5.5, riderY - 54);
+    ctx.lineTo(px, riderY - 59);
+    ctx.lineTo(px + 5.5, riderY - 54);
+    ctx.lineTo(px + 4.5, riderY - 52);
+    ctx.lineTo(px - 4.5, riderY - 52);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#FEF3C7";
+    ctx.beginPath();
+    ctx.arc(px, riderY - 56, 2, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (isFemmy) {
+    // Femmy (3'11" compact rider): Beige onesie with black horizontal stripes & rainbow circles, red hair
+    ctx.fillStyle = "#E7D5B7";
+    ctx.beginPath();
+    ctx.ellipse(px, riderY - 10, 9, 13.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#E7D5B7";
+    ctx.fillRect(px - 7, riderY - 29, 14, 14);
+
+    // Black horizontal stripes
+    ctx.fillStyle = "#18181B";
+    for (let sy = riderY - 27; sy <= riderY - 5; sy += 5) {
+      ctx.fillRect(px - 7, sy, 14, 1.8);
+    }
+
+    // Rainbow circles accent
+    const rainbowCols = ["#EF4444", "#F59E0B", "#22C55E", "#3B82F6", "#A855F7"];
+    rainbowCols.forEach((col, i) => {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(px - 4 + i * 2, riderY - 18 + (i % 2) * 4, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Black skin tone head
+    ctx.fillStyle = defaultRider.skinColor || "#4A2C1D";
+    ctx.beginPath();
+    ctx.arc(px, riderY - 36.5, 6.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Red hair
+    ctx.fillStyle = "#DC2626";
+    ctx.beginPath();
+    ctx.arc(px, riderY - 39.5, 7.4, Math.PI * 0.85, Math.PI * 2.15);
+    ctx.fill();
+    ctx.fillRect(px - 8, riderY - 39, 2.5, 9);
+    ctx.fillRect(px + 5.5, riderY - 39, 2.5, 9);
   } else {
     // Default / Fairy-Rider: Blue onesie
     ctx.fillStyle = "#2563eb";
@@ -2455,8 +2777,9 @@ export function renderOpossumRider(
     ctx.fill();
   }
 
-  // Molded/fused legs of the 5'4" rider merging into the opossum's fur base
-  const { furColor, bootColor } = resolveRiderLegColors(selectedOpossum);
+  // Molded/fused legs of the rider merging into the opossum's fur base
+  const { furColor, bootColor: defaultBootColor } = resolveRiderLegColors(selectedOpossum);
+  const bootColor = isSean ? "#F97316" : isShannon ? "#F8FAFC" : isFemmy ? "#FACC15" : defaultBootColor;
   ctx.fillStyle = furColor;
   // Left leg
   ctx.beginPath();
@@ -2482,6 +2805,10 @@ export function renderOpossumRider(
   if (!wireframe) {
     drawCraftedOpossumForeground3D(ctx, px, py, selectedOpossum);
   }
+
+  if (motionState?.showVisualSoundCues && motionState?.chatterPulse && motionState.chatterPulse > 0.02) {
+    renderChatterPulseIndicator(ctx, px, py - 24, motionState.chatterPulse, motionState.chatterText);
+  }
 }
 
 /**
@@ -2489,11 +2816,18 @@ export function renderOpossumRider(
  */
 export function renderOpossumPOV(
   ctx: CanvasRenderingContext2D,
-  px: number,
-  py: number,
-  selectedOpossum: OpossumCharacter
+  pxInput: number,
+  pyInput: number,
+  selectedOpossum: OpossumCharacter,
+  motionState?: PlayerMotionVisualState
 ) {
+  const trot = computeSyncedTrotOffset(selectedOpossum, motionState);
+  const px = pxInput + trot.dx * 0.85;
+  const py = pyInput + trot.dy * 0.85;
   renderCraftedOpossumPOV(ctx, px, py, selectedOpossum);
+  if (motionState?.showVisualSoundCues && motionState?.chatterPulse && motionState.chatterPulse > 0.02) {
+    renderChatterPulseIndicator(ctx, px, py - 34, motionState.chatterPulse, motionState.chatterText);
+  }
 }
 
 /**

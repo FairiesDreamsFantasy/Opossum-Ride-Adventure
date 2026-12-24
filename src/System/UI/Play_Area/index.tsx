@@ -219,6 +219,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
   const [showFeed, setShowFeed] = useState<boolean>(false);
   const [showVisualHUD, setShowVisualHUD] = useState<boolean>(false);
   const [showOpponentIndicators, setShowOpponentIndicators] = useState<boolean>(false);
+  const [visualSoundCues, setVisualSoundCues] = useState<boolean>(false);
   const [genericCrashSound, setGenericCrashSound] = useState<boolean>(false);
   const [currentTheme, setCurrentTheme] = useState<ThemeType>("dark");
   const [showThemeModal, setShowThemeModal] = useState<boolean>(false);
@@ -249,10 +250,13 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
     yOffset: 0
   })));
 
-  // System class instances as persistent refs
-  const cpuControllerRef = useRef(new VirtualHardwareController());
-  const soundSystemRef = useRef(new ProceduralSoundSystem());
-  const filterEngineRef = useRef(new VisualRenderingFilterEngine());
+  // System class instances as persistent refs (lazy-initialized once to avoid per-render allocation)
+  const cpuControllerRef = useRef<VirtualHardwareController>(null!);
+  if (!cpuControllerRef.current) cpuControllerRef.current = new VirtualHardwareController();
+  const soundSystemRef = useRef<ProceduralSoundSystem>(null!);
+  if (!soundSystemRef.current) soundSystemRef.current = new ProceduralSoundSystem();
+  const filterEngineRef = useRef<VisualRenderingFilterEngine>(null!);
+  if (!filterEngineRef.current) filterEngineRef.current = new VisualRenderingFilterEngine();
   const [sysMetrics, setSysMetrics] = useState<VirtualSysMetrics>({
     virtualCpuUsage: 4,
     ramAllocatedMb: 12.6,
@@ -333,6 +337,9 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
     isPressingBackward: false,
     chatterPulse: 0,
     chatterText: "",
+    visualSoundCues: false,
+    wildlifeVocalPulse: 0,
+    wildlifeVocalLabel: "",
     foyerX: 1000,
     foyerY: 1000,
     foyerDirection: "North",
@@ -407,7 +414,8 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
     (stateRef.current as any).announceMooseSmash = announceMooseSmash;
     (stateRef.current as any).musicEnabled = musicEnabled;
     (stateRef.current as any).showOpponentIndicators = showOpponentIndicators;
-  }, [chatterNotifications, announceReverb, extendedInfo, viewMode, announceMooseSmash, musicEnabled, showOpponentIndicators]);
+    stateRef.current.visualSoundCues = visualSoundCues;
+  }, [chatterNotifications, announceReverb, extendedInfo, viewMode, announceMooseSmash, musicEnabled, showOpponentIndicators, visualSoundCues]);
 
   const handleTogglePlayPause = () => {
     setIsPlaying((prev) => {
@@ -436,6 +444,13 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
       soundSystemRef.current.stopOnlyBGMTracks();
     }
   }, [musicEnabled, isPlaying]);
+
+  // Ensure all BGM and environmental ambience loops stop cleanly when exiting PlayArea
+  useEffect(() => {
+    return () => {
+      soundSystemRef.current?.stopBGM();
+    };
+  }, []);
 
   // Subscribe HUD and dashboard state to GeminiSystem quota updates to keep HUD meter 100% accurate
   const [, setQuotaHUDTrigger] = useState(0);
@@ -515,15 +530,20 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
     // Update Smart Chatter refractory state to ensure manual/auto chatter resets the temporal pattern
     smartChatterStateRef.current.lastChatterTime = stateRef.current.lastTime / 1000;
 
-    // Play high-fidelity chatter sound effect
-    soundSystemRef.current.playOpossumChatter(false, selectedOpossumRef.current.id, selectedOpossumRef.current.playChatter);
+    // Play high-fidelity chatter sound effect with authentic male/Jack vs female/Jill voice routing
+    const op = selectedOpossumRef.current;
+    const opGender = String(op.gender || "").toLowerCase();
+    const isMale = opGender === "male" || opGender === "jack" || op.aiData?.sex === "Jack";
+    soundSystemRef.current.playOpossumChatter(isMale, op.id, op.playChatter);
 
-    // Set visual chattering state
+    // Set visual chattering state (only drawn on canvas when Hard-of-Hearing Visual Sound Cues is ON)
     stateRef.current.chatterPulse = 1.0;
-    stateRef.current.chatterText = "♪ Chitter Chirp! ♪";
+    stateRef.current.chatterText = isMale
+      ? `♪ ${op.name}: Jack Grunt ♪`
+      : `♪ ${op.name}: Elegant Chatter ♪`;
     
     if (stateRef.current.chatterNotifications || chatterNotifications) {
-      speakWords("Opossum: ♪ Chitter Chirp! (Happy Chatter) ♪");
+      speakWords(isMale ? `Opossum: ♪ ${op.name} Jack Grunt ♪` : `Opossum: ♪ ${op.name} Elegant Chatter ♪`);
     }
 
     // Special obstacle crash logic for environments with monkeys riding moose (Forest, Mountains, Cave)
@@ -637,13 +657,19 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
 
             const speedMultiplier = isBull ? 32 : 26;
 
-            // Voice synthesis vocal triggers
+            // Voice synthesis vocal triggers (+ Hard-of-Hearing visual cue state)
             if (behaviorState.mooseState === "snorting") {
               soundSystemRef.current.playMooseVocal("snort");
+              stateRef.current.wildlifeVocalPulse = 1.0;
+              stateRef.current.wildlifeVocalLabel = `♪ ${opp.mooseName || `${opp.mooseType} Moose`}: Snort! ♪`;
             } else if (behaviorState.mooseState === "crashed") {
               soundSystemRef.current.playMooseVocal("grunt");
+              stateRef.current.wildlifeVocalPulse = 1.0;
+              stateRef.current.wildlifeVocalLabel = `♪ ${opp.mooseName || `${opp.mooseType} Moose`}: Grunt! ♪`;
             } else {
               soundSystemRef.current.playMooseVocal("grunt");
+              stateRef.current.wildlifeVocalPulse = 1.0;
+              stateRef.current.wildlifeVocalLabel = `♪ ${opp.mooseName || `${opp.mooseType} Moose`}: Charging Grunt! ♪`;
             }
 
             const actionExplanation = behaviorState.actionText;
@@ -896,9 +922,20 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
         setStatusMessage(`Entering Stage 0: ${levelObj.name}`);
       }
     } else {
-      // Speak stage enter with precise surface and reverb profile definitions rather than static placeholder values
+      // Speak stage enter with precise surface and reverb profile definitions rather than raw place IDs
       const isGardenSubarena = placeCheck.id === "garden" || placeCheck.id.includes("garden") || placeCheck.id.includes("maze") || placeCheck.id.includes("sanctuary") || placeCheck.id.includes("glasshouse");
-      const reverbProfileName = placeCheck.id === "cave" ? "Cave" : (isGardenSubarena ? "Plain" : placeCheck.id.charAt(0).toUpperCase() + placeCheck.id.slice(1).replace(/_/g, " "));
+      const isAIGenLevel = Boolean(levelObj.placeId?.toLowerCase().startsWith("ai_gen_"));
+      const aiRt60 = levelObj.acoustics?.reverbDecaySec ?? activeArena?.realWorldBlueprint?.acoustics?.reverbDecaySec;
+      const aiHz = levelObj.acoustics?.helmholtzHz ?? activeArena?.realWorldBlueprint?.acoustics?.helmholtzHz;
+      const reverbProfileName = isAIGenLevel
+        ? (typeof aiRt60 === "number"
+            ? `Sabine RT60 ${aiRt60} seconds${typeof aiHz === "number" ? ` at ${aiHz} hertz` : ""}`
+            : levelObj.name)
+        : placeCheck.id === "cave"
+        ? "Cave"
+        : isGardenSubarena
+        ? "Plain"
+        : placeCheck.id.charAt(0).toUpperCase() + placeCheck.id.slice(1).replace(/_/g, " ");
       const activeSurfaceLabel = levelObj.surfaceType || placeCheck.surfaceType;
       speakWords(`Entering World ${worldId} Level ${levelId}: ${levelObj.name}. Target distance ${Measured_Distance_Value(levelObj.targetDistance)}. Surface: ${activeSurfaceLabel}. Reverb profile: ${reverbProfileName}. Begin riding!`);
       setStatusMessage(`Entering World ${worldId} Stage ${levelId}: ${levelObj.name}`);
@@ -1069,7 +1106,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
 
       switch (binding.action) {
         case "strafe_left": {
-          if (!stateRef.current.isPlaying) break;
+          if (!stateRef.current.isPlaying || stateRef.current.isGameOver) break;
           if (stateRef.current.currentLevelId === 0) {
             const dirs = ["North", "East", "South", "West"];
             const idx = dirs.indexOf(stateRef.current.foyerDirection);
@@ -1090,7 +1127,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
           break;
         }
         case "strafe_right": {
-          if (!stateRef.current.isPlaying) break;
+          if (!stateRef.current.isPlaying || stateRef.current.isGameOver) break;
           if (stateRef.current.currentLevelId === 0) {
             const dirs = ["North", "East", "South", "West"];
             const idx = dirs.indexOf(stateRef.current.foyerDirection);
@@ -1111,21 +1148,21 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
           break;
         }
         case "move_forward": {
-          if (!stateRef.current.isPlaying) break;
+          if (!stateRef.current.isPlaying || stateRef.current.isGameOver) break;
           e.preventDefault();
           stateRef.current.keyboardForward = true;
           stateRef.current.isPressingForward = true;
           break;
         }
         case "move_reverse": {
-          if (!stateRef.current.isPlaying) break;
+          if (!stateRef.current.isPlaying || stateRef.current.isGameOver) break;
           e.preventDefault();
           stateRef.current.keyboardBackward = true;
           stateRef.current.isPressingBackward = true;
           break;
         }
         case "jump": {
-          if (!stateRef.current.isPlaying) break;
+          if (!stateRef.current.isPlaying || stateRef.current.isGameOver) break;
           e.preventDefault();
           // Scientific jump logic: if the key is held down (e.repeat is true) and we are already in the air,
           // do not reset the jump in mid-air. This avoids rapidly repeating jumping/shaking, while allowing
@@ -1151,6 +1188,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
           break;
         }
         case "chatter": {
+          if (!stateRef.current.isPlaying || stateRef.current.isGameOver) break;
           triggerChatter();
           break;
         }
@@ -1540,7 +1578,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
           ctx.fillText("AUDIO ONLY MODE ACTIVE (VISUALS OFF)", width / 2, height / 2 - 10);
           ctx.fillStyle = "#a1a1aa";
           ctx.font = "12px monospace";
-          ctx.fillText("Press 't' to hear status narration or use arrow keys to navigate", width / 2, height / 2 + 15);
+          ctx.fillText("Press '3' for HUD status, double-tap 'a' for scene description, or use arrow keys to navigate", width / 2, height / 2 + 15);
         } else if (activeVisualPref === "Chalkboard Only") {
           ctx.fillStyle = chalkboardConfig.bgHex;
           ctx.fillRect(0, 0, width, height);
@@ -1606,6 +1644,17 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
           const horizonY = height * VISUAL_CONSTANTS.CAMERA.DEFAULT_HORIZON_RATIO;
           const focalLength = VISUAL_CONSTANTS.CAMERA.DEFAULT_FOCAL_LENGTH;
 
+          const playerMotionState = {
+            playerY: stateRef.current.playerY,
+            playerZ: stateRef.current.playerZ,
+            speed: stateRef.current.speed,
+            chatterPulse: stateRef.current.chatterPulse,
+            chatterText: stateRef.current.chatterText,
+            showVisualSoundCues: stateRef.current.visualSoundCues,
+            wildlifeVocalPulse: stateRef.current.wildlifeVocalPulse,
+            wildlifeVocalLabel: stateRef.current.wildlifeVocalLabel
+          };
+
           if (currentLevel.id === 0 && currentLevel.placeId === "temple_courtyard") {
             renderWorld2Courtyard3D(
               ctx,
@@ -1620,7 +1669,8 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
               wireframe,
               viewMode,
               selectedOpossum,
-              defaultRider
+              defaultRider,
+              playerMotionState
             );
           } else if (currentLevel.id === 0) {
             renderFoyer3D(
@@ -1637,7 +1687,8 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
               viewMode,
               selectedOpossum,
               defaultRider,
-              stateRef.current.foyerDirection
+              stateRef.current.foyerDirection,
+              playerMotionState
             );
           } else {
             renderStandardLevel(
@@ -1647,7 +1698,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
               horizonY,
               focalLength,
               stateRef.current.visualLaneX,
-              viewMode === GameViewMode.POV ? 2.5 : 5.5,
+              viewMode === GameViewMode.POV ? 2.5 + stateRef.current.playerY * 0.65 : 5.5,
               viewMode === GameViewMode.POV ? stateRef.current.playerZ : stateRef.current.playerZ - 14,
               localTicks,
               localObstacles,
@@ -1705,7 +1756,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
     return () => {
       cancelAnimationFrame(animationFrameId);
     };
-  }, [isPlaying, viewMode, currentLevelId, is3D, pixelation, palette, wireframe]);
+  }, [isPlaying, viewMode, currentLevelId, is3D, pixelation, palette, wireframe, activeVisualPref, chalkboardConfig, showOpponentIndicators, visualSoundCues]);
 
   const menuBarProps = {
     activeMenu,
@@ -1734,6 +1785,8 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
     setExtendedInfo,
     chatterNotifications,
     setChatterNotifications,
+    visualSoundCues,
+    setVisualSoundCues,
     announceSteering,
     setAnnounceSteering,
     announceMooseSmash,

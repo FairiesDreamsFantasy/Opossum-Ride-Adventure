@@ -81,6 +81,8 @@ export const CraftedMenuBar: React.FC<MenuBarComponentProps> = ({
   setExtendedInfo,
   chatterNotifications,
   setChatterNotifications,
+  visualSoundCues = false,
+  setVisualSoundCues,
   announceSteering,
   setAnnounceSteering,
   showVisualHUD,
@@ -996,6 +998,25 @@ export const CraftedMenuBar: React.FC<MenuBarComponentProps> = ({
                 >
                   Non-Visual/Low Vision {activeSubMenu === 'non_visual' ? <ChevronUp size={10} /> : <ChevronDown size={10} />}
                 </button>
+
+                {setVisualSoundCues && (
+                  <button
+                    id="btn-toggle-visual-sound-cues"
+                    onClick={() => {
+                      const next = !visualSoundCues;
+                      setVisualSoundCues(next);
+                      speakWords(`Visual sound cues for hard of hearing ${next ? "on" : "off"}`);
+                    }}
+                    aria-pressed={visualSoundCues}
+                    className={`font-mono uppercase px-3 py-1.5 rounded border transition shadow-sm font-bold min-h-[44px] ${itemTextClass} ${
+                      visualSoundCues
+                        ? 'bg-emerald-300 text-black border-emerald-600'
+                        : 'bg-zinc-900/50 text-emerald-300 border-emerald-800/70 hover:border-emerald-400'
+                    }`}
+                  >
+                    Visual Sound Cues (Hard of Hearing): {visualSoundCues ? "ON" : "OFF"}
+                  </button>
+                )}
               </div>
 
               {activeSubMenu === 'non_visual' && (
