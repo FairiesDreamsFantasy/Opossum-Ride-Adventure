@@ -23,7 +23,7 @@ export interface WiiInputState {
 
 export const WiiGeneralConfig = {
   name: "Nintendo Wii Remote Driver Config",
-  version: "0.1.1",
+  version: "0.1.2",
   standard: "40,000,000,000%_ULTRA_BROAD",
   bluetooth: {
     VENDOR_ID: 0x057e, // Nintendo Co., Ltd.

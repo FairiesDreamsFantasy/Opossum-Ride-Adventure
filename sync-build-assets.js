@@ -76,7 +76,7 @@ if (fs.existsSync('dist')) {
     let html = fs.readFileSync(indexPath, 'utf8');
 
     const buildTimestamp = Date.now();
-    const currentVersion = fs.existsSync('VERSION.txt') ? fs.readFileSync('VERSION.txt', 'utf8').trim() : '0.1.1';
+    const currentVersion = fs.existsSync('VERSION.txt') ? fs.readFileSync('VERSION.txt', 'utf8').trim() : '0.1.2';
     const versionParam = `v=${currentVersion}-${buildTimestamp}`;
     console.log(`Applying Cache Busting parameter: ${versionParam}`);
 

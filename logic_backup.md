@@ -3,9 +3,9 @@
 **Game Title:** Opossum Ride Adventure  
 **License:** GNU General Public License v3 (GPL v3) & Creative Commons Attribution-ShareAlike 4.0 (CC-BY-SA-4.0)  
 **Authorship & Sovereignty:** Fairies Dreams & Fantasy  
-**Version:** 0.1.1  
+**Version:** 0.1.2  
 **Branch Targets:** WorkspaceSync / Stable / Staging / System-Characters-Opossums-Protection-Shield / System-Sound-SFX-Opossum-Chatter-Shield / System-AI-InGame-Stabilization-Shield  
-**Milestone Release:** v0.1.1 - Complete Polyglot Kernel Architecture & System Stabilization
+**Milestone Release:** v0.1.2 - AI Subsystem Stabilization, Opt-In Hard-of-Hearing Visual Sound Cues & Master Version Sync
 
 ---
 
@@ -917,3 +917,15 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - Added `scan_zero_and_stub_files()` and the `check-stubs` subcommand, and wired the gate directly into `status` and `verify` so `verify` exits non-zero whenever any 0-byte file or comment-only/`export {};`-only TypeScript stub exists in `src/`.
 - **Boot Sentinel Single-Pass Audit (`scripts/server-sentinel.js`)**:
   - Upgraded `countFilesRecursive` to `scanSrcIntegrity`, checking both the 10,000-file partial-hydration floor and zero-byte/empty-stub regressions in one pass on dev server boot.
+
+---
+
+## 66. Master Version Increment to `0.1.2`, AI Subsystem Stabilization & Hard-of-Hearing Visual Sound Cues (`v0.1.2`)
+- **Version Synchronization (`0.1.2`)**: Incremented active version identifiers to `0.1.2` across `package.json`, `VERSION.txt`, `public/VERSION.txt`, `sync-build-assets.js`, `public/Assets/JS/System/Registry/index.js`, `src/Game_Config.php`, `src/System/Registry/Version/index.tsx`, `src/System/Registry/C_Sharp/index.ts`, `src/System/Registry/App.tsx`, `src/Index/`, `src/System/UI/`, `src/System/Keyboards_and_Controllers/Controller/`, `src/System/Security/`, and `src/System/Accessibility/`.
+- **AI Opossum, Insert AI & AI Arena Stabilization**:
+  - Wired authentic AI opossum color palettes and proportions into `CraftedOpossumRenderKernel.ts`, numeric `shoulderHeightInches` jump physics, accurate `'r'` AI profile announcements, and `aiGeneratedOpossums` toggle gating.
+  - Updated Gemini model catalogs and Express backend resilience chains (`gemini-4-hydrogen`, `gemini-helium`, `gemini-3.5-flash-lite`, `gemini-nano-banana-3`), preserved Free Tier for 39-char Free keys, set GCS arena preservation OFF by default with zero unsolicited 404 requests, and preserved `youtubeEnabled`/`liveEnabled` on save/test.
+  - Added semantic biome and feral pig habitat matching, procedural parallax AI scenery silhouettes, fixed `"AI GENERATED ENVIRONMENT"` HUD heading + `ACOUSTICS: RT60` readout, and Sabine RT60 Level 1+ spoken narration.
+- **Opt-In Hard-of-Hearing Visual Sound Cues**:
+  - Kept visual chatter waves and captions strictly OFF by default (`visualSoundCues = false`) for zero visual noise on the canvas, and added a top-level Accessibility menu toggle (`Visual Sound Cues (Hard of Hearing)`) in both Crafted and Classic menu bars (usable independently of TTS).
+
