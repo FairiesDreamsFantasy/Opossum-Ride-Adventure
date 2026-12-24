@@ -459,7 +459,7 @@ export const OPOSSUM_CHARACTERS: OpossumCharacter[] = [
     name: "Dale Jasmine",
     color: "Lavender with green roses",
     width: 38.88,
-    length: 7.1234, // Body length excl head and tail
+    length: 85.48, // Body length excl head and tail (7.1234 ft converted to inches)
     headWidth: 37.77,
     headHeight: 44.88,
     shoulderHeight: "5 feet and 7.123 inches",
@@ -477,7 +477,7 @@ export const OPOSSUM_CHARACTERS: OpossumCharacter[] = [
     name: "Qi Jasmine",
     color: "Blue with green circles",
     width: 38.88,
-    length: 7.1234,
+    length: 85.48, // 7.1234 ft converted to inches
     headWidth: 37.77,
     headHeight: 44.88,
     shoulderHeight: "5 feet and 7.123 inches",
@@ -495,7 +495,7 @@ export const OPOSSUM_CHARACTERS: OpossumCharacter[] = [
     name: "Jamie Jasmine",
     color: "Silver",
     width: 38.88,
-    length: 7.1234,
+    length: 85.48, // 7.1234 ft converted to inches
     headWidth: 37.77,
     headHeight: 44.88,
     shoulderHeight: "5 feet and 7.123 inches",

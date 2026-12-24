@@ -179,10 +179,19 @@ export const GeneralEngineUtils = {
       selectedOpossum?.gender === "Male" ||
       selectedOpossum?.aiData?.sex === "Jack"
     );
-    const shoulderInches = this.parseFeetInchesToInches(
-      selectedOpossum?.shoulderHeight || selectedOpossum?.aiData?.shoulderHeight,
-      isJack ? 42.0 : 63.0
-    );
+    const numericAiShoulder =
+      typeof selectedOpossum?.aiData?.shoulderHeightInches === "number" && Number.isFinite(selectedOpossum.aiData.shoulderHeightInches)
+        ? selectedOpossum.aiData.shoulderHeightInches
+        : typeof selectedOpossum?.shoulderHeightInches === "number" && Number.isFinite(selectedOpossum.shoulderHeightInches)
+        ? selectedOpossum.shoulderHeightInches
+        : null;
+    const shoulderInches =
+      numericAiShoulder && numericAiShoulder > 0
+        ? numericAiShoulder
+        : this.parseFeetInchesToInches(
+            selectedOpossum?.shoulderHeight || selectedOpossum?.aiData?.shoulderHeight,
+            isJack ? 42.0 : 63.0
+          );
     const scaleRatio = Math.max(0.45, Math.min(1.25, shoulderInches / 63.0));
     const isCompactJack = isJack && shoulderInches <= 50.0;
 

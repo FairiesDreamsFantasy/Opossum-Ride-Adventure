@@ -71,6 +71,8 @@ export interface MenuBarComponentProps {
   setExtendedInfo: (v: boolean) => void;
   chatterNotifications: boolean;
   setChatterNotifications: (v: boolean) => void;
+  visualSoundCues?: boolean;
+  setVisualSoundCues?: (v: boolean) => void;
   announceSteering: boolean;
   setAnnounceSteering: (v: boolean) => void;
   showVisualHUD: boolean;

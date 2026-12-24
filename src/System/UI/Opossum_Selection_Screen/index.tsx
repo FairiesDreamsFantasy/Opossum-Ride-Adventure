@@ -22,6 +22,8 @@ import { convertCompactToCharacter } from "../../../Characters/Opossums/Generic"
 import { FAIRY_RIDER } from "../../../Characters/Riders";
 import { InGameAccessibility } from "../../AI/In-Game/Category/Accessibility";
 
+import type { AIOpossum } from "./General/AI_State";
+
 export * from "./Mobile_Portrait_4_Phone";
 
 interface OpossumSelectionScreenProps {
@@ -40,7 +42,14 @@ export const OpossumSelection: React.FC<OpossumSelectionScreenProps> = ({
   const [selectedCompact, setSelectedCompact] = useState<CompactOpossumDefinition | null>(
     ALL_COMPACT_OPOSSUMS_REGISTRY[0] || null
   );
-  const soundSystemRef = useRef(new ProceduralSoundSystem());
+  const [selectedAI, setSelectedAI] = useState<AIOpossum | null>(null);
+  const soundSystemRef = useRef<ProceduralSoundSystem | null>(null);
+  const getSoundSystem = () => {
+    if (!soundSystemRef.current) {
+      soundSystemRef.current = new ProceduralSoundSystem();
+    }
+    return soundSystemRef.current;
+  };
   const { isMobilePortraitPhone } = useMobilePortraitPhone();
   
   const currentOpossum = OPOSSUM_CHARACTERS.find((o) => o.id === selectedId) || OPOSSUM_CHARACTERS[0];
@@ -59,6 +68,8 @@ export const OpossumSelection: React.FC<OpossumSelectionScreenProps> = ({
         const targetOpossum =
           activeTab === "COMPACT" && selectedCompact
             ? convertCompactToCharacter(selectedCompact)
+            : (activeTab === "AI_GENERATED" || activeTab === "GENERATE_OPOSSUM") && selectedAI
+            ? convertAItoCharacter(selectedAI)
             : currentOpossum;
         const spokenText = InGameAccessibility.Narration.compileSelectionOpossumProfile(targetOpossum);
         ScreenReader.announceText(spokenText, "USER_COMMAND");
@@ -69,16 +80,17 @@ export const OpossumSelection: React.FC<OpossumSelectionScreenProps> = ({
     return () => {
       window.removeEventListener("keydown", handleKeydown);
     };
-  }, [currentOpossum, selectedRider, activeTab, selectedCompact]);
+  }, [currentOpossum, selectedRider, activeTab, selectedCompact, selectedAI]);
 
   const handleSelect = (id: OpossumId) => {
-
     setSelectedId(id);
     const chosen = OPOSSUM_CHARACTERS.find((o) => o.id === id);
+    const chosenGender = String(chosen?.gender || "").toLowerCase();
+    const isMale = chosenGender === "male" || chosenGender === "jack";
     if (chosen) {
-      soundSystemRef.current.playOpossumChatter(false, id, chosen.playChatter);
+      getSoundSystem().playOpossumChatter(isMale, id, chosen.playChatter);
     } else {
-      soundSystemRef.current.playOpossumChatter(false, id);
+      getSoundSystem().playOpossumChatter(false, id);
     }
   };
 
@@ -92,7 +104,9 @@ export const OpossumSelection: React.FC<OpossumSelectionScreenProps> = ({
         onSelectOpossum(converted);
       }
     } else {
-      soundSystemRef.current.playOpossumChatter(false, currentOpossum.id, currentOpossum.playChatter);
+      const currentGender = String(currentOpossum.gender || "").toLowerCase();
+      const isMale = currentGender === "male" || currentGender === "jack";
+      getSoundSystem().playOpossumChatter(isMale, currentOpossum.id, currentOpossum.playChatter);
       onSelectOpossum(currentOpossum);
     }
   };
@@ -133,6 +147,7 @@ export const OpossumSelection: React.FC<OpossumSelectionScreenProps> = ({
         selectedRider={selectedRider}
         onTabChange={setActiveTab}
         onCompactSelectionChange={setSelectedCompact}
+        onAISelectionChange={setSelectedAI}
       />
 
       <OpossumSelectionFooter />

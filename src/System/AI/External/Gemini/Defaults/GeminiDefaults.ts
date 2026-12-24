@@ -63,7 +63,7 @@ export const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
  * - Preserves Cloud TTS = false (OFF) by default to prevent unintentional TTS bloat.
  * - Google AI Learn from Generations = true (ON) so Paid/Free generations work properly.
  * - Preserve Arenas in Local Storage = false (OFF) by default (low-RAM volatile RAM-disk primary).
- * - Preserve Arenas via GCS/GCP = true (ON) by default.
+ * - Preserve Arenas via GCS/GCP = false (OFF) by default until the player explicitly configures a GCS bucket.
  */
 export const GEMINI_DEFAULT_VALUES: Readonly<Required<GeminiConfig>> = Object.freeze({
   apiKey: "",
@@ -86,7 +86,7 @@ export const GEMINI_DEFAULT_VALUES: Readonly<Required<GeminiConfig>> = Object.fr
   aiGeneratedOpossums: true,
   googleAiLearnFromGenerations: true,
   preserveArenasLocalStorage: false,
-  gcsPreserveArenas: true,
+  gcsPreserveArenas: false,
   gcpProjectId: "",
   gcpBucketName: "opossum-ride-adventure-world-states",
   gcpLocation: "us-central1",
@@ -110,7 +110,7 @@ export function resolveGeminiConfigWithDefaults(
   config: Partial<GeminiConfig>,
   normalizedApiKey: string
 ): Required<GeminiConfig> {
-  const tier: AITier = config.tier || (normalizedApiKey.length > 20 ? "Paid" : GEMINI_DEFAULT_VALUES.tier);
+  const tier: AITier = config.tier || GEMINI_DEFAULT_VALUES.tier;
   const isPaid = tier === "Paid";
 
   return {

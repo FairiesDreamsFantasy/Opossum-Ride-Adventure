@@ -427,7 +427,7 @@ export class GeminiManager {
       modelId === "gemini-4-argon" ||
       modelId === "gemini-4-carbon";
     const isGemini3Reasoning =
-      modelId === "gemini-3.8-flash" ||
+      modelId === "gemini-helium" ||
       modelId === "gemini-3.1-pro-preview";
     const isGemini4Family = modelId.startsWith("gemini-4-");
     const isStructuredJson = options?.responseMimeType === "application/json";

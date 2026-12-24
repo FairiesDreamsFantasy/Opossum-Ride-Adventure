@@ -24,6 +24,7 @@ interface OpossumSelectionMainProps {
   selectedRider?: RiderCharacter | null;
   onTabChange?: (tab: OpossumSelectionTabType) => void;
   onCompactSelectionChange?: (opossum: CompactOpossumDefinition | null) => void;
+  onAISelectionChange?: (opossum: AIOpossum | null) => void;
 }
 
 export const OpossumSelectionMain: React.FC<OpossumSelectionMainProps> = ({
@@ -35,9 +36,10 @@ export const OpossumSelectionMain: React.FC<OpossumSelectionMainProps> = ({
   selectedRider,
   onTabChange,
   onCompactSelectionChange,
+  onAISelectionChange,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const { hasAnyKey } = useOpossumAIState();
+  const { hasAnyKey, aiOpossumsEnabled } = useOpossumAIState();
   const [activeTab, setActiveTab] = useState<OpossumSelectionTabType>("CRAFTED");
   const [selectedAIOpossum, setSelectedAIOpossum] = useState<AIOpossum | null>(null);
   const [selectedCompactOpossum, setSelectedCompactOpossum] = useState<CompactOpossumDefinition | null>(
@@ -66,6 +68,9 @@ export const OpossumSelectionMain: React.FC<OpossumSelectionMainProps> = ({
 
   const handleAISelect = (op: AIOpossum) => {
     setSelectedAIOpossum(op);
+    if (onAISelectionChange) {
+      onAISelectionChange(op);
+    }
   };
 
   const handleCompactSelect = (op: CompactOpossumDefinition) => {
@@ -115,14 +120,19 @@ export const OpossumSelectionMain: React.FC<OpossumSelectionMainProps> = ({
     const cy = height / 2 + 10;
 
     if ((activeTab === "AI_GENERATED" || activeTab === "GENERATE_OPOSSUM") && selectedAIOpossum) {
-      // Use standard conversion for drawing
-      import("../../../../utils/ai-conversion").then(({ convertAItoCharacter }) => {
-        import("../../../../Characters/Opossums/AI-Generated/Drawing").then(({ AIGeneratedOpossum }) => {
-           const char = convertAItoCharacter(selectedAIOpossum);
-           AIGeneratedOpossum.draw3D(ctx, cx, cy, 160, 90, char);
-        });
-      });
-      return;
+      let cancelled = false;
+      // Use standard conversion for drawing with async cancellation guard
+      Promise.all([
+        import("../../../../utils/ai-conversion"),
+        import("../../../../Characters/Opossums/AI-Generated/Drawing")
+      ]).then(([{ convertAItoCharacter }, { AIGeneratedOpossum }]) => {
+        if (cancelled) return;
+        const char = convertAItoCharacter(selectedAIOpossum);
+        AIGeneratedOpossum.draw3D(ctx, cx, cy, 160, 90, char);
+      }).catch(() => {});
+      return () => {
+        cancelled = true;
+      };
     }
 
     if (activeTab === "COMPACT" && selectedCompactOpossum) {
@@ -425,9 +435,17 @@ export const OpossumSelectionMain: React.FC<OpossumSelectionMainProps> = ({
     const hw = 40 * scale;
     const hh = previewConfig.headHeight * scale;
 
+    const isPerchedHead =
+      Boolean(currentOpossum.headOrientation?.toLowerCase().includes("perched")) ||
+      selectedId === OpossumId.MELISSA ||
+      selectedId === OpossumId.SAFFRON_ROSE ||
+      selectedId === OpossumId.ARDEN_ROSIE ||
+      selectedId === OpossumId.JAHMELLA_ROSE ||
+      selectedId === OpossumId.DAGMAR_KONE_REYNOLDS;
+
     ctx.fillStyle = previewConfig.faceColor;
     ctx.beginPath();
-    if (selectedId === OpossumId.MELISSA || selectedId === OpossumId.SAFFRON_ROSE || selectedId === OpossumId.ARDEN_ROSIE || selectedId === OpossumId.JAHMELLA_ROSE || selectedId === OpossumId.DAGMAR_KONE_REYNOLDS) {
+    if (isPerchedHead) {
       ctx.ellipse(hx, hy - 10, hw, hh - 5, -0.1, 0, Math.PI * 2);
     } else {
       ctx.ellipse(hx + 5, hy, hw, hh - 5, 0.1, 0, Math.PI * 2);
@@ -472,8 +490,8 @@ export const OpossumSelectionMain: React.FC<OpossumSelectionMainProps> = ({
 
     // Nose
     ctx.fillStyle = previewConfig.noseColor;
-    const nx = hx + (selectedId === OpossumId.MELISSA || selectedId === OpossumId.SAFFRON_ROSE || selectedId === OpossumId.ARDEN_ROSIE || selectedId === OpossumId.JAHMELLA_ROSE || selectedId === OpossumId.DAGMAR_KONE_REYNOLDS ? 35 : 42) * scale;
-    const ny = hy + (selectedId === OpossumId.MELISSA || selectedId === OpossumId.SAFFRON_ROSE || selectedId === OpossumId.ARDEN_ROSIE || selectedId === OpossumId.JAHMELLA_ROSE || selectedId === OpossumId.DAGMAR_KONE_REYNOLDS ? -12 : -2) * scale;
+    const nx = hx + (isPerchedHead ? 35 : 42) * scale;
+    const ny = hy + (isPerchedHead ? -12 : -2) * scale;
     ctx.beginPath();
     ctx.arc(nx, ny, 9, 0, Math.PI * 2);
     ctx.fill();
@@ -519,7 +537,21 @@ export const OpossumSelectionMain: React.FC<OpossumSelectionMainProps> = ({
       drawEarPolkaDotPattern(ctx, ex, ey, Math.min(ew, eh), previewConfig.earPatternColors);
     }
 
-    ctx.fillStyle = "#111827"; // Inner ear shading
+    const resolveInnerEarHex = (label?: string): string => {
+      const l = (label || "").toLowerCase();
+      if (l.startsWith("#")) return label as string;
+      if (l.includes("dark-pink") || l.includes("dark pink")) return "#db2777";
+      if (l.includes("red-orange") || l.includes("red orange")) return "#f97316";
+      if (l.includes("reddish-brown") || l.includes("reddish brown")) return "#9a3412";
+      if (l.includes("lavender") || l.includes("purple")) return "#c084fc";
+      if (l.includes("peach")) return "#fdba74";
+      if (l.includes("pink")) return "#f9a8d4";
+      if (l.includes("red")) return "#ef4444";
+      if (l.includes("black") || l.includes("dark")) return "#111827";
+      return "#f9a8d4";
+    };
+
+    ctx.fillStyle = resolveInnerEarHex(currentOpossum.innerEarColor); // Authentic inner ear color
     ctx.beginPath();
     ctx.ellipse(ex, ey, ew * 0.66, eh * 0.66, erot, 0, Math.PI * 2);
     ctx.fill();
@@ -527,7 +559,7 @@ export const OpossumSelectionMain: React.FC<OpossumSelectionMainProps> = ({
     // Eyes
     const eyeColor = currentOpossum.eyeColor === "Green" || currentOpossum.eyeColor === "Light-Green" || currentOpossum.eyeColor === "Light Green" ? "#86efac" : currentOpossum.eyeColor === "Light-Blue" || currentOpossum.eyeColor === "Blue" || currentOpossum.eyeColor === "Sky Blue" ? "#7dd3fc" : "#3b82f6";
     const eyeX = hx + 15 * scale;
-    const eyeY = hy - (selectedId === OpossumId.MELISSA || selectedId === OpossumId.SAFFRON_ROSE || selectedId === OpossumId.ARDEN_ROSIE || selectedId === OpossumId.JAHMELLA_ROSE || selectedId === OpossumId.DAGMAR_KONE_REYNOLDS ? 14 : 4) * scale;
+    const eyeY = hy - (isPerchedHead ? 14 : 4) * scale;
     ctx.fillStyle = eyeColor;
     ctx.beginPath();
     ctx.arc(eyeX, eyeY, 6.5, 0, Math.PI * 2);
@@ -594,7 +626,7 @@ export const OpossumSelectionMain: React.FC<OpossumSelectionMainProps> = ({
               onTabChange(tab);
             }
           }} 
-          showAITab={hasAnyKey}
+          showAITab={hasAnyKey && aiOpossumsEnabled}
           showCompactTab={isShortRider}
           compactCount={ALL_COMPACT_OPOSSUMS_REGISTRY.length}
         />

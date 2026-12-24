@@ -52,6 +52,7 @@ export const useOpossumAIState = () => {
   });
   const [hasAnyKey, setHasAnyKey] = useState(false);
   const [hasPaidKey, setHasPaidKey] = useState(false);
+  const [aiOpossumsEnabled, setAiOpossumsEnabled] = useState(true);
   const [showNetworkFeed, setShowNetworkFeed] = useState(true);
 
   useEffect(() => {
@@ -79,6 +80,7 @@ export const useOpossumAIState = () => {
       const config = GeminiSystem.getConfig();
       setHasAnyKey(ready);
       setHasPaidKey(ready && config?.tier === "Paid");
+      setAiOpossumsEnabled(config?.aiGeneratedOpossums ?? true);
 
       const status = GeminiSystem.getQuotaStatus();
       setQuota(Math.floor(status.percent));
@@ -92,7 +94,8 @@ export const useOpossumAIState = () => {
    * Generates a fresh batch of 4 prototype opossums (2 Jills, 2 Jacks) strictly obeying size minimums.
    */
   const regeneratePrototypes = async (): Promise<AIOpossum[]> => {
-    if (!GeminiSystem.isReady() || quota <= 0 || GeminiSystem.getRateLimiterStatus().isDriftLockoutActive) {
+    const aiEnabled = GeminiSystem.getConfig()?.aiGeneratedOpossums ?? true;
+    if (!GeminiSystem.isReady() || !aiEnabled || quota <= 0 || GeminiSystem.getRateLimiterStatus().isDriftLockoutActive) {
       const offlineBatch = synthesizeProceduralPrototypes(Date.now() + Math.floor(Math.random() * 10000));
       setGeneratedOpossums((prev) => [...prev.filter((o) => !o.isPrototype), ...offlineBatch]);
       return offlineBatch;
@@ -185,6 +188,7 @@ export const useOpossumAIState = () => {
   useEffect(() => {
     if (
       hasAnyKey &&
+      aiOpossumsEnabled &&
       !moduleAutoSynthesizedPrototypes &&
       generatedOpossums.length > 0 &&
       generatedOpossums.every((o) => o.isPrototype)
@@ -192,13 +196,19 @@ export const useOpossumAIState = () => {
       moduleAutoSynthesizedPrototypes = true;
       regeneratePrototypes().catch(() => {});
     }
-  }, [hasAnyKey]);
+  }, [hasAnyKey, aiOpossumsEnabled]);
 
   const generateOpossum = async (prompt: string): Promise<{
     type: "question" | "generate" | "error";
     text: string;
     opossum?: AIOpossum;
   }> => {
+    if (!aiOpossumsEnabled) {
+      return {
+        type: "error",
+        text: "AI-Generated Opossums is currently OFF in 'Insert AI'. Enable it to synthesize custom opossums."
+      };
+    }
     if (!hasAnyKey || quota <= 0) {
       return {
         type: "error",
@@ -338,6 +348,7 @@ export const useOpossumAIState = () => {
     generatedOpossums,
     hasAnyKey,
     hasPaidKey,
+    aiOpossumsEnabled,
     showNetworkFeed,
     setShowNetworkFeed,
     generateOpossum,

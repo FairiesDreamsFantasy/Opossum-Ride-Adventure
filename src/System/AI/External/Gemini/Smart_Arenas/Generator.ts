@@ -25,6 +25,35 @@ const VALID_BIOMES: BiomeType[] = [
   "Wetland Marsh"
 ];
 
+function resolveSemanticBiome(rawBiome: unknown, fallbackBiome: BiomeType): BiomeType {
+  if (typeof rawBiome === "string" && VALID_BIOMES.includes(rawBiome as BiomeType)) {
+    return rawBiome as BiomeType;
+  }
+  const lower = String(rawBiome || "").toLowerCase();
+  if (/coast|basalt|ocean|sea|redwood|cliff|archipelago|fjord/.test(lower)) return "Redwood Coast";
+  if (/marsh|wetland|swamp|bog|lagoon|trench|coral|estuary/.test(lower)) return "Wetland Marsh";
+  if (/savannah|desert|dune|arid|scrub|steppe|prairie|plain/.test(lower)) return "Savannah Scrub";
+  if (/rainforest|jungle|tropical|canopy|bamboo|orchid/.test(lower)) return "Subtropical Rainforest";
+  if (/boreal|taiga|tundra|aurora|spruce|pine|subarctic/.test(lower)) return "Boreal Forest";
+  if (/woodland|appalachian|orchard|grove|meadow|forest/.test(lower)) return "Appalachian Woodland";
+  if (/hollow|cavern|cave|valley|canyon|gorge|mine|quartz/.test(lower)) return "Mountain Hollow";
+  if (/alpine|ridge|volcan|peak|glacier|summit|mountain|citadel/.test(lower)) return "Alpine Ridge";
+  return VALID_BIOMES.includes(fallbackBiome) ? fallbackBiome : "Alpine Ridge";
+}
+
+function resolveFeralPigHabitat(
+  biome: BiomeType,
+  surfaceType?: string,
+  placeId?: string
+): FeralPigEntity["arenaType"] {
+  const combined = `${biome} ${surfaceType || ""} ${placeId || ""}`.toLowerCase();
+  if (/cave|cavern|mine|quartz|obsidian|hollow|trench/.test(combined)) return "cave";
+  if (/orchard|grove|fruit|blossom|canopy/.test(combined)) return "orchard";
+  if (/farm|crop|field|meadow|prairie|terrace/.test(combined)) return "farm";
+  if (/garden|floral|botanical|marsh|wetland|rainforest/.test(combined)) return "garden";
+  return "trail";
+}
+
 export class SmartArenaAIgenerator {
   private static usedThemes: string[] = [];
 
@@ -137,7 +166,7 @@ export class SmartArenaAIgenerator {
       }
 
       const gcsCfg = GeminiGcp.getStorageConfig();
-      if (gcsCfg.enabled && (GeminiGcp.hasWriteCredentials() || gcsCfg.bucketName.trim())) {
+      if (gcsCfg.enabled && (GeminiGcp.hasWriteCredentials() || gcsCfg.projectId.trim().length > 0)) {
         try {
           onProgress?.(20, `Checking gs://${gcsCfg.bucketName} for saved arena...`);
           const gcsHit = await GeminiCloudStorageClient.loadArenaById(arenaId, 3000);
@@ -392,7 +421,7 @@ export class SmartArenaAIgenerator {
         const telemetry = parsed.locationTelemetry;
         let blueprint: RealWorldArenaBlueprint;
         if (telemetry && typeof telemetry.placeName === "string") {
-          const matchedBiome = VALID_BIOMES.includes(telemetry.biome) ? telemetry.biome : "Alpine Ridge";
+          const matchedBiome = resolveSemanticBiome(telemetry.biome, archetype.locationHint.biome);
           const baseElev = typeof telemetry.elevationMeters === "number" ? telemetry.elevationMeters : 650;
           const streetViewVector = GeminiStreetView.generatePanoVector(matchedBiome, 2000);
           blueprint = {
@@ -442,11 +471,12 @@ export class SmartArenaAIgenerator {
             const density = typeof l.feralPigDensity === "number" ? l.feralPigDensity : 0.4;
             const pigCount = Math.max(1, Math.round(density * 5));
             const spawnedPigs: FeralPigEntity[] = [];
+            const pigHabitat = resolveFeralPigHabitat(blueprint.biome, l?.surfaceType || archetype.surfaceType, normalizedPid);
             for (let p = 0; p < pigCount; p += 1) {
               const seed = lvlId * 500 + p * 31;
               const gender = p % 2 === 0 ? "Boar" : "Sow";
               const x = 250 + (p * 400);
-              spawnedPigs.push(FeralPigManager.spawnFeralPig(seed, gender, "trail", x, 0));
+              spawnedPigs.push(FeralPigManager.spawnFeralPig(seed, gender, pigHabitat, x, 0));
             }
             return {
               ...l,

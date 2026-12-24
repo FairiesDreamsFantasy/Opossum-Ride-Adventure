@@ -7,7 +7,7 @@ import { GcsBucketConfig, GcpVolatileCredentials, GcsStorageClass } from "./Type
 import { normalizeGcsObjectPrefix } from "../Smart_Arenas/Naming";
 
 export const DEFAULT_GCS_BUCKET_CONFIG: Readonly<GcsBucketConfig> = Object.freeze({
-  enabled: true,
+  enabled: false,
   projectId: "",
   bucketName: "opossum-ride-adventure-world-states",
   location: "us-central1",

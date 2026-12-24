@@ -60,7 +60,7 @@ function sanitizeConfigForModel(modelId: string, rawConfig: any, topLevelSystemI
     modelId === "gemini-4-neon" ||
     modelId === "gemini-4-argon" ||
     modelId === "gemini-4-carbon" ||
-    modelId === "gemini-3.8-flash" ||
+    modelId === "gemini-helium" ||
     modelId === "gemini-3.1-pro-preview";
   if (!supportsThinking) {
     delete cfg.thinkingConfig;
@@ -99,8 +99,8 @@ function extractGeminiErrorInfo(error: any): { message: string; reason?: string;
 }
 
 // Non-deprecated fallback models used ONLY when the player's primary model experiences 503/504 overload
-const FREE_MODEL_RESILIENCE_CHAIN = ["gemini-4-hydrogen", "gemini-3.5-flash-lite", "gemini-2.5-flash"];
-const PAID_MODEL_RESILIENCE_CHAIN = ["gemini-4-neon", "gemini-4-hydrogen", "gemini-3.5-flash-lite", "gemini-2.5-flash"];
+const FREE_MODEL_RESILIENCE_CHAIN = ["gemini-4-hydrogen", "gemini-helium", "gemini-3.5-flash-lite"];
+const PAID_MODEL_RESILIENCE_CHAIN = ["gemini-4-neon", "gemini-4-hydrogen", "gemini-helium", "gemini-3.5-flash-lite"];
 
 function resolveResilienceCandidates(primaryModel: string): string[] {
   // Never auto-switch specialized TTS / Image / Live audio endpoints
