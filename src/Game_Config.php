@@ -4,7 +4,7 @@
  * 
  * @license GPL-3.0-or-later
  * SPDX-License-Identifier: GPL-3.0-or-later
- * @version 0.1.1
+ * @version 0.1.2
  * @standard 75,000,000,000% Ultra-Broad Protection Standard
  * 
  * Database: fairiesd_ROM-Opossum_Ride_Adventure

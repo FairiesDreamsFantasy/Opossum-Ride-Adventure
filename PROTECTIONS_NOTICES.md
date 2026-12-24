@@ -70,6 +70,9 @@
 13. **Automated Zero-Byte & Zero-Stub Integrity Gate (`scripts/scientific-spdx-batch-sync.py`, `scripts/server-sentinel.js`)**:
    - Upgraded `scripts/scientific-spdx-batch-sync.py` with `scan_zero_and_stub_files()`, a dedicated `check-stubs` subcommand, and strict enforcement inside `verify` (exiting non-zero if any 0-byte file or empty `export {};`-only `.ts`/`.tsx` stub ever reappears in `src/`).
    - Upgraded `scripts/server-sentinel.js` (`scanSrcIntegrity`) to flag zero-byte files and empty `export {};` stubs during its single-pass recursive boot integrity check alongside the 10,000-file partial-hydration floor.
+14. **Global Version Increment to `0.1.2`, AI Subsystem Stabilization & Opt-In Hard-of-Hearing Visual Sound Cues**:
+   - Synchronized game version to `0.1.2` across `package.json`, `VERSION.txt`, `public/VERSION.txt`, `sync-build-assets.js`, `public/Assets/JS/System/Registry/index.js`, `src/Game_Config.php`, `src/System/Registry/{Version,C_Sharp,App}`, `src/Index/`, `src/System/UI/`, `src/System/Keyboards_and_Controllers/Controller/`, `src/System/Security/`, and `src/System/Accessibility/`.
+   - Resolved AI-generated opossum palette/biometric rendering, numeric jump physics, `'r'` profile announcements, `aiGeneratedOpossums` switch gating, updated Gemini model catalog and server resilience chains, Free-tier preservation, zero unsolicited GCS 404 requests, semantic biome/feral pig ecology mapping, procedural parallax AI scenery, Sabine RT60 HUD/narration, and top-level opt-in Hard-of-Hearing Visual Sound Cues (OFF by default for zero canvas noise).
 
 
 

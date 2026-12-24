@@ -6,7 +6,7 @@
  */
 
 export const SYSTEM_REGISTRY_ASSET_METADATA = {
-  version: "0.1.1",
+  version: "0.1.2",
   craftedJillsCount: 19,
   compactSteedsCount: 64,
   ridersCount: 7,
