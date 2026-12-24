@@ -9,6 +9,8 @@
 
 import { AcousticStabilizer } from "./AcousticStabilizer";
 import { WavePropagationPhysics } from "./WavePropagationPhysics";
+import { SpatialPhysicsWasmEngine } from "../WebAssembly/SpatialPhysicsWasm";
+import { resolveCanonicalArena } from "../../../../Arena/CanonicalArenaRegistry";
 
 export interface ArenaRoomAcousticSpec {
   id: string;
@@ -168,8 +170,48 @@ export class RoomReverbAcoustics {
     ];
   }
 
+  /**
+   * Computes Sabine RT60 directly inside the compiled WebAssembly 1.0 f64 kernel.
+   */
+  public static calculateSabineRT60Wasm(
+    volumeM3: number,
+    surfaceAreaM2: number,
+    meanAbsorptionAlpha: number
+  ): number {
+    return SpatialPhysicsWasmEngine.getKernel().sabine_rt60(
+      AcousticStabilizer.sanitizeFinite(volumeM3, 100),
+      AcousticStabilizer.sanitizeFinite(surfaceAreaM2, 100),
+      AcousticStabilizer.sanitizeFinite(meanAbsorptionAlpha, 0.25)
+    );
+  }
+
+  public static isWasmAcousticsActive(): boolean {
+    return SpatialPhysicsWasmEngine.isNativeWasmActive();
+  }
+
   public static resolveArenaSpec(placeId: string): ArenaRoomAcousticSpec {
     const key = (placeId || "garden").toLowerCase();
+    const canonical = resolveCanonicalArena(key);
+    if (canonical && canonical.id !== "garden") {
+      return {
+        id: canonical.id,
+        volumeM3: canonical.acoustics.volumeM3,
+        surfaceAreaM2: canonical.acoustics.surfaceAreaM2,
+        meanAbsorptionAlpha: canonical.acoustics.meanAbsorptionAlpha,
+        rt60Seconds: this.calculateEyringRT60(
+          canonical.acoustics.volumeM3,
+          canonical.acoustics.surfaceAreaM2,
+          canonical.acoustics.meanAbsorptionAlpha
+        ),
+        recommendedWetness: canonical.acoustics.recommendedWetness,
+        earlyDelayMs: [
+          canonical.acoustics.earlyDelayMs[0],
+          canonical.acoustics.earlyDelayMs[1],
+          canonical.acoustics.earlyDelayMs[2],
+          canonical.acoustics.earlyDelayMs[3]
+        ]
+      };
+    }
     if (key.includes("foyer") || key.includes("hallway")) return ARENA_ACOUSTIC_SPECS.floor_foyer;
     if (key.includes("cave") || key.includes("mine")) return ARENA_ACOUSTIC_SPECS.cave;
     if (key.includes("quarry") || key.includes("badlands") || key.includes("arroyo")) return ARENA_ACOUSTIC_SPECS.quarry;

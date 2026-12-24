@@ -119,7 +119,9 @@ if (fs.existsSync(lowercaseDistAssets) && fs.existsSync(path.join(ROOT_DIR, 'dis
   console.log('🧹 [Sentinel] Removed lowercase shadow directory: dist/assets');
 }
 
-// 2. Detect container wake-up truncation across critical source modules
+// 2. Detect container wake-up truncation across critical source modules & total src/ file floor
+const MIN_EXPECTED_SRC_FILES = 10000;
+
 const CRITICAL_SOURCE_PATHS = [
   'src/App.tsx',
   'src/main.tsx',
@@ -127,19 +129,64 @@ const CRITICAL_SOURCE_PATHS = [
   'tsconfig.json',
   'src/Levels/index.ts',
   'src/System/UI/index.ts',
+  'src/System/UI/Landing_Page/index.tsx',
+  'src/System/UI/Opossum_Selection_Screen/index.tsx',
+  'src/System/UI/Play_Area/index.tsx',
   'src/System/Engine/index.tsx',
+  'src/System/Engine/Mathematics/index.tsx',
+  'src/System/Engine/Physical_Drives/index.tsx',
+  'src/System/Building_Blocks/World/index.tsx',
   'src/System/Registry/index.tsx',
+  'src/System/Registry/Engine/index.tsx',
   'src/System/Sound/index.tsx',
+  'src/System/Sound/Engine/index.tsx',
   'src/System/Utilities/Drawing_Utils/index.ts',
   'src/World/1/Levels/index.ts',
+  'src/World/4/Levels/index.ts',
   'src/System/Sound/SFX/Category/Opossum/Compact/index.tsx',
   'src/System/Sound/SFX/Category/Opossum/Elegant/Chatter/A/index.tsx',
+  'src/System/Visuals/Engine/index.tsx',
   'src/System/Visuals/Resolution/ResolutionOpticsMath.ts',
-  'src/System/Security/Sentinel/Integrity_Web.ts'
+  'src/System/AI/External/Gemini/Visuals/1024K/index.tsx',
+  'src/System/AI/In-Game/Moose_and_Monkeys_Not_Included_In_the_Garden/index.tsx',
+  'src/System/Security/Sentinel/Integrity_Web.ts',
+  'src/System/Security/Copyleft_Enforcement/Switch_Degradation/OpossumSwitchDegradedGame.tsx'
 ];
 
+function countFilesRecursive(dirPath) {
+  let count = 0;
+  if (!fs.existsSync(dirPath)) return 0;
+  const stack = [dirPath];
+  while (stack.length > 0) {
+    const current = stack.pop();
+    let entries;
+    try {
+      entries = fs.readdirSync(current, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const entry of entries) {
+      if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === '__pycache__') {
+        continue;
+      }
+      const full = path.join(current, entry.name);
+      if (entry.isDirectory()) {
+        stack.push(full);
+      } else if (entry.isFile()) {
+        count += 1;
+      }
+    }
+  }
+  return count;
+}
+
 function findMissingCriticalPaths() {
-  return CRITICAL_SOURCE_PATHS.filter((relPath) => !fs.existsSync(path.join(ROOT_DIR, relPath)));
+  const missing = CRITICAL_SOURCE_PATHS.filter((relPath) => !fs.existsSync(path.join(ROOT_DIR, relPath)));
+  const srcCount = countFilesRecursive(path.join(ROOT_DIR, 'src'));
+  if (srcCount < MIN_EXPECTED_SRC_FILES) {
+    missing.push(`src/*(partial-hydration:${srcCount}<${MIN_EXPECTED_SRC_FILES})`);
+  }
+  return missing;
 }
 
 function ensureOriginRemote() {

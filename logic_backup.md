@@ -893,3 +893,18 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - Prevents single-push GitHub REST API / AI Studio file-count ceiling failures (which occur when pushing >5,000 modified files in one web sync) and eliminates reliance on lossy browser-side ZIP exports over 10,734 files.
 - **Bytecode Hygiene (`.gitignore`)**: Added `__pycache__/` and `*.pyc` so Python unit test runs never pollute GitHub commits.
 - **Batch 0 Core Release**: Isolated a clean ~108-file Batch 0 containing 100% of functional Copyleft Enforcement, Switch Degradation, 7-language Homebrew Spoof Rejection, `GPL-3.0-or-later` headers & package manifests, docs, and the batch sync tool, leaving 5,236 untouched source headers queued in 15 deterministic waves of <=350 files (or a single native `git push` via `apply-all`).
+
+
+---
+
+## 64. Partial-Hydration Recovery, Zero-Stub Computer Science Upgrade, Data-Driven Arena Registry & Compiled WebAssembly Physics (`v0.1.1`)
+- **Non-Destructive GitHub Recovery & Sentinel Hardening (`scripts/server-sentinel.js`)**:
+  - Restored all `3,960` files dropped by container hydration from `origin/main` (`5cf0fda2`), reducing `tsc --noEmit` from 93 errors to 0.
+  - Expanded `CRITICAL_SOURCE_PATHS` to 28 deep multi-subsystem probes and added a recursive `MIN_EXPECTED_SRC_FILES = 10000` integrity floor so any partial hydration triggers automatic non-destructive recovery on boot.
+- **Complete Elimination of Zero-Byte & Empty-Export Stubs (`132` Files Upgraded → `0` Remaining)**:
+  - Replaced all 106 zero-byte files and 26 `export {};` files across `src/Characters/Opossums/`, `src/Characters/Monkeys/`, `src/Characters/General/`, `src/System/UI/`, `src/System/Items/`, `src/System/Sound/`, `src/System/Visuals/`, `src/System/Hardware_Virtualization/`, and `src/General/` with genuine, typed, GPL-3.0-or-later computer science implementations (phyllotaxis coat patterns, smoothstep value-noise fur microsurface, Froude allometric kinematics, 2-bone analytical limb IK, prehensile tail wave dynamics, pinna acoustic tracking, ADSR/equal-power DSP, Shoelace polygon centroids, Bayer 4x4 dithering, and fixed-timestep scheduling).
+  - Aligned `src/Game_Config.php` license header to `GPL-3.0-or-later`.
+- **Canonical Data-Driven Arena Registry (`src/Arena/CanonicalArenaRegistry.ts`)**:
+  - Unified arena acoustics, physics friction, aliases, and wildlife descriptors with O(1) lookup and `registerCanonicalArena()` for zero-hardcoding future arena additions; wired directly into `src/Arena/Index/index.tsx` and `src/System/Engine/Science/Acoustics/RoomReverbAcoustics.ts`.
+- **Compiled WebAssembly 1.0 Spatial, Acoustic & Allometric Physics (`src/System/Engine/Science/WebAssembly/SpatialPhysicsWasm.{wat,ts}`)**:
+  - Implemented and verified native WebAssembly 1.0 `f64` bytecode for `sabine_rt60`, `aabb_overlap_depth`, `boids_sep_inv_sq`, `allometric_stride_hz`, `coulomb_decel`, and `equal_power_right_gain` with automated parity verification (`verify_spatial_wasm.ts`).
