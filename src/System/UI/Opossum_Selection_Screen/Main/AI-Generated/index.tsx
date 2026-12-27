@@ -23,7 +23,7 @@ export const AIGeneratedView: React.FC<AIGeneratedViewProps> = ({
   onNavigateToCatalog
 }) => {
   const { 
-    quota, isGenerating, generatedOpossums, generateOpossum, regeneratePrototypes, hasPaidKey,
+    quota, quotaStatus, isGenerating, generatedOpossums, generateOpossum, regeneratePrototypes, hasPaidKey,
     showNetworkFeed, setShowNetworkFeed, reset 
   } = useOpossumAIState();
 
@@ -93,7 +93,7 @@ export const AIGeneratedView: React.FC<AIGeneratedViewProps> = ({
           <div className="flex justify-between items-center bg-black/60 border border-green-950 px-3 py-1.5 rounded">
             <span className="text-[10px] text-zinc-400 font-mono uppercase tracking-widest flex items-center gap-1.5">
               <span className={`w-2 h-2 rounded-full ${hasPaidKey ? "bg-amber-400" : "bg-emerald-400"}`} />
-              Tier: <strong className={hasPaidKey ? "text-amber-300" : "text-emerald-300"}>{hasPaidKey ? "Unlimited Paid" : "Free Cloud"}</strong>
+              Tier: <strong className={hasPaidKey ? "text-amber-300" : "text-emerald-300"}>{hasPaidKey ? "Paid Tier" : "Free Tier"}</strong>
             </span>
             <div className="flex items-center gap-2">
               <span className="text-[9px] font-mono text-zinc-500">API: Fullstack Proxy</span>
@@ -106,7 +106,7 @@ export const AIGeneratedView: React.FC<AIGeneratedViewProps> = ({
             </div>
           </div>
 
-          <QuotaMeter quota={quota} />
+          <QuotaMeter quota={quota} quotaStatus={quotaStatus} />
 
           {/* MODE: PROMPT CONSOLE */}
           {mode === "PROMPT" ? (

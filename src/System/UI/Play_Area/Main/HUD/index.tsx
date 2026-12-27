@@ -28,16 +28,60 @@ export const HUD: React.FC<HUDProps> = ({
   getEdibleItemName,
   largeText = false
 }) => {
-  const [quotaPercent, setQuotaPercent] = React.useState(GeminiSystem.getQuotaStatus().percent);
+  const [quotaStatus, setQuotaStatus] = React.useState(() => GeminiSystem.getQuotaStatus());
 
   React.useEffect(() => {
-    const unsub = GeminiSystem.subscribe(() => {
-      setQuotaPercent(GeminiSystem.getQuotaStatus().percent);
-    });
-    return unsub;
+    const sync = () => setQuotaStatus(GeminiSystem.getQuotaStatus());
+    sync();
+    const unsub = GeminiSystem.subscribe(sync);
+    const timer = window.setInterval(() => {
+      const latest = GeminiSystem.getQuotaStatus();
+      if (latest.retryAfterSec > 0 || latest.nextMinuteWindowRecoverySec > 0) {
+        setQuotaStatus(latest);
+      }
+    }, 1000);
+    return () => {
+      unsub();
+      window.clearInterval(timer);
+    };
   }, []);
 
   const textSizeClass = largeText ? "text-base md:text-lg font-bold" : "text-xs md:text-sm";
+  const isErrorOrExhausted =
+    quotaStatus.healthStatus === "rpd_exhausted" ||
+    quotaStatus.healthStatus === "limit_zero" ||
+    quotaStatus.healthStatus === "auth_error";
+  const isThrottled =
+    quotaStatus.healthStatus === "rpm_throttled" ||
+    quotaStatus.healthStatus === "tpm_throttled" ||
+    quotaStatus.percent <= 25;
+
+  const barColorClass = isErrorOrExhausted
+    ? "bg-red-500"
+    : isThrottled
+    ? "bg-amber-400"
+    : "bg-green-500";
+
+  const statusTextClass = isErrorOrExhausted
+    ? "text-red-300"
+    : isThrottled
+    ? "text-amber-300"
+    : "text-green-200";
+
+  const compactLabel =
+    quotaStatus.healthStatus === "rpm_throttled"
+      ? `RPM ${quotaStatus.retryAfterSec}s`
+      : quotaStatus.healthStatus === "tpm_throttled"
+      ? `TPM ${quotaStatus.retryAfterSec}s`
+      : quotaStatus.healthStatus === "rpd_exhausted"
+      ? "0% 429"
+      : quotaStatus.healthStatus === "limit_zero"
+      ? "LIM 0"
+      : quotaStatus.healthStatus === "auth_error"
+      ? "KEY ERR"
+      : `${Math.round(quotaStatus.percent)}%`;
+
+  const quotaTitle = `Key ${quotaStatus.keyBadge} · ${quotaStatus.healthLabel} · RPD: ${quotaStatus.rpd.remaining}/${quotaStatus.rpd.limit} · 60s RPM: ${quotaStatus.rpm.used}/${quotaStatus.rpm.limit}`;
 
   return (
     <div id="HUD_Container" className="w-full flex justify-end">
@@ -61,14 +105,15 @@ export const HUD: React.FC<HUDProps> = ({
         {GeminiSystem.isReady() && (
           <>
             <div className="border-l border-green-900 h-4" />
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2" title={quotaTitle} aria-label={quotaTitle}>
               <span className="text-[10px]">AI_QUOTA:</span>
               <div className="w-16 h-2 bg-green-950 border border-green-900 rounded-full overflow-hidden">
                 <div 
-                  className="h-full bg-green-500 transition-all duration-500" 
-                  style={{ width: `${quotaPercent}%` }}
+                  className={`h-full transition-all duration-500 ${barColorClass}`} 
+                  style={{ width: `${Math.max(0, Math.min(100, quotaStatus.percent))}%` }}
                 />
               </div>
+              <span className={`text-[10px] font-bold ${statusTextClass}`}>{compactLabel}</span>
             </div>
           </>
         )}

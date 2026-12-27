@@ -4,7 +4,7 @@
  */
 
 export const PlayAreaIndexGeneral = {
-  version: "0.1.2",
+  version: "0.1.3",
   status: "STABLE",
   protection: "100_BILLION_PERCENT_ULTRA_BROAD"
 };

@@ -3,9 +3,9 @@
 **Game Title:** Opossum Ride Adventure  
 **License:** GNU General Public License v3 (GPL v3) & Creative Commons Attribution-ShareAlike 4.0 (CC-BY-SA-4.0)  
 **Authorship & Sovereignty:** Fairies Dreams & Fantasy  
-**Version:** 0.1.2  
+**Version:** 0.1.3  
 **Branch Targets:** WorkspaceSync / Stable / Staging / System-Characters-Opossums-Protection-Shield / System-Sound-SFX-Opossum-Chatter-Shield / System-AI-InGame-Stabilization-Shield  
-**Milestone Release:** v0.1.2 - AI Subsystem Stabilization, Opt-In Hard-of-Hearing Visual Sound Cues & Master Version Sync
+**Milestone Release:** v0.1.3 - Zero-Placebo Per-Key Gemini RUsage & Calibrated Quota Telemetry + Master Version Sync
 
 ---
 
@@ -929,3 +929,21 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 - **Opt-In Hard-of-Hearing Visual Sound Cues**:
   - Kept visual chatter waves and captions strictly OFF by default (`visualSoundCues = false`) for zero visual noise on the canvas, and added a top-level Accessibility menu toggle (`Visual Sound Cues (Hard of Hearing)`) in both Crafted and Classic menu bars (usable independently of TTS).
 
+---
+
+## 67. Zero-Placebo Per-Key Gemini RUsage & Calibrated Quota Telemetry (`v0.1.2`)
+- **Isolated Per-Key Telemetry Store (`src/System/AI/External/Gemini/UsageTelemetry.ts`)**:
+  - Replaced hardcoded `MAX_QUOTA = 1000` and shared global counters with `PerKeyUsageTelemetryStore`, isolating observed usage per API key using deterministic non-reversible 64-bit dual-lane FNV-1a fingerprints (`computeApiKeyFingerprint`; raw keys are never stored in `localStorage`).
+  - Added model- and tier-calibrated RPM/TPM/RPD profiles (`MODEL_QUOTA_PROFILES`), rolling 60-second RPM/TPM sliding windows, `America/Los_Angeles` Pacific-midnight RPD rollover (`getPacificDateKey`), and automatic live self-calibration whenever Google returns a numeric `quotaLimitValue` in HTTP 429 `QuotaFailure` details.
+  - Separated prompt tokens, candidate output tokens, and thinking/reasoning tokens (`thoughtsTokenCount`), explicitly tracking `verifiedCalls` (`usageMetadata` present) vs `estimatedCalls` (character-heuristic fallback), `upstreamAttempts`, `failedRequests`, `rateLimitedCount`, and `lastCall` latency.
+- **Authoritative HTTP 429 Diagnostics & Rate Limiter Refill (`server.ts`, `ProxyClient.ts`, `RateLimiter.ts`, `GeminiManager.ts`)**:
+  - Upgraded `extractGeminiErrorInfo` in `server.ts` to parse `google.rpc.QuotaFailure` (`quotaMetric`, `quotaId`, `quotaValue`, `model`) and `google.rpc.RetryInfo` (`retryDelay` / `Retry-After`) into structured `quotaDiagnostic` (`RPM`, `TPM`, `RPD`, `LIMIT_ZERO`, `UNKNOWN`), propagating HTTP 429 immediately without masking exhaustion via silent fallback retries and emitting `attemptsUsed`.
+  - Fixed `TokenBucketRateLimiter.getStatus()` to compute elapsed token refill dynamically on read and added `reset()` on API key switching/clearing so separate test accounts never inherit another key's bucket or counters.
+- **Truthful UI, HUD & Screen-Reader Narration (`External/index.tsx`, `Play_Area/Main/HUD`, `Registry/UI/Play_Area/HUD`, `Quota_Meter`, `Play_Area/index.tsx`)**:
+  - Upgraded the Insert AI telemetry panel with key fingerprint badge, color-coded health pill, 60s RPM / 60s TPM / Pacific-Day RPD cards, separated prompt/output/thinking tokens, verified vs estimated audit, Reset Key Stats control, and an explicit Measurement Boundary notice.
+  - Subscribed both Play Area HUD variants and Opossum Selection `QuotaMeter` to `GeminiSystem.subscribe` with numeric percentages, amber/red cooldown/exhaustion indicators, and replaced Play Area key `'3'`'s `"X of 1000 scientific units remaining"` with truthful per-key RPM/RPD and 429 status narration.
+
+---
+
+## 68. Master Version Increment to `0.1.3` (`v0.1.3`)
+- **Version Synchronization (`0.1.3`)**: Incremented all active version identifiers to `0.1.3` across `package.json`, `VERSION.txt`, `public/VERSION.txt`, `sync-build-assets.js`, `public/Assets/JS/System/Registry/index.js`, `src/Game_Config.php`, `src/System/Registry/{Version,C_Sharp,App}`, `src/Index/`, `src/System/UI/`, `src/System/Keyboards_and_Controllers/Controller/`, `src/System/Security/`, and `src/System/Accessibility/`.

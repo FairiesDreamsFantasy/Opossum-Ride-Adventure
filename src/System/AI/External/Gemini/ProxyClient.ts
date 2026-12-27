@@ -4,6 +4,7 @@
  */
 
 import { DEFAULT_GEMINI_MODEL } from "./Defaults";
+import { QuotaDiagnosticPayload, StructuredUsageRecord } from "./UsageTelemetry";
 
 export interface GeminiExecuteResponse {
   text: string;
@@ -15,6 +16,8 @@ export interface GeminiExecuteResponse {
     thoughtsTokenCount?: number;
     totalTokenCount?: number;
   } | null;
+  isVerifiedMetadata: boolean;
+  attemptsUsed: number;
   modelUsed: string;
   latencyMs: number;
 }
@@ -67,7 +70,7 @@ export interface ExecuteProxyParams {
   onStreamProgress?: (event: GeminiStreamProgressEvent) => void;
   proxyEndpointConfirmed: boolean;
   onProxyConfirmed: () => void;
-  recordUsage: (inTokens: number, outTokens: number) => void;
+  recordUsage: (usage: StructuredUsageRecord) => void;
 }
 
 /**
@@ -197,9 +200,10 @@ export async function executeGeminiProxyCall(params: ExecuteProxyParams): Promis
           err.statusCode = status;
           err.reason = evt.reason;
           err.keyDiagnostic = evt.keyDiagnostic;
-          err.modelUsed = evt.modelUsed;
+          err.quotaDiagnostic = (evt.quotaDiagnostic as QuotaDiagnosticPayload | null) || null;
+          err.attemptsUsed = typeof evt.attemptsUsed === "number" ? evt.attemptsUsed : 1;
+          err.modelUsed = evt.modelUsed || targetModel;
           err.isTransient =
-            status === 429 ||
             status === 502 ||
             status === 503 ||
             status === 504 ||
@@ -263,6 +267,9 @@ export async function executeGeminiProxyCall(params: ExecuteProxyParams): Promis
         err.statusCode = proxyRes.status;
         err.reason = parsed?.reason;
         err.keyDiagnostic = parsed?.keyDiagnostic;
+        err.quotaDiagnostic = (parsed?.quotaDiagnostic as QuotaDiagnosticPayload | null) || null;
+        err.attemptsUsed = typeof parsed?.attemptsUsed === "number" ? parsed.attemptsUsed : 1;
+        err.modelUsed = parsed?.modelUsed || targetModel;
         throw err;
       }
       data = parsed;
@@ -307,6 +314,37 @@ export async function executeGeminiProxyCall(params: ExecuteProxyParams): Promis
         const msg = directJson?.error?.message || `Gemini API Error (HTTP ${directRes.status})`;
         const err: any = new Error(msg);
         err.statusCode = directRes.status;
+        err.modelUsed = targetModel;
+        err.attemptsUsed = 1;
+        if (directRes.status === 429 || directJson?.error?.status === "RESOURCE_EXHAUSTED") {
+          const details = Array.isArray(directJson?.error?.details) ? directJson.error.details : [];
+          const retryEntry = details.find((d: any) => typeof d?.retryDelay === "string");
+          const quotaEntry = details.find((d: any) => Array.isArray(d?.violations));
+          const violation = quotaEntry?.violations?.[0];
+          const retryMatch = String(retryEntry?.retryDelay || "").match(/(\d+(?:\.\d+)?)s/i);
+          const rawLimit = violation?.quotaValue;
+          const quotaLimitValue =
+            rawLimit !== undefined && Number.isFinite(Number(rawLimit)) ? Number(rawLimit) : undefined;
+          const combined = `${violation?.quotaId || ""} ${violation?.quotaMetric || ""} ${msg}`;
+          const dimension =
+            quotaLimitValue === 0 || /limit:\s*0\b/i.test(msg)
+              ? "LIMIT_ZERO"
+              : /PerDay|per_day|daily|RPD/i.test(combined)
+              ? "RPD"
+              : /TokensPerMinute|token_count|TPM/i.test(combined)
+              ? "TPM"
+              : /RequestsPerMinute|PerMinute|RPM/i.test(combined)
+              ? "RPM"
+              : "UNKNOWN";
+          err.quotaDiagnostic = {
+            dimension,
+            retryAfterSec: retryMatch ? Math.ceil(Number(retryMatch[1])) : undefined,
+            quotaLimitValue,
+            quotaMetric: violation?.quotaMetric,
+            quotaId: violation?.quotaId,
+            model: violation?.quotaDimensions?.model || targetModel
+          } as QuotaDiagnosticPayload;
+        }
         throw err;
       }
       data = directJson;
@@ -320,25 +358,52 @@ export async function executeGeminiProxyCall(params: ExecuteProxyParams): Promis
         : candidates?.[0]?.content?.parts?.find((p: any) => typeof p?.text === "string")?.text || "";
 
     const usage = data?.usageMetadata || null;
+    const hasVerifiedMetadata =
+      typeof usage?.promptTokenCount === "number" ||
+      typeof usage?.candidatesTokenCount === "number" ||
+      typeof usage?.totalTokenCount === "number";
+
     const serializedInput = typeof params.contents === "string" ? params.contents : JSON.stringify(params.contents || "");
-    const actualInputTokens =
+    const promptTokens =
       typeof usage?.promptTokenCount === "number"
         ? usage.promptTokenCount
         : Math.max(1, Math.ceil(serializedInput.length / 4));
-    const actualOutputTokens =
+    // Scientific accuracy: keep candidate output tokens strictly separate from thinking/reasoning tokens
+    const outputTokens =
       typeof usage?.candidatesTokenCount === "number"
-        ? usage.candidatesTokenCount + (typeof usage?.thoughtsTokenCount === "number" ? usage.thoughtsTokenCount : 0)
+        ? usage.candidatesTokenCount
         : Math.max(0, Math.ceil(extractedText.length / 4));
+    const thoughtsTokens =
+      typeof usage?.thoughtsTokenCount === "number" ? Math.max(0, usage.thoughtsTokenCount) : 0;
+    const totalTokens =
+      typeof usage?.totalTokenCount === "number"
+        ? usage.totalTokenCount
+        : promptTokens + outputTokens + thoughtsTokens;
 
-    recordUsage(actualInputTokens, actualOutputTokens);
+    const latencyMs = Math.round(performance.now() - startedAt);
+    const modelUsed = data?.modelUsed || targetModel;
+    const attemptsUsed = typeof data?.attemptsUsed === "number" && data.attemptsUsed > 0 ? data.attemptsUsed : 1;
+
+    recordUsage({
+      modelUsed,
+      promptTokens,
+      outputTokens,
+      thoughtsTokens,
+      totalTokens,
+      isVerifiedMetadata: hasVerifiedMetadata,
+      latencyMs,
+      attemptsUsed
+    });
 
     return {
       text: extractedText,
       candidates,
       finishReason,
       usageMetadata: usage,
-      modelUsed: data?.modelUsed || targetModel,
-      latencyMs: Math.round(performance.now() - startedAt)
+      isVerifiedMetadata: hasVerifiedMetadata,
+      attemptsUsed,
+      modelUsed,
+      latencyMs
     };
   } catch (err: any) {
     if (didTimeout && timeoutErr) {

@@ -1215,7 +1215,18 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
           let aiText = "";
           if (GeminiSystem.isReady()) {
             const quota = GeminiSystem.getQuotaStatus();
-            aiText = ` AI provider status: ${quota.current} of ${quota.max} scientific units remaining.`;
+            const stats = GeminiSystem.getDetailedStats();
+            if (quota.healthStatus === "rpd_exhausted") {
+              aiText = ` AI provider status for key ${quota.keyBadge} on ${stats.selectedModel}: Daily quota exhausted by Google HTTP 429, 0 percent remaining until midnight Pacific.`;
+            } else if (quota.healthStatus === "rpm_throttled" || quota.healthStatus === "tpm_throttled") {
+              aiText = ` AI provider status for key ${quota.keyBadge} on ${stats.selectedModel}: Rate limited, ${quota.healthLabel}, retry in ${quota.retryAfterSec} seconds.`;
+            } else if (quota.healthStatus === "limit_zero") {
+              aiText = ` AI provider status for key ${quota.keyBadge}: ${stats.selectedModel} has limit zero on ${stats.tier} tier.`;
+            } else if (quota.healthStatus === "auth_error") {
+              aiText = ` AI provider status for key ${quota.keyBadge}: API key rejected by Google.`;
+            } else {
+              aiText = ` AI provider status for key ${quota.keyBadge} on ${stats.selectedModel}: ${Math.round(quota.percent)} percent headroom remaining, ${quota.rpd.remaining} of ${quota.rpd.limit} daily requests left, ${quota.rpm.used} of ${quota.rpm.limit} requests used in the last minute.`;
+            }
           }
           
           speakWords(`HUD profile: Level ${lId}. Distance equals ${Measured_Distance_Value(pz)} of ${Measured_Distance_Value(limit)}. Speed is ${Measured_Speed_Value(stateRef.current.speed)}. Score is ${scoreVal}. ${itemLabel} collected is ${ticksVal}.${aiText}`);
