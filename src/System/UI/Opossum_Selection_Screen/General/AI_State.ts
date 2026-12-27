@@ -4,7 +4,13 @@
  */
 
 import { useState, useEffect } from "react";
-import { GeminiSystem, GeminiSafety, DEFAULT_GEMINI_MODEL, ThinkingLevel } from "../../../AI/External/Gemini";
+import {
+  GeminiSystem,
+  GeminiSafety,
+  DEFAULT_GEMINI_MODEL,
+  ThinkingLevel,
+  QuotaStatusSnapshot
+} from "../../../AI/External/Gemini";
 import { AIOpossum, OpossumSex, OpossumTab } from "../../../../Characters/Opossums/AI-Generated/Types";
 import { resolveOpossumColorHex } from "../../../../Characters/Opossums/AI-Generated/ColorPalette";
 import {
@@ -45,7 +51,8 @@ let moduleAutoSynthesizedPrototypes = false;
 export const useOpossumAIState = () => {
   const [activeAITab, setActiveAITab] = useState<OpossumTab>("PUBLIC_DOMAIN");
   const [smartNarrative, setSmartNarrative] = useState("");
-  const [quota, setQuota] = useState(100);
+  const [quotaStatus, setQuotaStatus] = useState<QuotaStatusSnapshot>(() => GeminiSystem.getQuotaStatus());
+  const [quota, setQuota] = useState(() => Math.round(GeminiSystem.getQuotaStatus().percent));
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedOpossums, setGeneratedOpossums] = useState<AIOpossum[]>(() => {
     return loadSavedOpossumCatalog() || synthesizeProceduralPrototypes(Date.now());
@@ -83,11 +90,23 @@ export const useOpossumAIState = () => {
       setAiOpossumsEnabled(config?.aiGeneratedOpossums ?? true);
 
       const status = GeminiSystem.getQuotaStatus();
-      setQuota(Math.floor(status.percent));
+      setQuotaStatus(status);
+      setQuota(Math.round(status.percent));
     };
 
     updateKeyState();
-    return GeminiSystem.subscribe(updateKeyState);
+    const unsub = GeminiSystem.subscribe(updateKeyState);
+    const timer = window.setInterval(() => {
+      const latest = GeminiSystem.getQuotaStatus();
+      if (latest.retryAfterSec > 0 || latest.nextMinuteWindowRecoverySec > 0) {
+        setQuotaStatus(latest);
+        setQuota(Math.round(latest.percent));
+      }
+    }, 1000);
+    return () => {
+      unsub();
+      window.clearInterval(timer);
+    };
   }, []);
 
   /**
@@ -209,10 +228,17 @@ export const useOpossumAIState = () => {
         text: "AI-Generated Opossums is currently OFF in 'Insert AI'. Enable it to synthesize custom opossums."
       };
     }
-    if (!hasAnyKey || quota <= 0) {
+    if (!hasAnyKey) {
       return {
         type: "error",
         text: "Please provide a valid Gemini API Key via 'Insert AI' to run dynamic fullstack opossum generation."
+      };
+    }
+    const liveQuota = GeminiSystem.getQuotaStatus();
+    if (liveQuota.percent <= 0) {
+      return {
+        type: "error",
+        text: `Gemini Quota Unavailable (${liveQuota.healthLabel}${liveQuota.retryAfterSec > 0 ? ` — retry in ${liveQuota.retryAfterSec}s` : ""}). Check Insert AI telemetry for details.`
       };
     }
 
@@ -344,6 +370,7 @@ export const useOpossumAIState = () => {
     smartNarrative,
     setSmartNarrative,
     quota,
+    quotaStatus,
     isGenerating,
     generatedOpossums,
     hasAnyKey,

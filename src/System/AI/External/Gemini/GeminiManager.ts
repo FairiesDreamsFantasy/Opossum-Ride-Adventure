@@ -22,6 +22,11 @@ import {
   normalizeGeminiApiKey
 } from "./Models";
 import { TokenBucketRateLimiter } from "./RateLimiter";
+import {
+  PerKeyUsageTelemetryStore,
+  QuotaStatusSnapshot,
+  StructuredUsageRecord
+} from "./UsageTelemetry";
 import { SmartArenaRamDisk } from "./Smart_Arenas/RamDisk";
 import type { GcsBucketConfig, GcpVolatileCredentials } from "./GCP/Types";
 import {
@@ -89,12 +94,7 @@ import {
 export class GeminiManager {
   private connectedKeyValid: boolean = false;
   private config: GeminiConfig | null = null;
-  private callCount: number = 0;
-  private totalRequests: number = 0;
-  private totalInputTokens: number = 0;
-  private totalOutputTokens: number = 0;
-  private totalTokens: number = 0;
-  private readonly MAX_QUOTA = 1000;
+  private usageStore: PerKeyUsageTelemetryStore = new PerKeyUsageTelemetryStore();
   private listeners: (() => void)[] = [];
   private cachedManifest: SystemFetchManifest | null = null;
   private rateLimiter: TokenBucketRateLimiter = new TokenBucketRateLimiter("Medium");
@@ -130,8 +130,18 @@ export class GeminiManager {
       const resolvedConfig = resolveGeminiConfigWithDefaults(config, trimmedKey);
       this.config = resolvedConfig;
 
-      this.rateLimiter.setStrength(resolvedConfig.strength);
-      this.ttsRateLimiter.setStrength(resolvedConfig.strength);
+      // Isolate telemetry and rate-limit buckets strictly per API key fingerprint
+      const keyActivation = this.usageStore.activateKey(trimmedKey);
+      if (keyActivation.keyChanged || trimmedKey.length === 0) {
+        this.rateLimiter.reset(resolvedConfig.strength);
+        this.ttsRateLimiter.reset(resolvedConfig.strength);
+        this.memoizationCache.clear();
+        this.ttsCache.clear();
+      } else {
+        this.rateLimiter.setStrength(resolvedConfig.strength);
+        this.ttsRateLimiter.setStrength(resolvedConfig.strength);
+      }
+
       this.lastError = null;
       this.consecutiveApiErrors = 0;
       this.apiErrorCooldownUntil = 0;
@@ -150,12 +160,13 @@ export class GeminiManager {
         this.refreshSystemManifest();
       } else {
         this.connectedKeyValid = false;
+        this.usageStore.clearActiveKey();
         SmartArenaRamDisk.purgeAll();
         GeminiGcp.clearVolatileCredentials();
       }
 
       console.log(
-        `Gemini Subsystem: Scientific Refinement Initialized (${resolvedConfig.tier} Tier, Model: ${resolvedConfig.selectedModel}, Strength: ${resolvedConfig.strength}, Cloud TTS: ${resolvedConfig.cloudTTS ? "ON" : "OFF"}, AI Learn: ${resolvedConfig.googleAiLearnFromGenerations ? "ON" : "OFF"}, GCS: ${resolvedConfig.gcsPreserveArenas ? "ON" : "OFF"}, LocalStore: ${resolvedConfig.preserveArenasLocalStorage ? "ON" : "OFF"}).`
+        `Gemini Subsystem: Scientific Refinement Initialized (${resolvedConfig.tier} Tier, Key: ${keyActivation.keyBadge}, Model: ${resolvedConfig.selectedModel}, Strength: ${resolvedConfig.strength}, Cloud TTS: ${resolvedConfig.cloudTTS ? "ON" : "OFF"}, AI Learn: ${resolvedConfig.googleAiLearnFromGenerations ? "ON" : "OFF"}, GCS: ${resolvedConfig.gcsPreserveArenas ? "ON" : "OFF"}, LocalStore: ${resolvedConfig.preserveArenasLocalStorage ? "ON" : "OFF"}).`
       );
       this.notifyListeners();
       return true;
@@ -220,8 +231,8 @@ export class GeminiManager {
         onProxyConfirmed: () => {
           this.proxyEndpointConfirmed = true;
         },
-        recordUsage: (inTokens, outTokens) => {
-          this.recordUsage(inTokens, outTokens);
+        recordUsage: (usage) => {
+          this.recordStructuredUsage(usage);
         }
       });
 
@@ -236,28 +247,51 @@ export class GeminiManager {
       if (error?.name === "AbortError") {
         throw error;
       }
+
+      const statusCode = Number(error?.statusCode || error?.status || 500);
+      const errMsg = error?.message || "Unknown Gemini API Error";
+      const targetModel = error?.modelUsed || params.model || this.config?.selectedModel || DEFAULT_GEMINI_MODEL;
+
+      // Always record authoritative upstream HTTP 429 / auth errors into the active key's telemetry
+      this.usageStore.recordApiError({
+        statusCode,
+        message: errMsg,
+        reason: error?.reason,
+        modelUsed: targetModel,
+        attemptsUsed: error?.attemptsUsed,
+        quotaDiagnostic: error?.quotaDiagnostic || null
+      });
+
       if (!params.suppressGlobalBackoff) {
-        const statusCode = Number(error?.statusCode || error?.status || 500);
-        const errMsg = error?.message || "Unknown Gemini API Error";
+        const isQuota429 = statusCode === 429 || Boolean(error?.quotaDiagnostic);
         const isTransient =
-          Boolean(error?.isTransient) ||
-          statusCode === 502 ||
-          statusCode === 503 ||
-          statusCode === 504 ||
-          statusCode === 499 ||
-          /non-JSON response|server may be restarting|gateway|timeout|timed out|deadline|econnreset|network/i.test(errMsg);
+          !isQuota429 &&
+          (Boolean(error?.isTransient) ||
+            statusCode === 502 ||
+            statusCode === 503 ||
+            statusCode === 504 ||
+            statusCode === 499 ||
+            /non-JSON response|server may be restarting|gateway|timeout|timed out|deadline|econnreset|network/i.test(errMsg));
 
         this.lastError = errMsg;
-        if (isTransient) {
-          // Transient demand spikes, timeouts, or server wake-ups only warrant a brief 2s pause, never a 15-60s lockout
+        if (isQuota429) {
+          const retrySec = Number(error?.quotaDiagnostic?.retryAfterSec);
+          const backoffMs =
+            Number.isFinite(retrySec) && retrySec > 0
+              ? Math.min(120000, Math.ceil(retrySec * 1000))
+              : 15000;
+          this.apiErrorCooldownUntil = Date.now() + backoffMs;
+        } else if (isTransient) {
+          // Transient demand spikes, timeouts, or server wake-ups only warrant a brief 2s pause
           this.apiErrorCooldownUntil = Date.now() + 2000;
         } else {
           this.consecutiveApiErrors += 1;
           const backoffMs = Math.min(60000, 15000 * this.consecutiveApiErrors);
           this.apiErrorCooldownUntil = Date.now() + backoffMs;
         }
-        this.notifyListeners();
       }
+
+      this.notifyListeners();
       throw error;
     }
   }
@@ -1023,26 +1057,63 @@ Respond strictly with a JSON object:
     return this.rateLimiter.getStatus();
   }
 
-  public recordUsage(inputTokens: number = 120, outputTokens: number = 80) {
-    this.callCount = Math.min(this.MAX_QUOTA, Math.max(0, this.callCount + 1));
-    this.totalRequests = Math.max(0, this.totalRequests + 1);
-    this.totalInputTokens = Math.max(0, this.totalInputTokens + Math.floor(inputTokens));
-    this.totalOutputTokens = Math.max(0, this.totalOutputTokens + Math.floor(outputTokens));
-    this.totalTokens = this.totalInputTokens + this.totalOutputTokens;
+  public recordStructuredUsage(usage: StructuredUsageRecord) {
+    this.usageStore.recordSuccessfulCall(usage);
+    this.notifyListeners();
+  }
+
+  public recordUsage(inputTokens: number = 0, outputTokens: number = 0) {
+    const safeIn = Math.max(0, Math.floor(inputTokens));
+    const safeOut = Math.max(0, Math.floor(outputTokens));
+    this.usageStore.recordSuccessfulCall({
+      modelUsed: this.config?.selectedModel || DEFAULT_GEMINI_MODEL,
+      promptTokens: safeIn,
+      outputTokens: safeOut,
+      thoughtsTokens: 0,
+      totalTokens: safeIn + safeOut,
+      isVerifiedMetadata: false,
+      latencyMs: 0,
+      attemptsUsed: 1
+    });
+    this.notifyListeners();
+  }
+
+  public resetActiveKeyTelemetry() {
+    this.usageStore.resetActiveKeyStats();
+    this.lastError = null;
+    this.consecutiveApiErrors = 0;
+    this.apiErrorCooldownUntil = 0;
     this.notifyListeners();
   }
 
   public getDetailedStats() {
     const quota = this.getQuotaStatus();
     const rateStatus = this.rateLimiter.getStatus();
+    const rec = this.usageStore.getActiveRecord();
     return {
-      totalRequests: this.totalRequests,
-      totalInputTokens: this.totalInputTokens,
-      totalOutputTokens: this.totalOutputTokens,
-      totalTokens: this.totalTokens,
+      totalRequests: rec?.totalRequests ?? 0,
+      dailyRequests: rec?.dailyRequests ?? 0,
+      totalInputTokens: rec?.promptTokens ?? 0,
+      totalOutputTokens: rec?.outputTokens ?? 0,
+      totalThoughtsTokens: rec?.thoughtsTokens ?? 0,
+      totalTokens: rec?.totalTokens ?? 0,
+      verifiedCalls: rec?.verifiedCalls ?? 0,
+      estimatedCalls: rec?.estimatedCalls ?? 0,
+      estimatedTokens: rec?.estimatedTokens ?? 0,
+      upstreamAttempts: rec?.upstreamAttempts ?? 0,
+      failedRequests: rec?.failedRequests ?? 0,
+      rateLimitedCount: rec?.rateLimitedCount ?? 0,
+      lastCall: rec?.lastCall ?? null,
+      keyId: quota.keyId,
+      keyBadge: quota.keyBadge,
+      quotaSnapshot: quota,
       currentQuotaCalls: quota.current,
       maxQuotaCalls: quota.max,
       quotaPercent: quota.percent,
+      healthStatus: quota.healthStatus,
+      healthLabel: quota.healthLabel,
+      limitingFactor: quota.limitingFactor,
+      retryAfterSec: quota.retryAfterSec,
       tier: this.config?.tier || GEMINI_DEFAULT_VALUES.tier,
       strength: rateStatus.strength,
       driftStatus: rateStatus,
@@ -1066,11 +1137,13 @@ Respond strictly with a JSON object:
       liveScreencastEnabled: this.config?.liveScreencastEnabled ?? GEMINI_DEFAULT_VALUES.liveScreencastEnabled,
       liveSilenceThresholdSeconds: this.config?.liveSilenceThresholdSeconds ?? GEMINI_DEFAULT_VALUES.liveSilenceThresholdSeconds,
       youtubeEnabled: this.config?.youtubeEnabled ?? GEMINI_DEFAULT_VALUES.youtubeEnabled,
-      lastError: this.lastError,
-      apiErrorBackoffRemainingSec:
+      lastError: this.lastError || quota.lastDiagnosticMessage,
+      apiErrorBackoffRemainingSec: Math.max(
+        quota.retryAfterSec,
         Date.now() < this.apiErrorCooldownUntil
           ? Math.ceil((this.apiErrorCooldownUntil - Date.now()) / 1000)
-          : 0,
+          : 0
+      ),
       isConnected: this.isReady()
     };
   }
@@ -1107,15 +1180,10 @@ Respond strictly with a JSON object:
     });
   }
 
-  public getQuotaStatus(): { current: number; max: number; percent: number } {
-    const safeCallCount = Math.min(this.MAX_QUOTA, Math.max(0, this.callCount));
-    const current = Math.max(0, this.MAX_QUOTA - safeCallCount);
-    const percent = Math.min(100, Math.max(0, (current / this.MAX_QUOTA) * 100));
-    return {
-      current,
-      max: this.MAX_QUOTA,
-      percent: Number(percent.toFixed(2))
-    };
+  public getQuotaStatus(): QuotaStatusSnapshot {
+    const selectedModel = this.config?.selectedModel || DEFAULT_GEMINI_MODEL;
+    const tier = this.config?.tier || GEMINI_DEFAULT_VALUES.tier;
+    return this.usageStore.computeQuotaSnapshot(selectedModel, tier);
   }
 
   // Exposed Smart Modules

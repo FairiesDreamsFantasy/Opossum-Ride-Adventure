@@ -79,23 +79,147 @@ function buildSafeKeyShapeDiagnostic(key: string): string {
   return `length=${clean.length}, preview="${preview}", standardGoogleFormat=${standardGoogleFormat}`;
 }
 
-function extractGeminiErrorInfo(error: any): { message: string; reason?: string; statusText?: string } {
+interface ServerQuotaDiagnostic {
+  dimension: "RPM" | "TPM" | "RPD" | "LIMIT_ZERO" | "UNKNOWN";
+  retryAfterSec?: number;
+  quotaLimitValue?: number;
+  quotaMetric?: string;
+  quotaId?: string;
+  model?: string;
+}
+
+function parseRetryDelaySeconds(rawDelay: unknown): number | undefined {
+  if (typeof rawDelay === "number" && Number.isFinite(rawDelay) && rawDelay > 0) {
+    return Math.ceil(rawDelay);
+  }
+  if (typeof rawDelay !== "string") return undefined;
+  const trimmed = rawDelay.trim();
+  const minSecMatch = trimmed.match(/^(\d+)m(\d+(?:\.\d+)?)s$/i);
+  if (minSecMatch) {
+    return Math.ceil(Number(minSecMatch[1]) * 60 + Number(minSecMatch[2]));
+  }
+  const secMatch = trimmed.match(/^(\d+(?:\.\d+)?)s?$/i);
+  if (secMatch) {
+    const val = Number(secMatch[1]);
+    return Number.isFinite(val) && val > 0 ? Math.ceil(val) : undefined;
+  }
+  return undefined;
+}
+
+function classifyQuotaDimension(
+  quotaMetric: string,
+  quotaId: string,
+  quotaLimitValue: number | undefined,
+  message: string
+): ServerQuotaDiagnostic["dimension"] {
+  if (quotaLimitValue === 0 || /limit:\s*0\b/i.test(message)) {
+    return "LIMIT_ZERO";
+  }
+  const combined = `${quotaId} ${quotaMetric} ${message}`;
+  if (/PerDay|per_day|requests_per_day|per\s*day|daily|\bRPD\b/i.test(combined)) {
+    return "RPD";
+  }
+  if (/TokensPerMinute|token_count|tokens_per_minute|tokens\s*per\s*minute|\bTPM\b/i.test(combined)) {
+    return "TPM";
+  }
+  if (/RequestsPerMinute|PerMinute|requests_per_minute|requests\s*per\s*minute|\bRPM\b/i.test(combined)) {
+    return "RPM";
+  }
+  return "UNKNOWN";
+}
+
+function extractGeminiErrorInfo(
+  error: any,
+  modelContext?: string
+): { message: string; reason?: string; statusText?: string; quotaDiagnostic?: ServerQuotaDiagnostic } {
   const rawMessage = typeof error?.message === "string" ? error.message.trim() : "Fullstack Gemini SDK Proxy error.";
+  const headerRetryAfter =
+    parseRetryDelaySeconds(error?.headers?.get?.("retry-after")) ??
+    parseRetryDelaySeconds(error?.response?.headers?.get?.("retry-after"));
+
+  let message = rawMessage;
+  let statusText: string | undefined;
+  let reason: string | undefined;
+  let details: any[] = [];
+
   try {
     const parsed = JSON.parse(rawMessage);
     const inner = parsed?.error || parsed;
-    const message = typeof inner?.message === "string" ? inner.message : rawMessage;
-    const statusText = typeof inner?.status === "string" ? inner.status : undefined;
-    const details = Array.isArray(inner?.details) ? inner.details : [];
-    const reasonEntry = details.find((d: any) => typeof d?.reason === "string");
-    return {
-      message,
-      reason: reasonEntry?.reason,
-      statusText
-    };
+    if (typeof inner?.message === "string") message = inner.message;
+    if (typeof inner?.status === "string") statusText = inner.status;
+    if (Array.isArray(inner?.details)) details = inner.details;
   } catch {
-    return { message: rawMessage };
+    if (Array.isArray(error?.details)) {
+      details = error.details;
+    }
   }
+
+  const reasonEntry = details.find((d: any) => typeof d?.reason === "string");
+  if (reasonEntry?.reason) {
+    reason = reasonEntry.reason;
+  }
+
+  const retryEntry = details.find(
+    (d: any) =>
+      (typeof d?.["@type"] === "string" && d["@type"].includes("RetryInfo")) ||
+      typeof d?.retryDelay === "string"
+  );
+  const msgRetryMatch = message.match(/retry\s+in\s+(\d+(?:\.\d+)?)s/i);
+  const retryAfterSec =
+    parseRetryDelaySeconds(retryEntry?.retryDelay) ??
+    headerRetryAfter ??
+    (msgRetryMatch ? Math.ceil(Number(msgRetryMatch[1])) : undefined);
+
+  const quotaFailureEntry = details.find(
+    (d: any) =>
+      (typeof d?.["@type"] === "string" && d["@type"].includes("QuotaFailure")) ||
+      Array.isArray(d?.violations)
+  );
+  const firstViolation = Array.isArray(quotaFailureEntry?.violations) ? quotaFailureEntry.violations[0] : null;
+  const quotaMetric = typeof firstViolation?.quotaMetric === "string" ? firstViolation.quotaMetric : undefined;
+  const quotaId = typeof firstViolation?.quotaId === "string" ? firstViolation.quotaId : undefined;
+  const rawQuotaVal = firstViolation?.quotaValue ?? firstViolation?.quotaDimensions?.quota_value;
+  let quotaLimitValue: number | undefined;
+  if (rawQuotaVal !== undefined && rawQuotaVal !== null && rawQuotaVal !== "") {
+    const parsedNum = Number(rawQuotaVal);
+    if (Number.isFinite(parsedNum) && parsedNum >= 0) {
+      quotaLimitValue = parsedNum;
+    }
+  } else {
+    const limitMatch = message.match(/limit:\s*(\d+)/i);
+    if (limitMatch) {
+      quotaLimitValue = Number(limitMatch[1]);
+    }
+  }
+
+  const violationModel =
+    typeof firstViolation?.quotaDimensions?.model === "string"
+      ? firstViolation.quotaDimensions.model
+      : modelContext;
+
+  const isQuotaError =
+    statusText === "RESOURCE_EXHAUSTED" ||
+    Boolean(firstViolation) ||
+    Number(error?.status || error?.statusCode || error?.code) === 429 ||
+    /RESOURCE_EXHAUSTED|quota exceeded|rate limit/i.test(message);
+
+  const quotaDiagnostic: ServerQuotaDiagnostic | undefined = isQuotaError
+    ? {
+        dimension: classifyQuotaDimension(quotaMetric || "", quotaId || "", quotaLimitValue, message),
+        ...(retryAfterSec !== undefined ? { retryAfterSec } : {}),
+        ...(quotaLimitValue !== undefined ? { quotaLimitValue } : {}),
+        ...(quotaMetric ? { quotaMetric } : {}),
+        ...(quotaId ? { quotaId } : {}),
+        ...(violationModel ? { model: violationModel } : {})
+      }
+    : undefined;
+
+  return {
+    message,
+    reason,
+    statusText,
+    ...(quotaDiagnostic ? { quotaDiagnostic } : {})
+  };
 }
 
 // Non-deprecated fallback models used ONLY when the player's primary model experiences 503/504 overload
@@ -380,7 +504,19 @@ async function startServer() {
         } catch (attemptErr: any) {
           lastSdkError = attemptErr;
           const attemptStatus = Number(attemptErr?.status || attemptErr?.statusCode || attemptErr?.code);
-          const attemptInfo = extractGeminiErrorInfo(attemptErr);
+          const attemptInfo = extractGeminiErrorInfo(attemptErr, activeModel);
+          const isQuota429 =
+            attemptStatus === 429 ||
+            attemptInfo.statusText === "RESOURCE_EXHAUSTED" ||
+            Boolean(attemptInfo.quotaDiagnostic);
+
+          // Scientific fix: HTTP 429 RESOURCE_EXHAUSTED is an authoritative per-key quota signal.
+          // Propagate it immediately with structured QuotaFailure/RetryInfo diagnostics instead of
+          // masking exhaustion via silent retries or burning another model's quota.
+          if (isQuota429) {
+            throw attemptErr;
+          }
+
           const transient = isTransientUpstreamError(attemptStatus, attemptInfo);
 
           const hasMoreSteps = idx + 1 < attemptSchedule.length;
@@ -431,6 +567,7 @@ async function startServer() {
           finishReason: finalFinishReason,
           usageMetadata: finalUsageMetadata,
           modelUsed: activeModel,
+          attemptsUsed: currentAttempt,
           apiVersion: requiresV1Beta ? "v1beta" : "v1",
           elapsedMs: Date.now() - reqStartedAt
         });
@@ -443,6 +580,7 @@ async function startServer() {
         finishReason: finalFinishReason,
         usageMetadata: finalUsageMetadata,
         modelUsed: activeModel,
+        attemptsUsed: currentAttempt,
         apiVersion: requiresV1Beta ? "v1beta" : "v1"
       });
     } catch (error: any) {
@@ -459,7 +597,7 @@ async function startServer() {
 
       const rawStatus = Number(error?.status || error?.statusCode || error?.code);
       const statusCode = Number.isInteger(rawStatus) && rawStatus >= 400 && rawStatus <= 599 ? rawStatus : 500;
-      const info = extractGeminiErrorInfo(error);
+      const info = extractGeminiErrorInfo(error, activeModel);
       let keyDiagnostic = resolvedKey ? buildSafeKeyShapeDiagnostic(resolvedKey) : undefined;
 
       // Cross-check Google gateway directly via v1beta/models on API_KEY_INVALID to isolate key rejection from model/payload
@@ -484,6 +622,8 @@ async function startServer() {
           reason: info.reason,
           status: info.statusText,
           keyDiagnostic,
+          quotaDiagnostic: info.quotaDiagnostic || null,
+          attemptsUsed: currentAttempt,
           statusCode,
           modelUsed: activeModel
         });
@@ -499,6 +639,9 @@ async function startServer() {
         reason: info.reason,
         status: info.statusText,
         keyDiagnostic,
+        quotaDiagnostic: info.quotaDiagnostic || null,
+        attemptsUsed: currentAttempt,
+        modelUsed: activeModel,
         statusCode
       });
     }

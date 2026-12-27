@@ -12,6 +12,7 @@ export default GeminiSystem;
 export * from "./Defaults";
 export * from "./Models";
 export * from "./RateLimiter";
+export * from "./UsageTelemetry";
 export * from "./ProxyClient";
 export * from "./Subsystems";
 export * from "./Security";

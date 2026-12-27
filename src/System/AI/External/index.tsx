@@ -152,6 +152,23 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
     });
   }, []);
 
+  // Tick 1s refresh only while rolling 60s windows, 429 retry timers, or rate-limiter cooldowns are actively counting down
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const q = GeminiSystem.getQuotaStatus();
+      const r = GeminiSystem.getRateLimiterStatus();
+      if (
+        q.retryAfterSec > 0 ||
+        q.nextMinuteWindowRecoverySec > 0 ||
+        r.cooldownRemainingSec > 0 ||
+        r.isDriftLockoutActive
+      ) {
+        setQuotaTrigger(prev => prev + 1);
+      }
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
   const hasApiKey = apiKey.trim().length > 0;
   const isPaid = selectedTier === "Paid";
 
@@ -452,6 +469,7 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
                   type="button"
                   onClick={() => {
                     setSelectedTier("Paid");
+                    GeminiSystem.setTier("Paid");
                     playProceduralSound("tick");
                   }}
                   className={`px-3 py-2 rounded text-xs font-bold uppercase border transition min-h-[44px] ${
@@ -1305,44 +1323,161 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
             )}
           </div>
 
-          {/* REAL-TIME QUOTA MONITOR & TEXT STATS */}
-          <div className="bg-black/60 p-4 rounded border border-green-900">
-            <h3 className="text-sm font-bold uppercase text-green-300 mb-2">Real-Time Quota &amp; Token Statistics</h3>
-            <p className="text-[10px] text-green-500 leading-relaxed mb-3">
-              This screen-reader accessible stat feed updates in real-time. Connected Status: {status === "Connected" ? "ACTIVE_LINK" : status === "Error" ? "ERROR" : "DISCONNECTED"}. Active Model: {stats.selectedModel}. Strength: {stats.strength} (Thinking: {rateLimiterStatus.thinkingLevel}).
+          {/* REAL-TIME PER-KEY RUSAGE & CALIBRATED QUOTA TELEMETRY */}
+          <div className="bg-black/60 p-4 rounded border border-green-900 space-y-3" data-testid="gemini-rusage-panel">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-green-900/70 pb-2">
+              <div>
+                <h3 className="text-sm font-bold uppercase text-green-300">
+                  Real-Time Per-Key RUsage &amp; Calibrated Quota Telemetry
+                </h3>
+                <p className="text-[10px] text-green-500 mt-0.5">
+                  Isolated Key Fingerprint: <strong className="text-green-200">{stats.keyBadge}</strong> · Pacific Day: <strong className="text-green-200">{stats.quotaSnapshot.pacificDate} PT</strong> · Calibration: <strong className="text-green-200">{stats.quotaSnapshot.isServerCalibrated ? "Google 429 Live-Calibrated" : `${stats.tier} Tier Model Reference`}</strong>
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span
+                  data-testid="gemini-quota-health-badge"
+                  className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${
+                    stats.healthStatus === "healthy"
+                      ? "bg-emerald-950/80 text-emerald-300 border-emerald-600"
+                      : stats.healthStatus === "rpm_throttled" || stats.healthStatus === "tpm_throttled"
+                      ? "bg-amber-950/80 text-amber-300 border-amber-600"
+                      : stats.healthStatus === "idle"
+                      ? "bg-zinc-900 text-zinc-400 border-zinc-700"
+                      : "bg-red-950/80 text-red-300 border-red-600"
+                  }`}
+                >
+                  {stats.healthLabel}
+                </span>
+                {stats.keyId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      GeminiSystem.resetActiveKeyTelemetry();
+                      playProceduralSound("tick");
+                      setNotice({ type: "info", text: `Cleared local app counters for key ${stats.keyBadge}.` });
+                    }}
+                    className="px-2 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-green-900 text-[9px] text-green-400 font-bold uppercase cursor-pointer"
+                  >
+                    Reset Key Stats
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <p className="text-[10px] text-green-500 leading-relaxed">
+              Screen-reader summary: Link {status === "Connected" ? "ACTIVE" : status === "Error" ? "ERROR" : "IDLE"}. Key {stats.keyBadge}. Model {stats.selectedModel} ({stats.tier} Tier, Strength {stats.strength}, Thinking {rateLimiterStatus.thinkingLevel}). Headroom {stats.quotaPercent.toFixed(1)}% (Bottleneck: {stats.limitingFactor}). Local Burst Bucket: {rateLimiterStatus.availableTokens}/{rateLimiterStatus.capacity}.
             </p>
+
             {stats.lastError && (
-              <p className="text-[10px] text-red-300 bg-red-950/50 border border-red-800 rounded p-2 mb-3">
-                Last API Diagnostic: {stats.lastError}
-                {stats.apiErrorBackoffRemainingSec > 0 ? ` (Backoff pause: ${stats.apiErrorBackoffRemainingSec}s)` : ""}
+              <p className="text-[10px] text-red-300 bg-red-950/50 border border-red-800 rounded p-2">
+                Upstream API Diagnostic: {stats.lastError}
+                {stats.quotaSnapshot.quotaMetric ? ` [Metric: ${stats.quotaSnapshot.quotaMetric}]` : ""}
+                {stats.apiErrorBackoffRemainingSec > 0 ? ` (Retry/Cooldown: ${stats.apiErrorBackoffRemainingSec}s)` : ""}
               </p>
             )}
-            <div className="text-[10px] font-mono grid grid-cols-2 md:grid-cols-3 gap-3">
-              <div className="bg-zinc-900/60 p-2 rounded border border-green-900/50">
-                <span className="text-green-600 block">TOTAL REQUESTS:</span>
-                <span className="text-white text-xs font-bold">{stats.totalRequests}</span>
+
+            {/* 3 CALIBRATED RATE-LIMIT WINDOWS (RPM / TPM / RPD) */}
+            <div className="text-[10px] font-mono grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="bg-zinc-900/70 p-2.5 rounded border border-green-900/60">
+                <div className="flex justify-between text-green-500">
+                  <span>60s RPM WINDOW:</span>
+                  <span>{stats.quotaSnapshot.rpm.percent.toFixed(0)}%</span>
+                </div>
+                <div className="text-white text-xs font-bold mt-0.5" data-testid="rusage-rpm">
+                  {stats.quotaSnapshot.rpm.used} / {stats.quotaSnapshot.rpm.limit} req/min
+                </div>
+                <div className="text-[9px] text-green-600 mt-0.5">
+                  {stats.quotaSnapshot.nextMinuteWindowRecoverySec > 0
+                    ? `Oldest slot clears in ${stats.quotaSnapshot.nextMinuteWindowRecoverySec}s`
+                    : `${stats.quotaSnapshot.rpm.remaining} req available this min`}
+                </div>
               </div>
+
+              <div className="bg-zinc-900/70 p-2.5 rounded border border-green-900/60">
+                <div className="flex justify-between text-green-500">
+                  <span>60s TPM WINDOW:</span>
+                  <span>{stats.quotaSnapshot.tpm.percent.toFixed(0)}%</span>
+                </div>
+                <div className="text-white text-xs font-bold mt-0.5" data-testid="rusage-tpm">
+                  {stats.quotaSnapshot.tpm.used.toLocaleString()} / {stats.quotaSnapshot.tpm.limit.toLocaleString()} tok/min
+                </div>
+                <div className="text-[9px] text-green-600 mt-0.5">
+                  {stats.quotaSnapshot.tpm.remaining.toLocaleString()} tok headroom
+                </div>
+              </div>
+
+              <div className="bg-zinc-900/70 p-2.5 rounded border border-green-900/60">
+                <div className="flex justify-between text-green-500">
+                  <span>PACIFIC-DAY RPD:</span>
+                  <span>{stats.quotaSnapshot.rpd.percent.toFixed(1)}%</span>
+                </div>
+                <div className="text-white text-xs font-bold mt-0.5" data-testid="rusage-rpd">
+                  {stats.quotaSnapshot.rpd.used} / {stats.quotaSnapshot.rpd.limit} req/day
+                </div>
+                <div className="text-[9px] text-green-600 mt-0.5">
+                  {stats.quotaSnapshot.rpd.remaining} remaining · resets 00:00 PT
+                </div>
+              </div>
+            </div>
+
+            {/* SEPARATED TOKEN & VERIFICATION ACCOUNTING */}
+            <div className="text-[10px] font-mono grid grid-cols-2 md:grid-cols-4 gap-2.5">
               <div className="bg-zinc-900/60 p-2 rounded border border-green-900/50">
-                <span className="text-green-600 block">INPUT TOKENS:</span>
-                <span className="text-white text-xs font-bold">{stats.totalInputTokens}</span>
+                <span className="text-green-600 block">PROMPT TOKENS:</span>
+                <span className="text-white text-xs font-bold" data-testid="rusage-prompt-tokens">
+                  {stats.totalInputTokens.toLocaleString()}
+                </span>
               </div>
               <div className="bg-zinc-900/60 p-2 rounded border border-green-900/50">
                 <span className="text-green-600 block">OUTPUT TOKENS:</span>
-                <span className="text-white text-xs font-bold">{stats.totalOutputTokens}</span>
+                <span className="text-white text-xs font-bold" data-testid="rusage-output-tokens">
+                  {stats.totalOutputTokens.toLocaleString()}
+                </span>
+              </div>
+              <div className="bg-zinc-900/60 p-2 rounded border border-green-900/50">
+                <span className="text-green-600 block">THINKING TOKENS:</span>
+                <span className="text-cyan-300 text-xs font-bold" data-testid="rusage-thoughts-tokens">
+                  {stats.totalThoughtsTokens.toLocaleString()}
+                </span>
               </div>
               <div className="bg-zinc-900/60 p-2 rounded border border-green-900/50">
                 <span className="text-green-600 block">TOTAL TOKENS:</span>
-                <span className="text-white text-xs font-bold">{stats.totalTokens}</span>
+                <span className="text-white text-xs font-bold" data-testid="rusage-total-tokens">
+                  {stats.totalTokens.toLocaleString()}
+                </span>
               </div>
               <div className="bg-zinc-900/60 p-2 rounded border border-green-900/50">
-                <span className="text-green-600 block">QUOTA REMAINING:</span>
-                <span className="text-white text-xs font-bold">{stats.quotaPercent.toFixed(1)}% ({stats.currentQuotaCalls}/{stats.maxQuotaCalls})</span>
+                <span className="text-green-600 block">KEY REQUESTS:</span>
+                <span className="text-white text-xs font-bold" data-testid="rusage-total-requests">
+                  {stats.totalRequests} ({stats.dailyRequests} today)
+                </span>
               </div>
               <div className="bg-zinc-900/60 p-2 rounded border border-green-900/50">
-                <span className="text-green-600 block">ACTIVE MODEL &amp; SHIELD:</span>
-                <span className="text-white text-[10px] font-bold truncate block">{stats.selectedModel} ({stats.strength})</span>
+                <span className="text-green-600 block">METADATA AUDIT:</span>
+                <span className="text-emerald-300 text-[10px] font-bold" data-testid="rusage-verification-audit">
+                  {stats.verifiedCalls} Verified · {stats.estimatedCalls} Est.
+                </span>
+              </div>
+              <div className="bg-zinc-900/60 p-2 rounded border border-green-900/50">
+                <span className="text-green-600 block">ATTEMPTS / 429s:</span>
+                <span className="text-white text-xs font-bold">
+                  {stats.upstreamAttempts} tries · {stats.rateLimitedCount} 429s
+                </span>
+              </div>
+              <div className="bg-zinc-900/60 p-2 rounded border border-green-900/50">
+                <span className="text-green-600 block">LAST CALL:</span>
+                <span className="text-white text-[10px] font-bold truncate block">
+                  {stats.lastCall
+                    ? `${stats.lastCall.latencyMs}ms · ${stats.lastCall.isVerifiedMetadata ? "Verified" : "Est."}`
+                    : "None yet"}
+                </span>
               </div>
             </div>
+
+            <p className="text-[9px] text-zinc-400 leading-relaxed border-t border-green-950 pt-2">
+              Measurement Boundary: Google&apos;s Gemini API does not expose external calls made outside this game or cloud billing balances. Readings above isolate this API key&apos;s observed calls &amp; verified usageMetadata in this app, and immediately lock onto live HTTP 429 QuotaFailure/RetryInfo limits returned by Google.
+            </p>
           </div>
 
           {/* PLAYER-CONTROLLED EXTERNAL SUBSYSTEMS: GOOGLE SHOPPING & PLAY BOOKS */}

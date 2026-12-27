@@ -204,17 +204,42 @@ export class TokenBucketRateLimiter {
     this.autoDownshiftedFrom = null;
   }
 
+  /**
+   * Resets token bucket, cooldown, and drift state cleanly when switching or clearing API keys.
+   */
+  public reset(strength?: AIStrength): void {
+    if (strength) {
+      this.currentStrength = strength;
+    }
+    const policy = STRENGTH_POLICIES[this.currentStrength];
+    this.tokens = policy.capacity;
+    this.lastRefillTime = Date.now();
+    this.lastRequestTime = 0;
+    this.consecutiveDrifts = 0;
+    this.totalSessionDrifts = 0;
+    this.driftLockoutUntil = 0;
+    this.autoDownshiftedFrom = null;
+  }
+
   public getStatus() {
     const now = Date.now();
     const policy = STRENGTH_POLICIES[this.currentStrength];
+    // Scientific fix: calculate elapsed refill dynamically on read so idle recovery is never stale
+    const elapsedSinceRefillSec = Math.max(0, (now - this.lastRefillTime) / 1000);
+    const liveTokens = Math.min(policy.capacity, this.tokens + elapsedSinceRefillSec * policy.refillRatePerSec);
+    const cooldownRemainingSec =
+      this.lastRequestTime > 0 && now - this.lastRequestTime < policy.minCooldownMs
+        ? Math.ceil((policy.minCooldownMs - (now - this.lastRequestTime)) / 1000)
+        : 0;
     const driftLockoutRemainingSec = now < this.driftLockoutUntil
       ? Math.ceil((this.driftLockoutUntil - now) / 1000)
       : 0;
     return {
       strength: this.currentStrength,
-      availableTokens: Number(this.tokens.toFixed(2)),
+      availableTokens: Number(liveTokens.toFixed(2)),
       capacity: policy.capacity,
       cooldownMs: policy.minCooldownMs,
+      cooldownRemainingSec,
       maxOutputTokens: policy.maxOutputTokens,
       quotaFloorPercent: policy.quotaFloorPercent,
       maxConsecutiveDrifts: policy.maxConsecutiveDrifts,
