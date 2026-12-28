@@ -6,6 +6,7 @@
 export { LandingPage } from "./Landing_Page";
 export { BootingScreen } from "./Booting";
 export { LearnGameSounds } from "./Learn_Game_Sounds";
+export { LearnGameArenas } from "./Learn_Game_Arenas";
 export { RiderSelection } from "./Rider/Selection_Screen";
 export { OpossumSelection } from "./Opossum_Selection_Screen";
 export { InterstitialAd } from "./Ads";
@@ -18,5 +19,6 @@ export * from "./Play_Area";
 export * from "./Ads";
 export * from "./Booting";
 export * from "./Learn_Game_Sounds";
+export * from "./Learn_Game_Arenas";
 
 export { UiDrawCallBatcherCSharp } from "./C_Sharp";

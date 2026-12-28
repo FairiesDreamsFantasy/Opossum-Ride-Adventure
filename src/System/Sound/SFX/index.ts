@@ -467,40 +467,75 @@ export class DedicatedSFXSynthesizer {
 
   /**
    * Play high-precision double-clicking cloven hoofed feet sounds for a specific named moose.
-   * Leverages double sound pulses mimicking cloven digits touching ground, spatialized by distance.
+   * Leverages double sound pulses mimicking cloven digits touching ground, coupled to the exact
+   * lateral natural surface (grass, dirt, mud, slate, gravel, stone, wood, water, snow, metal)
+   * with stereo spatial panning and preserved Part C impact breath huff.
    */
-  public playMooseHoofClick(ctx: AudioContext, destination: AudioNode, mooseName: string, mooseType: "Bull" | "Cow", distance: number) {
+  public playMooseHoofClick(
+    ctx: AudioContext,
+    destination: AudioNode,
+    mooseName: string,
+    mooseType: "Bull" | "Cow",
+    distance: number,
+    surface: "grass" | "dirt" | "mud" | "slate" | "gravel" | "stone" | "wood" | "water" | "snow" | "metal" = "dirt",
+    lateralOffsetMeters: number = 0
+  ) {
     this.enforceVoiceLimit(ctx);
     const now = ctx.currentTime;
     const volumeFalloff = Math.max(0.001, 1 - distance / 120);
-    const seed = getDeterministicSeed(mooseName);
+    if (volumeFalloff <= 0.01) return;
+
+    const seed = getDeterministicSeed(mooseName || mooseType);
+
+    // Stereo spatial placement matching lateral arena position
+    let outNode: AudioNode = destination;
+    if (typeof ctx.createStereoPanner === "function") {
+      const panner = ctx.createStereoPanner();
+      panner.pan.setValueAtTime(Math.max(-0.95, Math.min(0.95, lateralOffsetMeters / 12)), now);
+      panner.connect(destination);
+      outNode = panner;
+    }
+
+    const surfaceMap: Record<string, { clickHz: number; thudHz: number; clickGain: number; thudGain: number; noiseGain: number; noiseHz: number; noiseQ: number }> = {
+      grass:  { clickHz: 540,  thudHz: 78,  clickGain: 0.42, thudGain: 0.88, noiseGain: 0.14, noiseHz: 1850, noiseQ: 1.4 },
+      dirt:   { clickHz: 680,  thudHz: 84,  clickGain: 0.65, thudGain: 1.00, noiseGain: 0.18, noiseHz: 1400, noiseQ: 1.6 },
+      mud:    { clickHz: 420,  thudHz: 66,  clickGain: 0.34, thudGain: 0.78, noiseGain: 0.28, noiseHz: 880,  noiseQ: 2.2 },
+      slate:  { clickHz: 1180, thudHz: 96,  clickGain: 1.22, thudGain: 0.92, noiseGain: 0.11, noiseHz: 2600, noiseQ: 3.1 },
+      gravel: { clickHz: 960,  thudHz: 88,  clickGain: 0.95, thudGain: 0.86, noiseGain: 0.32, noiseHz: 3100, noiseQ: 1.8 },
+      stone:  { clickHz: 1320, thudHz: 102, clickGain: 1.32, thudGain: 0.96, noiseGain: 0.12, noiseHz: 2900, noiseQ: 3.6 },
+      wood:   { clickHz: 790,  thudHz: 118, clickGain: 0.94, thudGain: 1.12, noiseGain: 0.09, noiseHz: 1200, noiseQ: 2.8 },
+      water:  { clickHz: 510,  thudHz: 62,  clickGain: 0.28, thudGain: 0.65, noiseGain: 0.42, noiseHz: 1550, noiseQ: 0.9 },
+      snow:   { clickHz: 460,  thudHz: 68,  clickGain: 0.30, thudGain: 0.72, noiseGain: 0.26, noiseHz: 2400, noiseQ: 1.5 },
+      metal:  { clickHz: 1680, thudHz: 132, clickGain: 1.45, thudGain: 0.84, noiseGain: 0.16, noiseHz: 3800, noiseQ: 5.0 }
+    };
+    const surf = surfaceMap[surface] || surfaceMap.dirt;
 
     // Different base frequencies for bull (heavy mass) vs cow (lighter)
-    const baseFreq = mooseType === "Bull" ? 70 : 100;
-    const pitchShift = (seed % 20) - 10; // unique shift per moose name
-    const finalFreq = baseFreq + pitchShift;
+    const massScale = mooseType === "Bull" ? 0.86 : 1.12;
+    const pitchShift = (seed % 16) - 8;
+    const finalFreq = Math.max(40, surf.thudHz * massScale + pitchShift * 0.5);
+    const finalClickFreq = Math.max(240, surf.clickHz * massScale + (seed % 200));
 
     // Cloven hoof consists of two digits hitting sequentially, spaced ~18ms apart
-    // Add organic micro-jitter (1-3ms) to prevent robotic phasing
     const jitter = (seed % 3) / 1000;
     const digits = [0, 0.018 + jitter];
 
     digits.forEach((offset) => {
       const strikeTime = now + offset;
 
-      // Part A: Ground impact weight (triangular click)
+      // Part A: Ground impact weight (surface-coupled triangular thud)
       const thudOsc = ctx.createOscillator();
       const thudGain = ctx.createGain();
       thudOsc.type = "triangle";
       thudOsc.frequency.setValueAtTime(finalFreq, strikeTime);
       thudOsc.frequency.exponentialRampToValueAtTime(20, strikeTime + 0.1);
 
-      thudGain.gain.setValueAtTime(0.1791 * volumeFalloff, strikeTime);
+      thudGain.gain.setValueAtTime(0.1791 * surf.thudGain * volumeFalloff, strikeTime);
       thudGain.gain.exponentialRampToValueAtTime(0.001, strikeTime + 0.09);
 
       thudOsc.connect(thudGain);
-      thudGain.connect(destination);
-      
+      thudGain.connect(outNode);
+
       const thudEndTime = strikeTime + 0.1;
       thudOsc.start(strikeTime);
       thudOsc.stop(thudEndTime);
@@ -511,19 +546,25 @@ export class DedicatedSFXSynthesizer {
         endTime: thudEndTime
       });
 
-      // Part B: Horn/bone click (resonant clack)
+      // Part B: Horn/keratin click (surface-filtered resonant clack)
       const clickOsc = ctx.createOscillator();
+      const clickFilter = ctx.createBiquadFilter();
       const clickGain = ctx.createGain();
-      clickOsc.type = "square";
-      clickOsc.frequency.setValueAtTime(800 + (seed % 400), strikeTime);
+      clickFilter.type = "bandpass";
+      clickFilter.frequency.setValueAtTime(finalClickFreq, strikeTime);
+      clickFilter.Q.setValueAtTime(surface === "stone" || surface === "slate" || surface === "metal" ? 4.0 : 2.0, strikeTime);
+
+      clickOsc.type = surface === "water" || surface === "mud" || surface === "snow" ? "triangle" : "square";
+      clickOsc.frequency.setValueAtTime(finalClickFreq, strikeTime);
       clickOsc.frequency.exponentialRampToValueAtTime(100, strikeTime + 0.025);
 
-      clickGain.gain.setValueAtTime(0.10234 * volumeFalloff, strikeTime);
+      clickGain.gain.setValueAtTime(0.10234 * surf.clickGain * volumeFalloff, strikeTime);
       clickGain.gain.exponentialRampToValueAtTime(0.001, strikeTime + 0.03);
 
-      clickOsc.connect(clickGain);
-      clickGain.connect(destination);
-      
+      clickOsc.connect(clickFilter);
+      clickFilter.connect(clickGain);
+      clickGain.connect(outNode);
+
       const clickEndTime = strikeTime + 0.04;
       clickOsc.start(strikeTime);
       clickOsc.stop(clickEndTime);
@@ -539,24 +580,51 @@ export class DedicatedSFXSynthesizer {
       const huffFilter = ctx.createBiquadFilter();
       huffFilter.type = "lowpass";
       huffFilter.frequency.setValueAtTime(400, strikeTime);
-      
+
       const huffKey = "moose_hoof_huff";
       const huffBuffer = this.getCachedBuffer(ctx, huffKey, 1, 0.05, (data) => {
         for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
       });
       const huffSource = ctx.createBufferSource();
       huffSource.buffer = huffBuffer;
-      
+
       huffGain.gain.setValueAtTime(0.04 * volumeFalloff, strikeTime);
       huffGain.gain.exponentialRampToValueAtTime(0.0001, strikeTime + 0.05);
-      
+
       huffSource.connect(huffFilter);
       huffFilter.connect(huffGain);
-      huffGain.connect(destination);
-      
+      huffGain.connect(outNode);
+
       huffSource.start(strikeTime);
       huffSource.stop(strikeTime + 0.05);
     });
+
+    // Part D: Surface texture burst (water splash, gravel crunch, mud squelch, snow/grass brush)
+    if (surf.noiseGain > 0.05) {
+      const durationSec = surface === "water" ? 0.14 : (surface === "mud" || surface === "snow" ? 0.09 : 0.06);
+      const texKey = `moose_hoof_tex_${surface}`;
+      const texBuffer = this.getCachedBuffer(ctx, texKey, 1, durationSec, (data) => {
+        for (let i = 0; i < data.length; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (data.length * 0.42));
+        }
+      });
+      const texSrc = ctx.createBufferSource();
+      texSrc.buffer = texBuffer;
+      const texFilter = ctx.createBiquadFilter();
+      texFilter.type = "bandpass";
+      texFilter.frequency.setValueAtTime(surf.noiseHz, now);
+      texFilter.Q.setValueAtTime(surf.noiseQ, now);
+
+      const texGain = ctx.createGain();
+      texGain.gain.setValueAtTime(0.15 * surf.noiseGain * volumeFalloff, now);
+      texGain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+      texSrc.connect(texFilter);
+      texFilter.connect(texGain);
+      texGain.connect(outNode);
+      texSrc.start(now);
+      texSrc.stop(now + durationSec + 0.01);
+    }
   }
 
   /**

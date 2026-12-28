@@ -20,6 +20,7 @@ import {
   LandingPage,
   BootingScreen,
   LearnGameSounds,
+  LearnGameArenas,
   RiderSelection,
   OpossumSelection,
   InterstitialAd,
@@ -170,6 +171,7 @@ export const App: React.FC = () => {
           <LandingPage
             onStartGame={() => setGameState(GameState.BOOTING)}
             onLearnGameSounds={() => setGameState(GameState.LEARN_GAME_SOUNDS)}
+            onLearnGameArenas={() => setGameState(GameState.LEARN_GAME_ARENAS)}
           />
         );
 
@@ -183,6 +185,14 @@ export const App: React.FC = () => {
       case GameState.LEARN_GAME_SOUNDS:
         return (
           <LearnGameSounds
+            onStartGame={() => setGameState(GameState.BOOTING)}
+            onBackToLanding={() => setGameState(GameState.LANDING)}
+          />
+        );
+
+      case GameState.LEARN_GAME_ARENAS:
+        return (
+          <LearnGameArenas
             onStartGame={() => setGameState(GameState.BOOTING)}
             onBackToLanding={() => setGameState(GameState.LANDING)}
           />

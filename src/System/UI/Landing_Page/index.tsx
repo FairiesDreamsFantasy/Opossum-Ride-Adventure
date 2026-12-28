@@ -17,9 +17,14 @@ import { VersionRegistry } from "../../Registry/Version";
 interface LandingPageProps {
   onStartGame: () => void;
   onLearnGameSounds?: () => void;
+  onLearnGameArenas?: () => void;
 }
 
-export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onLearnGameSounds }) => {
+export const LandingPage: React.FC<LandingPageProps> = ({
+  onStartGame,
+  onLearnGameSounds,
+  onLearnGameArenas
+}) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const githubLinkRef = useRef<HTMLAnchorElement | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -330,6 +335,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onLearnGa
           >
             <span>🍵</span>
             <span>Learn Game Sounds</span>
+          </button>
+
+          <button
+            id="Learn_Game_Arenas_Button"
+            onClick={() => {
+              playProceduralSound("tick");
+              onLearnGameArenas?.();
+            }}
+            className="cursor-pointer bg-indigo-950/85 hover:bg-indigo-900 border-2 border-amber-400 text-amber-200 hover:text-white font-bold uppercase tracking-wider px-8 py-3 rounded-md shadow-[0_0_15px_rgba(251,191,36,0.3)] transform active:scale-95 transition-all text-sm flex items-center justify-center gap-2 min-h-[44px]"
+          >
+            <span>🏰</span>
+            <span>Learn Game Arenas</span>
           </button>
           
           <button

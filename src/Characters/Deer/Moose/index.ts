@@ -140,7 +140,7 @@ export const MooseCharacterModel = {
   drawPolygons: drawMoosePolygons,
   Omarosa: {
     draw3D: (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) => {
-      drawMoose3D(ctx, x, y, w, h, true, "#381a08");
+      drawMoose3D(ctx, x, y, w, h, false, "#381a08");
     }
   },
   Ethan: {
@@ -155,7 +155,7 @@ export const MooseCharacterModel = {
   },
   Payton: {
     draw3D: (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) => {
-      drawMoose3D(ctx, x, y, w, h, false, "#633c1c");
+      drawMoose3D(ctx, x, y, w, h, true, "#633c1c");
     }
   },
   Susanna: {

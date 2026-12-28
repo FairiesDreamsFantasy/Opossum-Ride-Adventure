@@ -6,11 +6,13 @@
 import { resolveOwlBehavior } from "./Owl";
 import { FeralPigAIController } from "./Feral_Pig";
 import { MonkeyAIController } from "./Monkey";
+import { MooseAIEngine } from "./Moose";
 import { GoatHerdAIEngine } from "./Goat";
 
 export * from "./Owl";
 export * from "./Feral_Pig";
 export * from "./Monkey";
+export * from "./Moose";
 export * from "./Opossum";
 export * from "./Goat";
 

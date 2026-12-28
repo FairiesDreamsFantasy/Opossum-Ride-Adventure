@@ -304,8 +304,8 @@ export class ProceduralSoundSystem {
     }
   }
 
-  private getBufferForPlace(ctx: AudioContext): AudioBuffer {
-    const id = this.placeId.toLowerCase();
+  public resolveReverbProfileKey(targetPlaceId?: string): string {
+    const id = (targetPlaceId ?? this.placeId ?? "garden").toLowerCase();
     let profileKey = "generic";
 
     if (id === "floor_foyer" || id.includes("hallway")) profileKey = "hallway";
@@ -334,8 +334,83 @@ export class ProceduralSoundSystem {
     else if (id === "salt_mine") profileKey = "cave";
     else if (id === "simulated_salt_mine") profileKey = "no_effect";
 
+    return profileKey;
+  }
+
+  private getBufferForPlace(ctx: AudioContext): AudioBuffer {
+    const profileKey = this.resolveReverbProfileKey(this.placeId);
     const profile = this.profiles[profileKey] || this.profiles.generic;
     return profile.getOrCreateImpulseResponse(ctx);
+  }
+
+  /**
+   * Fires a crisp broadband acoustic impulse clap through the active arena's
+   * live Web Audio ConvolverNode so players can audition genuine early reflections
+   * and RT60 reverberation decay tails.
+   */
+  public async playAcousticClapProbe(wetness?: number) {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    if (ctx.state === "suspended") {
+      try {
+        await ctx.resume();
+      } catch {
+        return;
+      }
+    }
+    this.initAudioGraph(ctx);
+    const targetWetness = AcousticStabilizer.clampFinite(
+      wetness ?? this.currentArenaAcousticSpec.recommendedWetness,
+      0.0,
+      1.0,
+      0.42
+    );
+    const dest = this.getSharedDestination(ctx, targetWetness);
+    const now = ctx.currentTime;
+
+    // 1. Broadband transient clap burst (18ms windowed impulse)
+    const burstDuration = 0.022;
+    const sampleCount = Math.max(128, Math.floor(ctx.sampleRate * burstDuration));
+    const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < sampleCount; i++) {
+      const t = i / sampleCount;
+      const env = Math.exp(-t * 14.0);
+      const dblClap = i > sampleCount * 0.18 && i < sampleCount * 0.45 ? 0.55 : 1.0;
+      data[i] = (Math.random() * 2 - 1) * env * dblClap * 0.9;
+    }
+
+    const noiseSrc = ctx.createBufferSource();
+    noiseSrc.buffer = buffer;
+
+    const bandpass = ctx.createBiquadFilter();
+    bandpass.type = "bandpass";
+    bandpass.frequency.setValueAtTime(1450, now);
+    bandpass.Q.setValueAtTime(0.85, now);
+
+    const clapGain = ctx.createGain();
+    clapGain.gain.setValueAtTime(0.85, now);
+    clapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+
+    noiseSrc.connect(bandpass);
+    bandpass.connect(clapGain);
+    clapGain.connect(dest);
+    noiseSrc.start(now);
+
+    // 2. Low-mid acoustic snap excitation (for room eigenmode excitation)
+    const snapOsc = ctx.createOscillator();
+    snapOsc.type = "triangle";
+    snapOsc.frequency.setValueAtTime(420, now);
+    snapOsc.frequency.exponentialRampToValueAtTime(115, now + 0.018);
+
+    const snapGain = ctx.createGain();
+    snapGain.gain.setValueAtTime(0.32, now);
+    snapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.024);
+
+    snapOsc.connect(snapGain);
+    snapGain.connect(dest);
+    snapOsc.start(now);
+    snapOsc.stop(now + 0.03);
   }
 
   public getContext(): AudioContext | null {
@@ -718,11 +793,17 @@ export class ProceduralSoundSystem {
     this.sfx.playMooseChargeTrample(ctx, dest);
   }
 
-  public playMooseHoofClick(name: string, type: "Bull" | "Cow", distance: number) {
+  public playMooseHoofClick(
+    name: string,
+    type: "Bull" | "Cow",
+    distance: number,
+    surface: "grass" | "dirt" | "mud" | "slate" | "gravel" | "stone" | "wood" | "water" | "snow" | "metal" = "dirt",
+    lateralOffsetMeters: number = 0
+  ) {
     const ctx = this.getContext();
     if (!ctx || ctx.state === "suspended") return;
     const dest = this.getSharedDestination(ctx, 0.4);
-    this.sfx.playMooseHoofClick(ctx, dest, name, type, distance);
+    this.sfx.playMooseHoofClick(ctx, dest, name, type, distance, surface, lateralOffsetMeters);
   }
 
   public playOpossumChatter(isMale: boolean, characterId: string, customPlayChatter?: (ctx: AudioContext, isRetro: boolean, dest: AudioNode) => void) {

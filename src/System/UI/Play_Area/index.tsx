@@ -546,8 +546,8 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
       speakWords(isMale ? `Opossum: ♪ ${op.name} Jack Grunt ♪` : `Opossum: ♪ ${op.name} Elegant Chatter ♪`);
     }
 
-    // Special obstacle crash logic for environments with monkeys riding moose (Forest, Mountains, Cave)
-    const isValidCrashEnvironment = isMooseAndMonkeysAllowedInPlace(currentLevelRef.current.placeId);
+    // Special obstacle crash logic for valid moose environments (excludes gardens, manors, deserts & hot climates)
+    const isValidCrashEnvironment = isMooseAndMonkeysAllowedInPlace(currentLevelRef.current.placeId, currentLevelRef.current.name);
     const obstacleAhead = obstaclesRef.current.find(
       (obs) => obs.lane === stateRef.current.playerLane && obs.z > stateRef.current.playerZ && obs.z < stateRef.current.playerZ + 80 && (obs.type === "fence" || obs.type === "rock")
     );
@@ -585,8 +585,8 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
       }
     }
 
-    // Determine if near a Moose. Active hotspots in forest, mountains, and cave arenas!
-    const isHotspotEnvironment = isMooseHotspotLevel(currentLevelRef.current.placeId, currentLevelRef.current.id);
+    // Determine if near a Moose. Active hotspots in all valid moose habitats!
+    const isHotspotEnvironment = isMooseHotspotLevel(currentLevelRef.current.placeId, currentLevelRef.current.id, currentLevelRef.current.name);
     if (isHotspotEnvironment) {
       let nearMoose = false;
       setOpponents((prev) =>
