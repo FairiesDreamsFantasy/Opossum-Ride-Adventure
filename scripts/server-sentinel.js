@@ -120,9 +120,9 @@ if (fs.existsSync(lowercaseDistAssets) && fs.existsSync(path.join(ROOT_DIR, 'dis
 }
 
 // 2. Detect container wake-up truncation across critical source modules & functional src/ file floor
-// Counts non-AGENTS.md functional source files (~5,035 files) under the 14-shield architecture
-// and folder-retained flattened Jill/Jack Opossums, Riders, Monkeys, Moose, and Garden Arenas (+ Registry mirrors).
-const MIN_EXPECTED_SRC_FILES = 4800;
+// Counts non-AGENTS.md functional source files (~4,943 files) under the 14-shield architecture
+// and folder-retained flattened Opossums, Riders, Monkeys, Moose, Goats, Garden Arenas & Goat Farm (+ Registry mirrors).
+const MIN_EXPECTED_SRC_FILES = 4600;
 const STRATEGIC_AGENTS_SHIELDS = new Set([
   'AGENTS.md',
   'scripts/AGENTS.md',
@@ -220,6 +220,26 @@ const FLATTENED_GARDEN_HELPERS = new Set([
   'Animations',
   'Description',
   'Sounds'
+]);
+
+const FLATTENED_GOAT_NAMES = new Set([
+  'Alpine',
+  'Aurum',
+  'Bella',
+  'Dusty',
+  'Freckles',
+  'Ginger',
+  'Goliath',
+  'Kids',
+  'Luna',
+  'Obsidian',
+  'Patches',
+  'Quicksilver',
+  'Ruby',
+  'Shadow',
+  'Snowy',
+  'Thunder',
+  'Willow'
 ]);
 
 function isSupersededFlattenedJillPath(relPath) {
@@ -351,6 +371,29 @@ function isSupersededFlattenedGardenPath(relPath) {
   return false;
 }
 
+function isSupersededFlattenedGoatPath(relPath) {
+  const goatPrefix = 'src/Characters/Goats/';
+  if (relPath.startsWith(goatPrefix)) {
+    const remainder = relPath.slice(goatPrefix.length);
+    const slashIdx = remainder.indexOf('/');
+    if (slashIdx > 0) {
+      const folderName = remainder.slice(0, slashIdx);
+      const innerPath = remainder.slice(slashIdx + 1);
+      if (FLATTENED_GOAT_NAMES.has(folderName) && innerPath !== 'index.tsx') {
+        return fs.existsSync(path.join(ROOT_DIR, 'src', 'Characters', 'Goats', folderName, 'index.tsx'));
+      }
+    }
+  }
+  const farmPrefix = 'src/Arena/Farm/Goat_Farm/';
+  if (relPath.startsWith(farmPrefix)) {
+    const innerPath = relPath.slice(farmPrefix.length);
+    if (innerPath !== 'index.tsx' && /\.(ts|tsx)$/.test(innerPath)) {
+      return fs.existsSync(path.join(ROOT_DIR, 'src', 'Arena', 'Farm', 'Goat_Farm', 'index.tsx'));
+    }
+  }
+  return false;
+}
+
 const CRITICAL_SOURCE_PATHS = [
   'src/App.tsx',
   'src/main.tsx',
@@ -358,6 +401,8 @@ const CRITICAL_SOURCE_PATHS = [
   'tsconfig.json',
   'src/Arena/Garden/index.tsx',
   'src/Arena/Garden/Zen_Stone_Garden/index.tsx',
+  'src/Arena/Farm/Goat_Farm/index.tsx',
+  'src/Characters/Goats/index.tsx',
   'src/Characters/Opossums/index.ts',
   'src/Characters/Opossums/Melissa_Opossum/index.ts',
   'src/Characters/Opossums/Drake_Kone_Reynolds/index.ts',
@@ -543,6 +588,10 @@ function restoreMissingFilesNonDestructively() {
         }
         // Never restore superseded nested Garden Arena / Sub-Arena / Registry sub-files when flattened index.tsx is present
         if (isSupersededFlattenedGardenPath(relPath)) {
+          return false;
+        }
+        // Never restore superseded nested Goat Cameo or Goat Farm sub-files when flattened index.tsx is present
+        if (isSupersededFlattenedGoatPath(relPath)) {
           return false;
         }
         return !fs.existsSync(path.join(ROOT_DIR, relPath));

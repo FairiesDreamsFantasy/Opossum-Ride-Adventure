@@ -113,6 +113,11 @@
    - Flattened the root **`Garden/`** arena by folding its 3 helper folders (`Animations/`, `Description/`, `Sounds/`) cleanly into `src/Arena/Garden/index.tsx` (`12` files → `1`, `-11` files, `-11` nested subdirs) while retaining all 5 sub-arena folders.
    - Scientifically flattened all **6 Garden Registry mirrors** (`src/System/Registry/Arena/{Garden,Botanical_Maze,Butterfly_Sanctuary,Edible_Berry_Garden,Orchid_Glasshouse,Zen_Stone_Garden}/index.tsx`, `12 → 6` files, `-6` files / `-6` subdirs) and rewrote all 6 deep imports in `src/System/Registry/Description/Arenas/index.ts`.
    - Reduced functional `src/` count by **56 files** (`5,091 → 5,035`) and total repository files to **5,122** (**-55.7%** cumulative reduction from `11,557`), and added `isSupersededFlattenedGardenPath()` + Garden critical paths to `scripts/server-sentinel.js`.
+25. **Lossless Folder-Retained AST Flattening of All 17 Goat Cameos & Goat Farm Arena (`src/Characters/Goats/*/index.tsx`, `src/Arena/Farm/Goat_Farm/index.tsx`, `scripts/server-sentinel.js`)**:
+   - Flattened all **17 Goat Cameo folders** (`Alpine`, `Aurum`, `Bella`, `Dusty`, `Freckles`, `Ginger`, `Goliath`, `Kids`, `Luna`, `Obsidian`, `Patches`, `Quicksilver`, `Ruby`, `Shadow`, `Snowy`, `Thunder`, `Willow`) in `src/Characters/Goats/` from **102 files** into **17 folder-retained `index.tsx` modules** (`-85` files), preserving every `Animations`, `Description`, `Dimensions`, `Movements`, cameo profile export, and embedding each goat's `README.md` specification verbatim in its top JSDoc header while leaving `General/` (with `CaprineGrazingCurve.c`), `Generic/`, `CameoRenderer.ts`, `types.ts`, and `index.tsx` untouched.
+   - Flattened **`src/Arena/Farm/Goat_Farm/`** from **8 `.tsx` files across 8 directories** into `src/Arena/Farm/Goat_Farm/index.tsx` (`-7` files, `-7` nested subdirs) while preserving its native Rust kernel `PastureHerdBounds.rs` right alongside `index.tsx`.
+   - Reduced functional `src/` count by **92 files** (`5,035 → 4,943`) and total repository files to **5,030** (**-56.5%** cumulative reduction from `11,557`), and updated `scripts/server-sentinel.js` (`MIN_EXPECTED_SRC_FILES = 4600`, `FLATTENED_GOAT_NAMES`, `isSupersededFlattenedGoatPath()`).
+
 
 
 
