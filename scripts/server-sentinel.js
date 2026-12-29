@@ -120,8 +120,8 @@ if (fs.existsSync(lowercaseDistAssets) && fs.existsSync(path.join(ROOT_DIR, 'dis
 }
 
 // 2. Detect container wake-up truncation across critical source modules & functional src/ file floor
-// Counts non-AGENTS.md functional source files (~5,363 files) under the 14-shield architecture
-// and the 24 flattened finalized crafted Jill Opossum modules.
+// Counts non-AGENTS.md functional source files (~5,274 files) under the 14-shield architecture,
+// the 24 flattened finalized crafted Jill Opossums, and the 8 flattened finalized Riders + Registry.
 const MIN_EXPECTED_SRC_FILES = 5000;
 const STRATEGIC_AGENTS_SHIELDS = new Set([
   'AGENTS.md',
@@ -167,6 +167,17 @@ const FLATTENED_JILL_NAMES = new Set([
   'Wanda_Opossum'
 ]);
 
+const FLATTENED_RIDER_NAMES = new Set([
+  'Angela_Blake',
+  'Edward',
+  'Fairy-Rider',
+  'Femmy',
+  'George_Blake',
+  'Mary',
+  'Sean_White',
+  'Shannon_White'
+]);
+
 function isSupersededFlattenedJillPath(relPath) {
   const prefix = 'src/Characters/Opossums/';
   if (!relPath.startsWith(prefix)) return false;
@@ -178,6 +189,26 @@ function isSupersededFlattenedJillPath(relPath) {
   return fs.existsSync(path.join(ROOT_DIR, 'src', 'Characters', 'Opossums', `${folderName}.ts`));
 }
 
+function isSupersededFlattenedRiderPath(relPath) {
+  const bases = [
+    'src/Characters/Riders/',
+    'src/System/Registry/Characters/Riders/'
+  ];
+  for (const prefix of bases) {
+    if (!relPath.startsWith(prefix)) continue;
+    const remainder = relPath.slice(prefix.length);
+    const slashIdx = remainder.indexOf('/');
+    if (slashIdx <= 0) return false;
+    const folderName = remainder.slice(0, slashIdx);
+    const innerPath = remainder.slice(slashIdx + 1);
+    if (!FLATTENED_RIDER_NAMES.has(folderName)) return false;
+    if (innerPath === 'index.tsx') return false;
+    const flatIndex = path.join(ROOT_DIR, ...prefix.split('/').filter(Boolean), folderName, 'index.tsx');
+    return fs.existsSync(flatIndex);
+  }
+  return false;
+}
+
 const CRITICAL_SOURCE_PATHS = [
   'src/App.tsx',
   'src/main.tsx',
@@ -185,6 +216,8 @@ const CRITICAL_SOURCE_PATHS = [
   'tsconfig.json',
   'src/Characters/Opossums/index.ts',
   'src/Characters/Opossums/Melissa_Opossum.ts',
+  'src/Characters/Riders/index.tsx',
+  'src/System/Registry/Characters/Riders/index.tsx',
   'src/Levels/index.ts',
   'src/System/UI/index.ts',
   'src/System/UI/Landing_Page/index.tsx',
@@ -340,6 +373,10 @@ function restoreMissingFilesNonDestructively() {
         }
         // Never restore legacy nested Jill directories when their flattened flat .ts module is present (Anti-Shadow Invariant)
         if (isSupersededFlattenedJillPath(relPath)) {
+          return false;
+        }
+        // Never restore superseded nested Rider / Rider Registry sub-files when flattened <Rider>/index.tsx is present
+        if (isSupersededFlattenedRiderPath(relPath)) {
           return false;
         }
         return !fs.existsSync(path.join(ROOT_DIR, relPath));

@@ -1,10 +1,19 @@
 /**
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Flattened Scientific Rider Module: Fairy-Rider
  */
 
-export * from "./General";
+// --- Source: General/index.tsx ---
+export const FairyRiderGeneralRegistry = {
+  heritage: "Rastafarian",
+  faith: "Rastafarian",
+  isBabylonFree: true,
+  category: "primary"
+};
 
+// --- Source: index.tsx ---
 export const FairyRiderRegistry = {
   id: "fairy-rider",
   name: "Fairy-Rider",

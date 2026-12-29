@@ -992,3 +992,17 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - Reduced functional `src/` count from `5,995` to `5,363` (`-632` files) and total repository files from `6,082` to `5,450` (down **52.8%** from the original `11,557`).
   - Recalibrated `scripts/server-sentinel.js` to `MIN_EXPECTED_SRC_FILES = 5000`, added `src/Characters/Opossums/index.ts` and `src/Characters/Opossums/Melissa_Opossum.ts` to `CRITICAL_SOURCE_PATHS`, and added `isSupersededFlattenedJillPath()` (`FLATTENED_JILL_NAMES`) so container wake-up never re-downloads superseded nested Jill directories alongside the flat `.ts` modules.
 
+---
+
+## 73. Lossless Folder-Retained AST Flattening of the 8 Finalized Riders & Rider Registry (`v0.1.3`)
+- **Character Modules (`src/Characters/Riders/<RiderName>/index.tsx`)**:
+  - Preserved each of the **8 finalized Riders'** dedicated folder (`Angela_Blake`, `Edward`, `Fairy-Rider`, `Femmy`, `George_Blake`, `Mary`, `Sean_White`, `Shannon_White`) with a single lossless flat `index.tsx` module inside, consolidating **66 files across 70 directories** (including 10 empty leftover subdirectories) down to **8 files across 8 folders** (`-58` files, `-62` nested subdirs).
+  - Preserved 100% of every Rider's lore, dimensions, palettes, 2D/3D/Geometry/Pixelation/Polygon specs, React JSX POV cockpit components, and verbatim `README.md` specification inside top-of-file JSDoc headers; preserved `export default FEMMY` alongside all 11 named exports in `Femmy/index.tsx`.
+  - Left `C_Sharp/`, `Index/`, and `Web_Assembly/` untouched.
+- **Registry Mirror (`src/System/Registry/Characters/Riders/<RiderName>/index.tsx`)**:
+  - Scientifically flattened all **8 Rider Registry folders** from **39 files across 39 directories** down to **8 folder-retained `index.tsx` modules** (`-31` files, `-31` nested subdirs), updating `Femmy`'s deep imports cleanly to `import { FEMMY_COLORS, FEMMY_GENERAL } from "../../../../../Characters/Riders/Femmy";` while keeping `Data/`, `General/`, `Index/`, and `_Wildcard_/` untouched.
+- **Metrics & Sentinel Guard (`scripts/server-sentinel.js`)**:
+  - Reduced functional `src/` count from `5,363` to `5,274` (`-89` files) and total repository files from `5,450` to `5,361` (**-53.6%** cumulative reduction from `11,557`).
+  - Added `FLATTENED_RIDER_NAMES` and `isSupersededFlattenedRiderPath()` to `scripts/server-sentinel.js` plus `src/Characters/Riders/index.tsx` and `src/System/Registry/Characters/Riders/index.tsx` to `CRITICAL_SOURCE_PATHS`.
+
+

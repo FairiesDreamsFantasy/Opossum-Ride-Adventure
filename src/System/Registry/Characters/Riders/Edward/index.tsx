@@ -1,10 +1,28 @@
 /**
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Flattened Scientific Rider Module: Edward
  */
 
-export * from "./General";
+// --- Source: General/index.tsx ---
+export const EdwardRiderGeneralRegistry = {
+  isBabylonFree: true,
+  opposesPornIndustry: true,
+  avoidsBabylonianNorms: true,
+  category: "primary"
+};
 
+// --- Source: POV/index.tsx ---
+export const EDWARD_REGISTRY_POV = {
+  view: "POV",
+  characterId: "edward",
+  cameraHeightOffset: 70,
+  eyeLevelOffset: 3.5,
+  fieldOfView: 90
+};
+
+// --- Source: index.tsx ---
 export const EdwardRiderRegistry = {
   id: "edward",
   name: "Edward",

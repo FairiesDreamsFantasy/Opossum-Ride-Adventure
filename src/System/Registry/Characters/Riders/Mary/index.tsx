@@ -1,10 +1,31 @@
 /**
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Flattened Scientific Rider Module: Mary
  */
 
-export * from "./General";
+// --- Source: General/index.tsx ---
+export const MaryRiderGeneralRegistry = {
+  isBabylonFree: true,
+  faith: "Rastafarian",
+  category: "primary"
+};
 
+// --- Source: POV/index.tsx ---
+export const MARY_REGISTRY_POV = {
+  view: "POV",
+  characterId: "mary",
+  cameraHeightOffset: 72,
+  eyeLevelOffset: 4,
+  fieldOfView: 95,
+  renderComponent: "MaryPOV",
+  handsSkinColor: "#F5F5F5",
+  sleevesColor: "#FFC0CB",
+  sleevePattern: "flower_accents"
+};
+
+// --- Source: index.tsx ---
 export const MaryRiderRegistry = {
   id: "mary",
   name: "Mary",
