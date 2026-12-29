@@ -120,9 +120,9 @@ if (fs.existsSync(lowercaseDistAssets) && fs.existsSync(path.join(ROOT_DIR, 'dis
 }
 
 // 2. Detect container wake-up truncation across critical source modules & functional src/ file floor
-// Counts non-AGENTS.md functional source files (~4,787 files) under the 14-shield architecture
-// and folder-retained flattened Opossums, Riders, Monkeys, Moose, Goats, Garden, Orchard, Farm, Crop Field & Wilderness Arenas (+ Registry mirrors).
-const MIN_EXPECTED_SRC_FILES = 4500;
+// Counts non-AGENTS.md functional source files (~3,835 files) under the 14-shield architecture
+// and folder-retained flattened Characters, Arenas & Gemini External AI Subsystems (+ Registry mirrors).
+const MIN_EXPECTED_SRC_FILES = 3500;
 const STRATEGIC_AGENTS_SHIELDS = new Set([
   'AGENTS.md',
   'scripts/AGENTS.md',
@@ -297,6 +297,27 @@ const FLATTENED_WILDERNESS_ROOT_BRIDGES = new Set([
   'C_Sharp.ts',
   'Python.ts',
   'Rust.ts'
+]);
+
+const FLATTENED_GEMINI_SUBSYSTEMS = new Set([
+  'World',
+  'Registry',
+  'Characters',
+  'Visuals',
+  'Input',
+  'Items',
+  'Sound',
+  'UI',
+  'Arenas',
+  'Building_Blocks',
+  'Ceiling',
+  'Doors',
+  'Elevators',
+  'Flooring',
+  'Obstacles',
+  'Ramps_and_Stairways',
+  'Walls_and_Barriers',
+  'Windows'
 ]);
 
 function isSupersededFlattenedJillPath(relPath) {
@@ -545,6 +566,37 @@ function isSupersededFlattenedWildernessPath(relPath) {
   return false;
 }
 
+function isSupersededFlattenedGeminiPath(relPath) {
+  const geminiPrefix = 'src/System/AI/External/Gemini/';
+  if (!relPath.startsWith(geminiPrefix)) return false;
+  const remainder = relPath.slice(geminiPrefix.length);
+  const slashIdx = remainder.indexOf('/');
+  if (slashIdx <= 0) return false;
+  const top = remainder.slice(0, slashIdx);
+  const innerPath = remainder.slice(slashIdx + 1);
+
+  if (top === 'Category' && innerPath.startsWith('Accessibility/')) {
+    const accInner = innerPath.slice('Accessibility/'.length);
+    const hasFlatAcc = fs.existsSync(path.join(ROOT_DIR, 'src', 'System', 'AI', 'External', 'Gemini', 'Category', 'Accessibility', 'index.ts'));
+    if (!hasFlatAcc || accInner === 'index.ts') return false;
+    if (!/\.(ts|tsx|md)$/i.test(accInner)) {
+      return fs.existsSync(path.join(ROOT_DIR, 'src', 'System', 'AI', 'External', 'Gemini', 'Category', 'Accessibility', path.basename(accInner)));
+    }
+    return true;
+  }
+
+  if (FLATTENED_GEMINI_SUBSYSTEMS.has(top)) {
+    const flatRoot = path.join(ROOT_DIR, 'src', 'System', 'AI', 'External', 'Gemini', top);
+    if (!fs.existsSync(path.join(flatRoot, 'index.tsx'))) return false;
+    if (innerPath === 'index.tsx') return false;
+    if (!/\.(ts|tsx|md)$/i.test(innerPath)) {
+      return fs.existsSync(path.join(flatRoot, path.basename(innerPath)));
+    }
+    return true;
+  }
+  return false;
+}
+
 const CRITICAL_SOURCE_PATHS = [
   'src/App.tsx',
   'src/main.tsx',
@@ -595,7 +647,10 @@ const CRITICAL_SOURCE_PATHS = [
   'src/System/Sound/SFX/Category/Opossum/Elegant/Chatter/A/index.tsx',
   'src/System/Visuals/Engine/index.tsx',
   'src/System/Visuals/Resolution/ResolutionOpticsMath.ts',
-  'src/System/AI/External/Gemini/Visuals/1024K/index.tsx',
+  'src/System/AI/External/Gemini/Visuals/index.tsx',
+  'src/System/AI/External/Gemini/World/index.tsx',
+  'src/System/AI/External/Gemini/Registry/index.tsx',
+  'src/System/AI/External/Gemini/Category/Accessibility/index.ts',
   'src/System/AI/In-Game/Moose_and_Monkeys_Not_Included_In_the_Garden/index.tsx',
   'src/System/Security/Sentinel/Integrity_Web.ts',
   'src/System/Security/Copyleft_Enforcement/Switch_Degradation/OpossumSwitchDegradedGame.tsx'
@@ -762,6 +817,10 @@ function restoreMissingFilesNonDestructively() {
         }
         // Never restore superseded nested Wilderness biome/root/Registry sub-files when flattened index.tsx is present
         if (isSupersededFlattenedWildernessPath(relPath)) {
+          return false;
+        }
+        // Never restore superseded nested Gemini subsystem sub-files when flattened index.ts(x) is present
+        if (isSupersededFlattenedGeminiPath(relPath)) {
           return false;
         }
         return !fs.existsSync(path.join(ROOT_DIR, relPath));

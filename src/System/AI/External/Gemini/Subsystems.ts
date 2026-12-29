@@ -36,7 +36,7 @@ import { GeminiMultiAgentCoordination } from "./Multi_Agent_Coordination";
 import { GeminiProceduralGenerator } from "./Procedural_Generator";
 import { GeminiLocalStorage, GeminiLocalArenaStore } from "./Local_Storage";
 import { GeminiRegistry } from "./Registry";
-import { GeminiMasterVolumeControl } from "./Sound/Master_Volume_Control";
+import { GeminiMasterVolumeControl } from "./Sound";
 import { GeminiCloudStorage, GeminiCloudStorageClient } from "./Cloud_Storage";
 import { GeminiEngine } from "./Engine";
 import { GeminiUI } from "./UI";
