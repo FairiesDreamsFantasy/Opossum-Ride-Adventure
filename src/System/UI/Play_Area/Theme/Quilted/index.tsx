@@ -1,11 +1,20 @@
 /**
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Flattened Scientific Play Area Theme Module: Quilted
  */
 
 import React from "react";
-import { ThemeQuiltedGeneral } from "./General";
 
+// --- Source: General/index.tsx ---
+export const ThemeQuiltedGeneral = {
+  version: "1.0.0",
+  type: "Quilted Tatami Theme Play Area Component",
+  status: "ACTIVE"
+};
+
+// --- Source: index.tsx ---
 export interface ThemeQuiltedProps {
   children: React.ReactNode;
 }
@@ -28,5 +37,3 @@ export const ThemeQuilted: React.FC<ThemeQuiltedProps> = ({ children }) => {
     </div>
   );
 };
-
-export { ThemeQuiltedGeneral };

@@ -120,8 +120,8 @@ if (fs.existsSync(lowercaseDistAssets) && fs.existsSync(path.join(ROOT_DIR, 'dis
 }
 
 // 2. Detect container wake-up truncation across critical source modules & functional src/ file floor
-// Counts non-AGENTS.md functional source files (~3,780 files) under the 14-shield architecture
-// and folder-retained flattened Characters, Arenas & Gemini External AI Subsystems (+ Registry mirrors).
+// Counts non-AGENTS.md functional source files (~3,768 files) under the 14-shield architecture
+// and folder-retained flattened Characters, Arenas, Play Area Themes & Gemini External AI Subsystems (+ Registry mirrors).
 const MIN_EXPECTED_SRC_FILES = 3500;
 const STRATEGIC_AGENTS_SHIELDS = new Set([
   'AGENTS.md',
@@ -337,6 +337,15 @@ const FLATTENED_CAVE_HELPERS = new Set([
   'Animations',
   'Description',
   'Sounds'
+]);
+
+const FLATTENED_PLAY_AREA_THEMES = new Set([
+  'Dark',
+  'Forest',
+  'Garden',
+  'Light',
+  'Quilted',
+  'Storybook'
 ]);
 
 function isSupersededFlattenedJillPath(relPath) {
@@ -657,6 +666,34 @@ function isSupersededFlattenedMineCavePath(relPath) {
   return false;
 }
 
+function isSupersededFlattenedPlayAreaThemePath(relPath) {
+  const themePrefix = 'src/System/UI/Play_Area/Theme/';
+  if (!relPath.startsWith(themePrefix)) return false;
+  const remainder = relPath.slice(themePrefix.length);
+  if (remainder.startsWith('General/') || remainder.startsWith('Animations/')) {
+    return fs.existsSync(path.join(ROOT_DIR, 'src', 'System', 'UI', 'Play_Area', 'Theme', 'index.tsx'));
+  }
+  const slashIdx = remainder.indexOf('/');
+  if (slashIdx <= 0) return false;
+  const top = remainder.slice(0, slashIdx);
+  const inner = remainder.slice(slashIdx + 1);
+  if (FLATTENED_PLAY_AREA_THEMES.has(top) && inner.startsWith('General/')) {
+    return fs.existsSync(path.join(ROOT_DIR, 'src', 'System', 'UI', 'Play_Area', 'Theme', top, 'index.tsx'));
+  }
+  if (top === 'Immersion') {
+    if (inner.startsWith('General/')) {
+      return fs.existsSync(path.join(ROOT_DIR, 'src', 'System', 'UI', 'Play_Area', 'Theme', 'Immersion', 'index.tsx'));
+    }
+    if (inner.startsWith('Low/General/')) {
+      return fs.existsSync(path.join(ROOT_DIR, 'src', 'System', 'UI', 'Play_Area', 'Theme', 'Immersion', 'Low', 'index.tsx'));
+    }
+    if (inner.startsWith('Ultra/General/')) {
+      return fs.existsSync(path.join(ROOT_DIR, 'src', 'System', 'UI', 'Play_Area', 'Theme', 'Immersion', 'Ultra', 'index.tsx'));
+    }
+  }
+  return false;
+}
+
 const CRITICAL_SOURCE_PATHS = [
   'src/App.tsx',
   'src/main.tsx',
@@ -681,6 +718,8 @@ const CRITICAL_SOURCE_PATHS = [
   'src/Arena/Cave/Rasta-Cave/index.tsx',
   'src/Arena/Simulated_Gold_Mine/index.tsx',
   'src/Arena/Simulated_Gold_Mine/HologramGridSync.wat',
+  'src/System/UI/Play_Area/Theme/index.tsx',
+  'src/System/UI/Play_Area/Theme/Immersion/index.tsx',
   'src/Characters/Goats/index.tsx',
   'src/Characters/Opossums/index.ts',
   'src/Characters/Opossums/Melissa_Opossum/index.ts',
@@ -890,6 +929,10 @@ function restoreMissingFilesNonDestructively() {
         }
         // Never restore superseded nested Simulated Mine or Cave sub-files when flattened index.tsx is present
         if (isSupersededFlattenedMineCavePath(relPath)) {
+          return false;
+        }
+        // Never restore superseded nested Play_Area/Theme General/Animations files when flattened index.tsx is present
+        if (isSupersededFlattenedPlayAreaThemePath(relPath)) {
           return false;
         }
         return !fs.existsSync(path.join(ROOT_DIR, relPath));

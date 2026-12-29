@@ -1104,6 +1104,17 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - Reduced functional `src/` count from `3,835` to **3,780** (`-55` files) and total repository files from `3,922` to **3,867** (**-66.5%** cumulative reduction from `11,557`).
   - Added `FLATTENED_SIMULATED_MINES`, `FLATTENED_CAVE_SUB_ARENAS`, `FLATTENED_CAVE_HELPERS`, `isSupersededFlattenedMineCavePath()`, and Cave/Simulated Mine critical paths to `scripts/server-sentinel.js`.
 
+---
+
+## 82. Lossless Folder-Retained AST Flattening of Play Area Themes & Sub-Themes (`v0.1.3`)
+- **Folder-Retained Themes & Sub-Themes (`src/System/UI/Play_Area/Theme/`)**:
+  - Folded `General/index.tsx` into each folder-retained `index.tsx` across all 6 core themes (`Dark`, `Forest`, `Garden`, `Light`, `Quilted`, `Storybook`) plus `Immersion/` and both sub-theme folders `Immersion/Low/` and `Immersion/Ultra/` (`-9` files / `-9` nested `General/` dirs).
+  - Folded root `Theme/General/index.tsx` and `Theme/Animations/` (`ThemeAnimationsGeneral`, `THEME_ANIMATION_CLASSES`) into `src/System/UI/Play_Area/Theme/index.tsx` (`-3` files / `-3` dirs) with scientifically sorted alphabetical theme exports (`./Dark`, `./Forest`, `./Garden`, `./Immersion`, `./Light`, `./Quilted`, `./Storybook`), consolidating `Play_Area/Theme/` from `22` files into `10` flat folder-retained `index.tsx` files.
+- **Metrics & Boot Sentinel (`scripts/server-sentinel.js`)**:
+  - Reduced functional `src/` count from `3,780` to **3,768** (`-12` files) and total repository files from `3,867` to **3,855** (**-66.6%** cumulative reduction from `11,557`).
+  - Added `FLATTENED_PLAY_AREA_THEMES`, `isSupersededFlattenedPlayAreaThemePath()`, and `Play_Area/Theme` critical paths to `scripts/server-sentinel.js`.
+
+
 
 
 

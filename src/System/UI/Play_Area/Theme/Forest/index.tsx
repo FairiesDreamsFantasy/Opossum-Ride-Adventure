@@ -1,11 +1,20 @@
 /**
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Flattened Scientific Play Area Theme Module: Forest
  */
 
 import React from "react";
-import { ThemeForestGeneral } from "./General";
 
+// --- Source: General/index.tsx ---
+export const ThemeForestGeneral = {
+  version: "1.0.0",
+  type: "Forest Theme Play Area Component",
+  status: "ACTIVE"
+};
+
+// --- Source: index.tsx ---
 export interface ThemeForestProps {
   children: React.ReactNode;
 }
@@ -28,5 +37,3 @@ export const ThemeForest: React.FC<ThemeForestProps> = ({ children }) => {
     </div>
   );
 };
-
-export { ThemeForestGeneral };

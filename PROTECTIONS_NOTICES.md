@@ -136,6 +136,11 @@
    - Flattened all **5 Simulated Mine arenas** (`Simulated_Diamond_Mine`, `Simulated_Emerald_Mine`, `Simulated_Gold_Mine`, `Simulated_Salt_Mine`, `Simulated_Silver_Mine`) and all **5 matching Registry mirrors** (`-10` files, `-10` nested `Description/` dirs) while preserving `Simulated_Gold_Mine/HologramGridSync.wat` intact.
    - Flattened **`src/Arena/Cave/`** root (`Animations/`, `Description/`, `Sounds/` folded into `Cave/index.tsx`, preserving `CaveEchoHelmholtz.hpp`), both Cave sub-arenas (**`Rainbow_Tile_Cave/`** [`18 → 1`] and **`Rasta-Cave/`** [`18 → 1`]), and **`src/System/Registry/Arena/Cave/index.tsx`** (`-45` files), while updating lines 13 and 20–24 of `src/System/Registry/Description/Arenas/index.ts` and keeping `Quarry/` untouched for later.
    - Reduced functional `src/` count by **55 files** (`3,835 → 3,780`) and total repository files to **3,867** (**-66.5%** cumulative reduction from `11,557`), and added `isSupersededFlattenedMineCavePath()` plus Cave/Simulated Mine critical paths to `scripts/server-sentinel.js`.
+30. **Lossless Folder-Retained AST Flattening of Play Area Theme & Sub-Theme Modules (`src/System/UI/Play_Area/Theme/`, `scripts/server-sentinel.js`)**:
+   - Flattened all **6 core theme folders** (`Dark`, `Forest`, `Garden`, `Light`, `Quilted`, `Storybook`) and the **`Immersion/`** theme + its **`Low/`** and **`Ultra/`** sub-theme folders by folding every nested `General/index.tsx` directly into each folder-retained `index.tsx` (`-9` files / `-9` `General/` dirs).
+   - Flattened root **`src/System/UI/Play_Area/Theme/index.tsx`** by folding `Theme/General/index.tsx` and `Theme/Animations/` (`ThemeAnimationsGeneral`, `THEME_ANIMATION_CLASSES`) into `Theme/index.tsx` (`-3` files / `-3` dirs) with scientifically sorted alphabetical theme re-exports (`Dark`, `Forest`, `Garden`, `Immersion`, `Light`, `Quilted`, `Storybook`), reducing `Play_Area/Theme/` from `22` files to `10` folder-retained `index.tsx` modules while leaving `Play_Area/index.tsx` and all major gameplay/HUD/mobile/tablet layouts cleanly modular.
+   - Reduced functional `src/` count by **12 files** (`3,780 → 3,768`) and total repository files to **3,855** (**-66.6%** cumulative reduction from `11,557`), and added `isSupersededFlattenedPlayAreaThemePath()` plus Theme critical paths to `scripts/server-sentinel.js`.
+
 
 
 

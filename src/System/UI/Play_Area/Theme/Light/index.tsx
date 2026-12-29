@@ -1,11 +1,20 @@
 /**
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Flattened Scientific Play Area Theme Module: Light
  */
 
 import React from "react";
-import { ThemeLightGeneral } from "./General";
 
+// --- Source: General/index.tsx ---
+export const ThemeLightGeneral = {
+  version: "1.0.0",
+  type: "Light Theme Play Area Component",
+  status: "ACTIVE"
+};
+
+// --- Source: index.tsx ---
 export interface ThemeLightProps {
   children: React.ReactNode;
 }
@@ -17,5 +26,3 @@ export const ThemeLight: React.FC<ThemeLightProps> = ({ children }) => {
     </div>
   );
 };
-
-export { ThemeLightGeneral };

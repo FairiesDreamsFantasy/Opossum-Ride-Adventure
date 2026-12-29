@@ -1,11 +1,20 @@
 /**
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Flattened Scientific Play Area Theme Module: Dark
  */
 
 import React from "react";
-import { ThemeDarkGeneral } from "./General";
 
+// --- Source: General/index.tsx ---
+export const ThemeDarkGeneral = {
+  version: "1.0.0",
+  type: "Dark Theme Play Area Component",
+  status: "ACTIVE"
+};
+
+// --- Source: index.tsx ---
 export interface ThemeDarkProps {
   children: React.ReactNode;
 }
@@ -17,5 +26,3 @@ export const ThemeDark: React.FC<ThemeDarkProps> = ({ children }) => {
     </div>
   );
 };
-
-export { ThemeDarkGeneral };

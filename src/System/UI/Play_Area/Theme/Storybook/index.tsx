@@ -1,11 +1,20 @@
 /**
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Flattened Scientific Play Area Theme Module: Storybook
  */
 
 import React from "react";
-import { ThemeStorybookGeneral } from "./General";
 
+// --- Source: General/index.tsx ---
+export const ThemeStorybookGeneral = {
+  version: "1.0.0",
+  type: "Storybook Theme Play Area Component",
+  status: "ACTIVE"
+};
+
+// --- Source: index.tsx ---
 export interface ThemeStorybookProps {
   children: React.ReactNode;
 }
@@ -33,5 +42,3 @@ export const ThemeStorybook: React.FC<ThemeStorybookProps> = ({ children }) => {
     </div>
   );
 };
-
-export { ThemeStorybookGeneral };
