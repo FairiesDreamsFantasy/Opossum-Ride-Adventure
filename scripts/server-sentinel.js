@@ -120,8 +120,8 @@ if (fs.existsSync(lowercaseDistAssets) && fs.existsSync(path.join(ROOT_DIR, 'dis
 }
 
 // 2. Detect container wake-up truncation across critical source modules & functional src/ file floor
-// Counts non-AGENTS.md functional source files (~5,091 files) under the 14-shield architecture
-// and folder-retained flattened Jill/Jack Opossums, Riders, Monkeys, and Moose (+ Registry mirrors).
+// Counts non-AGENTS.md functional source files (~5,035 files) under the 14-shield architecture
+// and folder-retained flattened Jill/Jack Opossums, Riders, Monkeys, Moose, and Garden Arenas (+ Registry mirrors).
 const MIN_EXPECTED_SRC_FILES = 4800;
 const STRATEGIC_AGENTS_SHIELDS = new Set([
   'AGENTS.md',
@@ -206,6 +206,20 @@ const FLATTENED_MOOSE_NAMES = new Set([
   'Rebecca',
   'Susanna-Belili',
   'Tristan'
+]);
+
+const FLATTENED_GARDEN_SUB_ARENAS = new Set([
+  'Botanical_Maze',
+  'Butterfly_Sanctuary',
+  'Edible_Berry_Garden',
+  'Orchid_Glasshouse',
+  'Zen_Stone_Garden'
+]);
+
+const FLATTENED_GARDEN_HELPERS = new Set([
+  'Animations',
+  'Description',
+  'Sounds'
 ]);
 
 function isSupersededFlattenedJillPath(relPath) {
@@ -305,11 +319,45 @@ function isSupersededFlattenedMoosePath(relPath) {
   return false;
 }
 
+function isSupersededFlattenedGardenPath(relPath) {
+  const gardenPrefix = 'src/Arena/Garden/';
+  if (relPath.startsWith(gardenPrefix)) {
+    const remainder = relPath.slice(gardenPrefix.length);
+    const slashIdx = remainder.indexOf('/');
+    if (slashIdx > 0) {
+      const top = remainder.slice(0, slashIdx);
+      const innerPath = remainder.slice(slashIdx + 1);
+      if (FLATTENED_GARDEN_HELPERS.has(top)) {
+        return fs.existsSync(path.join(ROOT_DIR, 'src', 'Arena', 'Garden', 'index.tsx'));
+      }
+      if (FLATTENED_GARDEN_SUB_ARENAS.has(top)) {
+        if (innerPath === 'index.tsx' || !/\.(ts|tsx)$/.test(innerPath)) return false;
+        return fs.existsSync(path.join(ROOT_DIR, 'src', 'Arena', 'Garden', top, 'index.tsx'));
+      }
+    }
+  }
+  const regPrefix = 'src/System/Registry/Arena/';
+  if (relPath.startsWith(regPrefix)) {
+    const remainder = relPath.slice(regPrefix.length);
+    const slashIdx = remainder.indexOf('/');
+    if (slashIdx > 0) {
+      const top = remainder.slice(0, slashIdx);
+      const innerPath = remainder.slice(slashIdx + 1);
+      if ((top === 'Garden' || FLATTENED_GARDEN_SUB_ARENAS.has(top)) && innerPath !== 'index.tsx') {
+        return fs.existsSync(path.join(ROOT_DIR, 'src', 'System', 'Registry', 'Arena', top, 'index.tsx'));
+      }
+    }
+  }
+  return false;
+}
+
 const CRITICAL_SOURCE_PATHS = [
   'src/App.tsx',
   'src/main.tsx',
   'src/index.css',
   'tsconfig.json',
+  'src/Arena/Garden/index.tsx',
+  'src/Arena/Garden/Zen_Stone_Garden/index.tsx',
   'src/Characters/Opossums/index.ts',
   'src/Characters/Opossums/Melissa_Opossum/index.ts',
   'src/Characters/Opossums/Drake_Kone_Reynolds/index.ts',
@@ -491,6 +539,10 @@ function restoreMissingFilesNonDestructively() {
         }
         // Never restore superseded nested Moose / Moose Registry sub-files when flattened <Moose>/index.tsx is present
         if (isSupersededFlattenedMoosePath(relPath)) {
+          return false;
+        }
+        // Never restore superseded nested Garden Arena / Sub-Arena / Registry sub-files when flattened index.tsx is present
+        if (isSupersededFlattenedGardenPath(relPath)) {
           return false;
         }
         return !fs.existsSync(path.join(ROOT_DIR, relPath));

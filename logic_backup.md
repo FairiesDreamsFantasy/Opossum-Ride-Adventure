@@ -1031,6 +1031,20 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - Reduced functional `src/` count from `5,185` to **5,091** (`-94` files) and total repository files from `5,272` to **5,178** (**-55.2%** cumulative reduction from `11,557`).
   - Recalibrated `MIN_EXPECTED_SRC_FILES = 4800`, added `FLATTENED_MONKEY_NAMES` + `isSupersededFlattenedMonkeyPath()` and `FLATTENED_MOOSE_NAMES` + `isSupersededFlattenedMoosePath()`, and added Monkey/Moose paths to `CRITICAL_SOURCE_PATHS`.
 
+---
+
+## 76. Lossless Folder-Retained AST Flattening of the Finalized Garden Arena Set, Sub-Arenas & Registry Mirrors (`v0.1.3`)
+- **5 Finalized Garden Sub-Arenas (`src/Arena/Garden/<SubArena>/index.tsx`)**:
+  - Consolidated `Botanical_Maze`, `Butterfly_Sanctuary`, `Edible_Berry_Garden`, `Orchid_Glasshouse`, and `Zen_Stone_Garden` from **44 TS/TSX files across 49 nested directories** into **5 folder-retained `index.tsx` modules** (`-39` files, `-44` nested subdirs), preserving `Zen_Stone_Garden/GravelRakeSymmetry.cs` intact alongside `Zen_Stone_Garden/index.tsx`.
+- **Root Garden Arena (`src/Arena/Garden/index.tsx`)**:
+  - Folded `Garden/Animations/`, `Garden/Description/`, and `Garden/Sounds/` (`11` helper files across `11` directories) into `src/Arena/Garden/index.tsx` while retaining all 5 sub-arena folders.
+- **6 Garden Registry Mirrors (`src/System/Registry/Arena/<Name>/index.tsx`) & Deep Imports**:
+  - Flattened `Garden`, `Botanical_Maze`, `Butterfly_Sanctuary`, `Edible_Berry_Garden`, `Orchid_Glasshouse`, and `Zen_Stone_Garden` in `src/System/Registry/Arena/` (`12 → 6` files, `-6` nested `Description/` dirs) and rewrote all 6 Garden description imports in `src/System/Registry/Description/Arenas/index.ts`.
+- **Metrics & Boot Sentinel (`scripts/server-sentinel.js`)**:
+  - Reduced functional `src/` count from `5,091` to **5,035** (`-56` files) and total repository files from `5,178` to **5,122** (**-55.7%** cumulative reduction from `11,557`).
+  - Added `FLATTENED_GARDEN_SUB_ARENAS`, `FLATTENED_GARDEN_HELPERS`, `isSupersededFlattenedGardenPath()`, and Garden critical paths to `scripts/server-sentinel.js`.
+
+
 
 
 

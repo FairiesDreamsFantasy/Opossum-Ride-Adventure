@@ -3,12 +3,12 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { GARDEN_ARENA_DESCRIPTION } from "../../../../Arena/Garden/Description";
-import { ZEN_STONE_GARDEN_DESCRIPTION } from "../../../../Arena/Garden/Zen_Stone_Garden/Description";
-import { BOTANICAL_MAZE_DESCRIPTION } from "../../../../Arena/Garden/Botanical_Maze/Description";
-import { BUTTERFLY_SANCTUARY_DESCRIPTION } from "../../../../Arena/Garden/Butterfly_Sanctuary/Description";
-import { ORCHID_GLASSHOUSE_DESCRIPTION } from "../../../../Arena/Garden/Orchid_Glasshouse/Description";
-import { EDIBLE_BERRY_GARDEN_DESCRIPTION } from "../../../../Arena/Garden/Edible_Berry_Garden/Description";
+import { GARDEN_ARENA_DESCRIPTION } from "../../../../Arena/Garden";
+import { ZEN_STONE_GARDEN_DESCRIPTION } from "../../../../Arena/Garden/Zen_Stone_Garden";
+import { BOTANICAL_MAZE_DESCRIPTION } from "../../../../Arena/Garden/Botanical_Maze";
+import { BUTTERFLY_SANCTUARY_DESCRIPTION } from "../../../../Arena/Garden/Butterfly_Sanctuary";
+import { ORCHID_GLASSHOUSE_DESCRIPTION } from "../../../../Arena/Garden/Orchid_Glasshouse";
+import { EDIBLE_BERRY_GARDEN_DESCRIPTION } from "../../../../Arena/Garden/Edible_Berry_Garden";
 import { THE_GRAND_ORCHARD_DESCRIPTION } from "../../../../Arena/The_Grand_Orchard/Description";
 import { CAVE_ARENA_DESCRIPTION } from "../../../../Arena/Cave/Description";
 import { DESERT_ARENA_DESCRIPTION } from "../../../../Arena/Wilderness/Desert/Description";
