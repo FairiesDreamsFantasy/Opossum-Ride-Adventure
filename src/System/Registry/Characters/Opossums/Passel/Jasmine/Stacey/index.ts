@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { STACEY_JASMIN_GENERAL } from "../../../../../../../Characters/Opossums/Stacey_Jasmin/General";
+import { STACEY_JASMIN_GENERAL } from "../../../../../../../Characters/Opossums/Stacey_Jasmin";
 
 export const STACEY_JASMIN_PASSEL_RECORD = {
   ...STACEY_JASMIN_GENERAL,

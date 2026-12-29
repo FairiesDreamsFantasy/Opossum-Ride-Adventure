@@ -6,7 +6,7 @@
 import { SaffronRoseRegistryGeneral } from "./General";
 import { SaffronRoseRegistryDescription } from "./Description";
 import { SaffronRoseRegistryDimensions } from "./Description/Dimensions";
-import { SAFFRON_ROSE_UNITS } from "../../../../../../Characters/Opossums/Saffron_Rose/Units";
+import { SAFFRON_ROSE_UNITS } from "../../../../../../Characters/Opossums/Saffron_Rose";
 
 export const SaffronRoseRegistry = {
   id: "saffron_rose",

@@ -3,6 +3,6 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { DAISY_ROSE_GENERAL } from "../../../../../../../Characters/Opossums/Daisy_Rose/General";
+import { DAISY_ROSE_GENERAL } from "../../../../../../../Characters/Opossums/Daisy_Rose";
 export const DaisyRoseRegistryGeneral = DAISY_ROSE_GENERAL;
 export default DaisyRoseRegistryGeneral;

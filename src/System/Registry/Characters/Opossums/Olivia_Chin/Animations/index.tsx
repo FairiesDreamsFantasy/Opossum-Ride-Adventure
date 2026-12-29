@@ -3,6 +3,6 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { OliviaAnimations } from "../../../../../../Characters/Opossums/Olivia_Chin/Animations";
+import { OliviaAnimations } from "../../../../../../Characters/Opossums/Olivia_Chin";
 export const OliviaChinRegistryAnimations = OliviaAnimations;
 export default OliviaChinRegistryAnimations;

@@ -6,7 +6,7 @@
 import { DaisyRoseRegistryGeneral } from "./General";
 import { DaisyRoseRegistryDescription } from "./Description";
 import { DaisyRoseRegistryDimensions } from "./Description/Dimensions";
-import { DAISY_ROSE_UNITS } from "../../../../../../Characters/Opossums/Daisy_Rose/Units";
+import { DAISY_ROSE_UNITS } from "../../../../../../Characters/Opossums/Daisy_Rose";
 
 export const DaisyRoseRegistry = {
   id: "daisy_rose",

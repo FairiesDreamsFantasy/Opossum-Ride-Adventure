@@ -6,7 +6,7 @@
 import { JamieJasmineRegistryGeneral } from "./General";
 import { JamieJasmineRegistryDescription } from "./Description";
 import { JamieJasmineRegistryDimensions } from "./Description/Dimensions";
-import { JAMIE_JASMINE_UNITS } from "../../../../../../Characters/Opossums/Jamie_Jasmine/Units";
+import { JAMIE_JASMINE_UNITS } from "../../../../../../Characters/Opossums/Jamie_Jasmine";
 
 export const JamieJasmineRegistry = {
   id: "jamie_jasmine",

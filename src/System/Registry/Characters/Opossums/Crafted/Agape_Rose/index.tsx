@@ -6,7 +6,7 @@
 import { AgapeRoseRegistryGeneral } from "./General";
 import { AgapeRoseRegistryDescription } from "./Description";
 import { AgapeRoseRegistryDimensions } from "./Description/Dimensions";
-import { AGAPE_ROSE_UNITS } from "../../../../../../Characters/Opossums/Agape_Rose/Units";
+import { AGAPE_ROSE_UNITS } from "../../../../../../Characters/Opossums/Agape_Rose";
 
 export const AgapeRoseRegistry = {
   id: "agape_rose",

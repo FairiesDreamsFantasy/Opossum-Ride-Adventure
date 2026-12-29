@@ -8,7 +8,7 @@ import { RuthKoneReynoldsRegistryAnimations } from "./Animations";
 import { RuthKoneReynoldsRegistryDescription } from "./Description";
 import { RuthKoneReynoldsRegistryDimensions } from "./Description/Dimensions";
 import { RuthKoneReynoldsRegistrySounds } from "./Sounds";
-import { RUTH_KONE_REYNOLDS_UNITS } from "../../../../../../Characters/Opossums/Ruth_Kone-Reynolds/Units";
+import { RUTH_KONE_REYNOLDS_UNITS } from "../../../../../../Characters/Opossums/Ruth_Kone-Reynolds";
 
 export const RuthKoneReynoldsRegistry = {
   id: "ruth_kone_reynolds",

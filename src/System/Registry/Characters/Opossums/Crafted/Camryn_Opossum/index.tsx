@@ -6,7 +6,7 @@
 import { CamrynOpossumRegistryGeneral } from "./General";
 import { CamrynOpossumRegistryDescription } from "./Description";
 import { CamrynOpossumRegistryDimensions } from "./Description/Dimensions";
-import { CAMRYN_OPOSSUM_UNITS } from "../../../../../../Characters/Opossums/Camryn_Opossum/Units";
+import { CAMRYN_OPOSSUM_UNITS } from "../../../../../../Characters/Opossums/Camryn_Opossum";
 
 export const CamrynOpossumRegistry = {
   id: "camryn_opossum",

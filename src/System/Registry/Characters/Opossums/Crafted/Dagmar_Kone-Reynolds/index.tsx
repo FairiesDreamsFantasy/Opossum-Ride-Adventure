@@ -6,7 +6,7 @@
 import { DagmarKoneReynoldsRegistryGeneral } from "./General";
 import { DagmarKoneReynoldsRegistryDescription } from "./Description";
 import { DagmarKoneReynoldsRegistryDimensions } from "./Description/Dimensions";
-import { DAGMAR_KONE_REYNOLDS_UNITS } from "../../../../../../Characters/Opossums/Dagmar_Kone-Reynolds/Units";
+import { DAGMAR_KONE_REYNOLDS_UNITS } from "../../../../../../Characters/Opossums/Dagmar_Kone-Reynolds";
 
 export const DagmarKoneReynoldsRegistry = {
   id: "dagmar_kone_reynolds",

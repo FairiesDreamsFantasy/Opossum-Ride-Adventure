@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { JAMIE_JASMINE_DESCRIPTION } from "../../../../../../../Characters/Opossums/Jamie_Jasmine/Description";
+import { JAMIE_JASMINE_DESCRIPTION } from "../../../../../../../Characters/Opossums/Jamie_Jasmine";
 
 export const JamieJasmineRegistryDescription = JAMIE_JASMINE_DESCRIPTION;
 

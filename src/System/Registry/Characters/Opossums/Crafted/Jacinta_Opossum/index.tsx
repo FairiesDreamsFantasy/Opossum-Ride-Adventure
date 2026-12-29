@@ -6,7 +6,7 @@
 import { JacintaOpossumRegistryGeneral } from "./General";
 import { JacintaOpossumRegistryDescription } from "./Description";
 import { JacintaOpossumRegistryDimensions } from "./Description/Dimensions";
-import { JACINTA_OPOSSUM_UNITS } from "../../../../../../Characters/Opossums/Jacinta_Opossum/Units";
+import { JACINTA_OPOSSUM_UNITS } from "../../../../../../Characters/Opossums/Jacinta_Opossum";
 
 export const JacintaOpossumRegistry = {
   id: "jacinta_opossum",

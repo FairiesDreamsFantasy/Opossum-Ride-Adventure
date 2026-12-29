@@ -13,10 +13,10 @@ import {
   computeArenaSabineRT60Wasm
 } from "../../../../Arena/CanonicalArenaRegistry";
 import { ArenaIndex } from "../../../../Arena/Index";
-import { JahmellaRosePatternPalette } from "../../../../Characters/Opossums/Jahmella_Rose/Animations/Color_Palette/Pattern_Palette";
-import { JahmellaRoseTexturePalette } from "../../../../Characters/Opossums/Jahmella_Rose/Animations/Color_Palette/Texture_Palette";
-import { JahmellaRoseGeneralKinematics } from "../../../../Characters/Opossums/Jahmella_Rose/General";
-import { solveCharactersOpossumsAmaraQinAnimationsPartsBodyLegsIK } from "../../../../Characters/Opossums/Amara_Qin/Animations/Parts/Body/Legs";
+import { JahmellaRosePatternPalette } from "../../../../Characters/Opossums/Jahmella_Rose";
+import { JahmellaRoseTexturePalette } from "../../../../Characters/Opossums/Jahmella_Rose";
+import { JahmellaRoseGeneralKinematics } from "../../../../Characters/Opossums/Jahmella_Rose";
+import { solveCharactersOpossumsAmaraQinAnimationsPartsBodyLegsIK } from "../../../../Characters/Opossums/Amara_Qin";
 
 export interface SpatialWasmVerificationItem {
   readonly name: string;

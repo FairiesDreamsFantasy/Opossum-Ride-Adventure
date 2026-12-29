@@ -6,7 +6,7 @@
 import { DaleJasmineRegistryGeneral } from "./General";
 import { DaleJasmineRegistryDescription } from "./Description";
 import { DaleJasmineRegistryDimensions } from "./Description/Dimensions";
-import { DALE_JASMINE_UNITS } from "../../../../../../Characters/Opossums/Dale_Jasmine/Units";
+import { DALE_JASMINE_UNITS } from "../../../../../../Characters/Opossums/Dale_Jasmine";
 
 export const DaleJasmineRegistry = {
   id: "dale_jasmine",

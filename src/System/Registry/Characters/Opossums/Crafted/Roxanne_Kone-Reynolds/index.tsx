@@ -6,7 +6,7 @@
 import { RoxanneKoneReynoldsRegistryGeneral } from "./General";
 import { RoxanneKoneReynoldsRegistryDescription } from "./Description";
 import { RoxanneKoneReynoldsRegistryDimensions } from "./Description/Dimensions";
-import { ROXANNE_KONE_REYNOLDS_UNITS } from "../../../../../../Characters/Opossums/Roxanne_Kone-Reynolds/Units";
+import { ROXANNE_KONE_REYNOLDS_UNITS } from "../../../../../../Characters/Opossums/Roxanne_Kone-Reynolds";
 
 export const RoxanneKoneReynoldsRegistry = {
   id: "roxanne_kone_reynolds",

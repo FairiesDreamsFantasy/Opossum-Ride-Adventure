@@ -120,8 +120,9 @@ if (fs.existsSync(lowercaseDistAssets) && fs.existsSync(path.join(ROOT_DIR, 'dis
 }
 
 // 2. Detect container wake-up truncation across critical source modules & functional src/ file floor
-// Counts non-AGENTS.md functional source files (~5,995 files) under the 14-shield Strategic Tiered Architecture.
-const MIN_EXPECTED_SRC_FILES = 5500;
+// Counts non-AGENTS.md functional source files (~5,363 files) under the 14-shield architecture
+// and the 24 flattened finalized crafted Jill Opossum modules.
+const MIN_EXPECTED_SRC_FILES = 5000;
 const STRATEGIC_AGENTS_SHIELDS = new Set([
   'AGENTS.md',
   'scripts/AGENTS.md',
@@ -139,11 +140,51 @@ const STRATEGIC_AGENTS_SHIELDS = new Set([
   'src/System/Registry/AGENTS.md'
 ]);
 
+const FLATTENED_JILL_NAMES = new Set([
+  'Agape_Rose',
+  'Amara_Qin',
+  'Arden-Rosie_Kone-Reynolds',
+  'Ashley_Opossum',
+  'Callie_Rose',
+  'Camryn_Opossum',
+  'Dagmar_Kone-Reynolds',
+  'Daisy_Rose',
+  'Dale_Jasmine',
+  'Jacinta_Opossum',
+  'Jahmella_Rose',
+  'Jalissa_Chin',
+  'Jamie_Jasmine',
+  'Kady_Rose',
+  'Melissa_Opossum',
+  'Olivia_Chin',
+  'Qi_Jasmine',
+  'Roxanne_Kone-Reynolds',
+  'Ruth_Kone-Reynolds',
+  'Saffron_Rose',
+  'Sandra_Opossum',
+  'Stacey_Jasmin',
+  'Tiana_Qin',
+  'Wanda_Opossum'
+]);
+
+function isSupersededFlattenedJillPath(relPath) {
+  const prefix = 'src/Characters/Opossums/';
+  if (!relPath.startsWith(prefix)) return false;
+  const remainder = relPath.slice(prefix.length);
+  const slashIdx = remainder.indexOf('/');
+  if (slashIdx <= 0) return false;
+  const folderName = remainder.slice(0, slashIdx);
+  if (!FLATTENED_JILL_NAMES.has(folderName)) return false;
+  return fs.existsSync(path.join(ROOT_DIR, 'src', 'Characters', 'Opossums', `${folderName}.ts`));
+}
+
 const CRITICAL_SOURCE_PATHS = [
   'src/App.tsx',
   'src/main.tsx',
   'src/index.css',
   'tsconfig.json',
+  'src/Characters/Opossums/index.ts',
+  'src/Characters/Opossums/Melissa_Opossum.ts',
   'src/Levels/index.ts',
   'src/System/UI/index.ts',
   'src/System/UI/Landing_Page/index.tsx',
@@ -295,6 +336,10 @@ function restoreMissingFilesNonDestructively() {
         if (relPath.length === 0 || SHADOW_ARCHIVES.has(relPath)) return false;
         // Never re-inflate pruned redundant leaf AGENTS.md files outside the 14 strategic domain shields
         if (path.basename(relPath).toLowerCase() === 'agents.md' && !STRATEGIC_AGENTS_SHIELDS.has(relPath)) {
+          return false;
+        }
+        // Never restore legacy nested Jill directories when their flattened flat .ts module is present (Anti-Shadow Invariant)
+        if (isSupersededFlattenedJillPath(relPath)) {
           return false;
         }
         return !fs.existsSync(path.join(ROOT_DIR, relPath));

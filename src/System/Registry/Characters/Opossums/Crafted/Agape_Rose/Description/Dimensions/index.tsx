@@ -3,6 +3,6 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { AGAPE_ROSE_DIMENSIONS } from "../../../../../../../../Characters/Opossums/Agape_Rose/Description/Dimensions";
+import { AGAPE_ROSE_DIMENSIONS } from "../../../../../../../../Characters/Opossums/Agape_Rose";
 export const AgapeRoseRegistryDimensions = AGAPE_ROSE_DIMENSIONS;
 export default AgapeRoseRegistryDimensions;
