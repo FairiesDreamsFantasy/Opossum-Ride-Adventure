@@ -120,8 +120,8 @@ if (fs.existsSync(lowercaseDistAssets) && fs.existsSync(path.join(ROOT_DIR, 'dis
 }
 
 // 2. Detect container wake-up truncation across critical source modules & functional src/ file floor
-// Counts non-AGENTS.md functional source files (~4,835 files) under the 14-shield architecture
-// and folder-retained flattened Opossums, Riders, Monkeys, Moose, Goats, Garden, Orchard, Farm & Crop Field Arenas (+ Registry mirrors).
+// Counts non-AGENTS.md functional source files (~4,787 files) under the 14-shield architecture
+// and folder-retained flattened Opossums, Riders, Monkeys, Moose, Goats, Garden, Orchard, Farm, Crop Field & Wilderness Arenas (+ Registry mirrors).
 const MIN_EXPECTED_SRC_FILES = 4500;
 const STRATEGIC_AGENTS_SHIELDS = new Set([
   'AGENTS.md',
@@ -277,6 +277,26 @@ const FLATTENED_CROP_HELPERS = new Set([
   'Description',
   'General',
   'Sounds'
+]);
+
+const FLATTENED_WILDERNESS_BIOMES = new Set([
+  'Desert',
+  'Forest',
+  'Mountains',
+  'Plain'
+]);
+
+const FLATTENED_WILDERNESS_HELPERS = new Set([
+  'Animations',
+  'Description',
+  'Sounds'
+]);
+
+const FLATTENED_WILDERNESS_ROOT_BRIDGES = new Set([
+  'C_Plus_Plus.ts',
+  'C_Sharp.ts',
+  'Python.ts',
+  'Rust.ts'
 ]);
 
 function isSupersededFlattenedJillPath(relPath) {
@@ -498,6 +518,33 @@ function isSupersededFlattenedOrchardFarmCropPath(relPath) {
   return false;
 }
 
+function isSupersededFlattenedWildernessPath(relPath) {
+  const wildPrefix = 'src/Arena/Wilderness/';
+  if (relPath.startsWith(wildPrefix)) {
+    const remainder = relPath.slice(wildPrefix.length);
+    if (FLATTENED_WILDERNESS_ROOT_BRIDGES.has(remainder)) {
+      return fs.existsSync(path.join(ROOT_DIR, 'src', 'Arena', 'Wilderness', 'index.tsx'));
+    }
+    const parts = remainder.split('/');
+    if (parts.length >= 3 && FLATTENED_WILDERNESS_BIOMES.has(parts[0]) && FLATTENED_WILDERNESS_HELPERS.has(parts[1])) {
+      return fs.existsSync(path.join(ROOT_DIR, 'src', 'Arena', 'Wilderness', parts[0], 'index.tsx'));
+    }
+  }
+  const regPrefix = 'src/System/Registry/Arena/';
+  if (relPath.startsWith(regPrefix)) {
+    const remainder = relPath.slice(regPrefix.length);
+    const slashIdx = remainder.indexOf('/');
+    if (slashIdx > 0) {
+      const top = remainder.slice(0, slashIdx);
+      const innerPath = remainder.slice(slashIdx + 1);
+      if (FLATTENED_WILDERNESS_BIOMES.has(top) && innerPath !== 'index.tsx') {
+        return fs.existsSync(path.join(ROOT_DIR, 'src', 'System', 'Registry', 'Arena', top, 'index.tsx'));
+      }
+    }
+  }
+  return false;
+}
+
 const CRITICAL_SOURCE_PATHS = [
   'src/App.tsx',
   'src/main.tsx',
@@ -511,6 +558,12 @@ const CRITICAL_SOURCE_PATHS = [
   'src/Arena/Farm/Goat_Farm/index.tsx',
   'src/Arena/Crop_Field/index.tsx',
   'src/Arena/Crop_Field/Wheat_Field/index.tsx',
+  'src/Arena/Wilderness/index.tsx',
+  'src/Arena/Wilderness/Desert/index.tsx',
+  'src/Arena/Wilderness/Forest/index.tsx',
+  'src/Arena/Wilderness/Mountains/index.tsx',
+  'src/Arena/Wilderness/Plain/index.tsx',
+  'src/Arena/Wilderness/Cave/index.tsx',
   'src/Characters/Goats/index.tsx',
   'src/Characters/Opossums/index.ts',
   'src/Characters/Opossums/Melissa_Opossum/index.ts',
@@ -705,6 +758,10 @@ function restoreMissingFilesNonDestructively() {
         }
         // Never restore superseded nested Orchard, Farm, Crop Field, or Registry sub-files when flattened index.tsx is present
         if (isSupersededFlattenedOrchardFarmCropPath(relPath)) {
+          return false;
+        }
+        // Never restore superseded nested Wilderness biome/root/Registry sub-files when flattened index.tsx is present
+        if (isSupersededFlattenedWildernessPath(relPath)) {
           return false;
         }
         return !fs.existsSync(path.join(ROOT_DIR, relPath));

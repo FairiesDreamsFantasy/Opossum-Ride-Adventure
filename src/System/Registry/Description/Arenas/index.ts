@@ -11,10 +11,10 @@ import { ORCHID_GLASSHOUSE_DESCRIPTION } from "../../../../Arena/Garden/Orchid_G
 import { EDIBLE_BERRY_GARDEN_DESCRIPTION } from "../../../../Arena/Garden/Edible_Berry_Garden";
 import { THE_GRAND_ORCHARD_DESCRIPTION } from "../../../../Arena/The_Grand_Orchard";
 import { CAVE_ARENA_DESCRIPTION } from "../../../../Arena/Cave/Description";
-import { DESERT_ARENA_DESCRIPTION } from "../../../../Arena/Wilderness/Desert/Description";
-import { FOREST_ARENA_DESCRIPTION } from "../../../../Arena/Wilderness/Forest/Description";
-import { MOUNTAINS_ARENA_DESCRIPTION } from "../../../../Arena/Wilderness/Mountains/Description";
-import { PLAIN_ARENA_DESCRIPTION } from "../../../../Arena/Wilderness/Plain/Description";
+import { DESERT_ARENA_DESCRIPTION } from "../../../../Arena/Wilderness/Desert";
+import { FOREST_ARENA_DESCRIPTION } from "../../../../Arena/Wilderness/Forest";
+import { MOUNTAINS_ARENA_DESCRIPTION } from "../../../../Arena/Wilderness/Mountains";
+import { PLAIN_ARENA_DESCRIPTION } from "../../../../Arena/Wilderness/Plain";
 import { QUARRY_ARENA_DESCRIPTION } from "../../../../Arena/Quarry/Description";
 import { FARM_ARENA_DESCRIPTION } from "../../../../Arena/Farm";
 import { SIMULATED_GOLD_MINE_DESCRIPTION } from "../../../../Arena/Simulated_Gold_Mine/Description";

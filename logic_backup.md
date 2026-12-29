@@ -1068,6 +1068,20 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - Reduced functional `src/` count from `4,943` to **4,835** (`-108` files) and total repository files from `5,030` to **4,922** (**-57.4%** cumulative reduction from `11,557`).
   - Recalibrated `MIN_EXPECTED_SRC_FILES = 4500`, added `FLATTENED_FARM_SUB_ARENAS`, `FLATTENED_FARM_HELPERS`, `FLATTENED_CROP_SUB_ARENAS`, `FLATTENED_CROP_HELPERS`, `isSupersededFlattenedOrchardFarmCropPath()`, and Orchard/Farm/Crop Field critical paths to `scripts/server-sentinel.js`.
 
+---
+
+## 79. Lossless Folder-Retained AST Flattening of All Wilderness Arenas & Registry Mirrors (`v0.1.3`)
+- **4 Wilderness Biomes (`src/Arena/Wilderness/{Desert,Forest,Mountains,Plain}/index.tsx`)**:
+  - Folded each biome's `Animations/` (7 files), `Description/` (1 file), and `Sounds/Synthesizer/` (2 files) trees (`40` files / `44` nested subdirs) directly into its folder-retained `index.tsx` module while keeping all **36 sub-arena folders** (each already a single flat `index.tsx`), `Wilderness/Cave/`, `Wilderness/README.md`, and all **5 native polyglot kernels** (`Cave/WildCavePlatformGeometry.hpp`, `Desert/ThermalMirageIndex.py`, `Forest/HumusPeatFriction.c`, `Mountains/AlpineScreeSlope.rs`, `Plain/PrairieWindFetch.cs`) strictly intact.
+- **Root Wilderness Module (`src/Arena/Wilderness/index.tsx`)**:
+  - Folded the 4 root pure-TS polyglot bridges (`C_Plus_Plus.ts`, `C_Sharp.ts`, `Python.ts`, `Rust.ts`, `-4` files) into `src/Arena/Wilderness/index.tsx` (`WildernessAcousticsCPP`, `WildernessStateMachineCSharp`, `WildernessTerrainModelPython`, `WildernessBufferPoolRust`) and switched biome re-exports to explicit collision-free named exports serving all 40 World 4 levels cleanly.
+- **4 Wilderness Registry Mirrors (`src/System/Registry/Arena/{Desert,Forest,Mountains,Plain}/index.tsx`)**:
+  - Consolidated `Description/index.ts` into each Registry folder's `index.tsx` (`-4` files / `-4` nested subdirs) and rewrote lines 14–17 of `src/System/Registry/Description/Arenas/index.ts`.
+- **Metrics & Boot Sentinel (`scripts/server-sentinel.js`)**:
+  - Reduced functional `src/` count from `4,835` to **4,787** (`-48` files) and total repository files from `4,922` to **4,874** (**-57.8%** cumulative reduction from `11,557`).
+  - Added `FLATTENED_WILDERNESS_BIOMES`, `FLATTENED_WILDERNESS_HELPERS`, `FLATTENED_WILDERNESS_ROOT_BRIDGES`, `isSupersededFlattenedWildernessPath()`, and Wilderness critical paths to `scripts/server-sentinel.js`.
+
+
 
 
 
