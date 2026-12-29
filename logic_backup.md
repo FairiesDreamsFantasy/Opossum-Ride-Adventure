@@ -1092,6 +1092,19 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - Reduced functional `src/` count from `4,787` to **3,835** (`-952` files) and total repository files from `4,874` to **3,922** (**-66.1%** cumulative reduction from `11,557`).
   - Recalibrated `MIN_EXPECTED_SRC_FILES = 3500`, added `FLATTENED_GEMINI_SUBSYSTEMS`, `isSupersededFlattenedGeminiPath()`, and updated Gemini critical paths (`Visuals/index.tsx`, `World/index.tsx`, `Registry/index.tsx`, `Category/Accessibility/index.ts`) in `scripts/server-sentinel.js`.
 
+---
+
+## 81. Lossless Folder-Retained AST Flattening of All 5 Simulated Mines, Cave Arenas & Registry Mirrors (`v0.1.3`)
+- **Real & Simulated Mine Arenas (`src/Arena/{Simulated_,}*_Mine/` & Registry)**:
+  - Verified all 5 real mines (`Diamond_Mine`, `Emerald_Mine`, `Gold_Mine`, `Salt_Mine`, `Silver_Mine`) were already flat `index.tsx` + native kernel folders.
+  - Folded `Description/index.ts` into folder-retained `index.tsx` across all 5 Simulated Mines (`Simulated_Diamond_Mine`, `Simulated_Emerald_Mine`, `Simulated_Gold_Mine`, `Simulated_Salt_Mine`, `Simulated_Silver_Mine`, preserving `HologramGridSync.wat`) and all 5 matching Registry mirrors (`-10` files).
+- **Cave Arena, Sub-Arenas & Registry (`src/Arena/Cave/` & `src/System/Registry/Arena/Cave/`)**:
+  - Folded `Cave/Animations/`, `Cave/Description/`, and `Cave/Sounds/` (`10` files) into `src/Arena/Cave/index.tsx` (preserving `CaveEchoHelmholtz.hpp`), flattened `Rainbow_Tile_Cave/` (`18 → 1`) and `Rasta-Cave/` (`18 → 1`) into folder-retained `index.tsx` modules, flattened `src/System/Registry/Arena/Cave/index.tsx` (`-45` files total), rewrote 6 deep imports in `src/System/Registry/Description/Arenas/index.ts`, and left `Quarry/` untouched for later.
+- **Metrics & Boot Sentinel (`scripts/server-sentinel.js`)**:
+  - Reduced functional `src/` count from `3,835` to **3,780** (`-55` files) and total repository files from `3,922` to **3,867** (**-66.5%** cumulative reduction from `11,557`).
+  - Added `FLATTENED_SIMULATED_MINES`, `FLATTENED_CAVE_SUB_ARENAS`, `FLATTENED_CAVE_HELPERS`, `isSupersededFlattenedMineCavePath()`, and Cave/Simulated Mine critical paths to `scripts/server-sentinel.js`.
+
+
 
 
 

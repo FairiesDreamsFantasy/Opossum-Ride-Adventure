@@ -120,7 +120,7 @@ if (fs.existsSync(lowercaseDistAssets) && fs.existsSync(path.join(ROOT_DIR, 'dis
 }
 
 // 2. Detect container wake-up truncation across critical source modules & functional src/ file floor
-// Counts non-AGENTS.md functional source files (~3,835 files) under the 14-shield architecture
+// Counts non-AGENTS.md functional source files (~3,780 files) under the 14-shield architecture
 // and folder-retained flattened Characters, Arenas & Gemini External AI Subsystems (+ Registry mirrors).
 const MIN_EXPECTED_SRC_FILES = 3500;
 const STRATEGIC_AGENTS_SHIELDS = new Set([
@@ -318,6 +318,25 @@ const FLATTENED_GEMINI_SUBSYSTEMS = new Set([
   'Ramps_and_Stairways',
   'Walls_and_Barriers',
   'Windows'
+]);
+
+const FLATTENED_SIMULATED_MINES = new Set([
+  'Simulated_Diamond_Mine',
+  'Simulated_Emerald_Mine',
+  'Simulated_Gold_Mine',
+  'Simulated_Salt_Mine',
+  'Simulated_Silver_Mine'
+]);
+
+const FLATTENED_CAVE_SUB_ARENAS = new Set([
+  'Rainbow_Tile_Cave',
+  'Rasta-Cave'
+]);
+
+const FLATTENED_CAVE_HELPERS = new Set([
+  'Animations',
+  'Description',
+  'Sounds'
 ]);
 
 function isSupersededFlattenedJillPath(relPath) {
@@ -597,6 +616,47 @@ function isSupersededFlattenedGeminiPath(relPath) {
   return false;
 }
 
+function isSupersededFlattenedMineCavePath(relPath) {
+  const arenaPrefix = 'src/Arena/';
+  if (relPath.startsWith(arenaPrefix)) {
+    const remainder = relPath.slice(arenaPrefix.length);
+    const slashIdx = remainder.indexOf('/');
+    if (slashIdx > 0) {
+      const top = remainder.slice(0, slashIdx);
+      const innerPath = remainder.slice(slashIdx + 1);
+      if (FLATTENED_SIMULATED_MINES.has(top) && innerPath.startsWith('Description/')) {
+        return fs.existsSync(path.join(ROOT_DIR, 'src', 'Arena', top, 'index.tsx'));
+      }
+      if (top === 'Cave') {
+        const subSlash = innerPath.indexOf('/');
+        if (subSlash > 0) {
+          const subTop = innerPath.slice(0, subSlash);
+          const subInner = innerPath.slice(subSlash + 1);
+          if (FLATTENED_CAVE_HELPERS.has(subTop)) {
+            return fs.existsSync(path.join(ROOT_DIR, 'src', 'Arena', 'Cave', 'index.tsx'));
+          }
+          if (FLATTENED_CAVE_SUB_ARENAS.has(subTop) && subInner !== 'index.tsx') {
+            return fs.existsSync(path.join(ROOT_DIR, 'src', 'Arena', 'Cave', subTop, 'index.tsx'));
+          }
+        }
+      }
+    }
+  }
+  const regPrefix = 'src/System/Registry/Arena/';
+  if (relPath.startsWith(regPrefix)) {
+    const remainder = relPath.slice(regPrefix.length);
+    const slashIdx = remainder.indexOf('/');
+    if (slashIdx > 0) {
+      const top = remainder.slice(0, slashIdx);
+      const innerPath = remainder.slice(slashIdx + 1);
+      if ((top === 'Cave' || FLATTENED_SIMULATED_MINES.has(top)) && innerPath !== 'index.tsx') {
+        return fs.existsSync(path.join(ROOT_DIR, 'src', 'System', 'Registry', 'Arena', top, 'index.tsx'));
+      }
+    }
+  }
+  return false;
+}
+
 const CRITICAL_SOURCE_PATHS = [
   'src/App.tsx',
   'src/main.tsx',
@@ -616,6 +676,11 @@ const CRITICAL_SOURCE_PATHS = [
   'src/Arena/Wilderness/Mountains/index.tsx',
   'src/Arena/Wilderness/Plain/index.tsx',
   'src/Arena/Wilderness/Cave/index.tsx',
+  'src/Arena/Cave/index.tsx',
+  'src/Arena/Cave/Rainbow_Tile_Cave/index.tsx',
+  'src/Arena/Cave/Rasta-Cave/index.tsx',
+  'src/Arena/Simulated_Gold_Mine/index.tsx',
+  'src/Arena/Simulated_Gold_Mine/HologramGridSync.wat',
   'src/Characters/Goats/index.tsx',
   'src/Characters/Opossums/index.ts',
   'src/Characters/Opossums/Melissa_Opossum/index.ts',
@@ -821,6 +886,10 @@ function restoreMissingFilesNonDestructively() {
         }
         // Never restore superseded nested Gemini subsystem sub-files when flattened index.ts(x) is present
         if (isSupersededFlattenedGeminiPath(relPath)) {
+          return false;
+        }
+        // Never restore superseded nested Simulated Mine or Cave sub-files when flattened index.tsx is present
+        if (isSupersededFlattenedMineCavePath(relPath)) {
           return false;
         }
         return !fs.existsSync(path.join(ROOT_DIR, relPath));
