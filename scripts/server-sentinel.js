@@ -120,9 +120,9 @@ if (fs.existsSync(lowercaseDistAssets) && fs.existsSync(path.join(ROOT_DIR, 'dis
 }
 
 // 2. Detect container wake-up truncation across critical source modules & functional src/ file floor
-// Counts non-AGENTS.md functional source files (~4,943 files) under the 14-shield architecture
-// and folder-retained flattened Opossums, Riders, Monkeys, Moose, Goats, Garden Arenas & Goat Farm (+ Registry mirrors).
-const MIN_EXPECTED_SRC_FILES = 4600;
+// Counts non-AGENTS.md functional source files (~4,835 files) under the 14-shield architecture
+// and folder-retained flattened Opossums, Riders, Monkeys, Moose, Goats, Garden, Orchard, Farm & Crop Field Arenas (+ Registry mirrors).
+const MIN_EXPECTED_SRC_FILES = 4500;
 const STRATEGIC_AGENTS_SHIELDS = new Set([
   'AGENTS.md',
   'scripts/AGENTS.md',
@@ -240,6 +240,43 @@ const FLATTENED_GOAT_NAMES = new Set([
   'Snowy',
   'Thunder',
   'Willow'
+]);
+
+const FLATTENED_FARM_SUB_ARENAS = new Set([
+  'Cattle_Farm',
+  'Chicken_Farm',
+  'Duck_Farm',
+  'Goat_Farm',
+  'Goose_Farm',
+  'Horse_Farm',
+  'Sheep_Farm'
+]);
+
+const FLATTENED_FARM_HELPERS = new Set([
+  'Animations',
+  'Description'
+]);
+
+const FLATTENED_CROP_SUB_ARENAS = new Set([
+  'Amaranth_Field',
+  'Barley_Field',
+  'Buckwheat_Field',
+  'Corn_Field',
+  'Millet_Field',
+  'Oats_Field',
+  'Quinoa_Field',
+  'Rice_Field',
+  'Rye_Field',
+  'Sorghum_Field',
+  'Spelt_Field',
+  'Wheat_Field'
+]);
+
+const FLATTENED_CROP_HELPERS = new Set([
+  'Animations',
+  'Description',
+  'General',
+  'Sounds'
 ]);
 
 function isSupersededFlattenedJillPath(relPath) {
@@ -394,6 +431,73 @@ function isSupersededFlattenedGoatPath(relPath) {
   return false;
 }
 
+function isSupersededFlattenedOrchardFarmCropPath(relPath) {
+  const orchardPrefix = 'src/Arena/The_Grand_Orchard/';
+  if (relPath.startsWith(orchardPrefix)) {
+    const remainder = relPath.slice(orchardPrefix.length);
+    const slashIdx = remainder.indexOf('/');
+    if (slashIdx > 0) {
+      const top = remainder.slice(0, slashIdx);
+      const innerPath = remainder.slice(slashIdx + 1);
+      if (top === 'Description' || top === 'General') {
+        const hasFlatRoot = fs.existsSync(path.join(ROOT_DIR, 'src', 'Arena', 'The_Grand_Orchard', 'index.tsx'));
+        if (innerPath === 'OrchardCanopySpacing.py') {
+          return hasFlatRoot && fs.existsSync(path.join(ROOT_DIR, 'src', 'Arena', 'The_Grand_Orchard', 'OrchardCanopySpacing.py'));
+        }
+        return hasFlatRoot;
+      }
+      if (top === 'Cherry_Orchard' && innerPath.startsWith('C_Plus_Plus/')) {
+        return fs.existsSync(path.join(ROOT_DIR, 'src', 'Arena', 'The_Grand_Orchard', 'Cherry_Orchard', 'index.tsx'));
+      }
+    }
+  }
+  const farmPrefix = 'src/Arena/Farm/';
+  if (relPath.startsWith(farmPrefix)) {
+    const remainder = relPath.slice(farmPrefix.length);
+    const slashIdx = remainder.indexOf('/');
+    if (slashIdx > 0) {
+      const top = remainder.slice(0, slashIdx);
+      const innerPath = remainder.slice(slashIdx + 1);
+      if (FLATTENED_FARM_HELPERS.has(top)) {
+        return fs.existsSync(path.join(ROOT_DIR, 'src', 'Arena', 'Farm', 'index.tsx'));
+      }
+      if (FLATTENED_FARM_SUB_ARENAS.has(top)) {
+        if (innerPath === 'index.tsx' || !/\.(ts|tsx)$/.test(innerPath)) return false;
+        return fs.existsSync(path.join(ROOT_DIR, 'src', 'Arena', 'Farm', top, 'index.tsx'));
+      }
+    }
+  }
+  const cropPrefix = 'src/Arena/Crop_Field/';
+  if (relPath.startsWith(cropPrefix)) {
+    const remainder = relPath.slice(cropPrefix.length);
+    const slashIdx = remainder.indexOf('/');
+    if (slashIdx > 0) {
+      const top = remainder.slice(0, slashIdx);
+      const innerPath = remainder.slice(slashIdx + 1);
+      if (FLATTENED_CROP_HELPERS.has(top)) {
+        return fs.existsSync(path.join(ROOT_DIR, 'src', 'Arena', 'Crop_Field', 'index.tsx'));
+      }
+      if (FLATTENED_CROP_SUB_ARENAS.has(top)) {
+        if (innerPath === 'index.tsx') return false;
+        return fs.existsSync(path.join(ROOT_DIR, 'src', 'Arena', 'Crop_Field', top, 'index.tsx'));
+      }
+    }
+  }
+  const regPrefix = 'src/System/Registry/Arena/';
+  if (relPath.startsWith(regPrefix)) {
+    const remainder = relPath.slice(regPrefix.length);
+    const slashIdx = remainder.indexOf('/');
+    if (slashIdx > 0) {
+      const top = remainder.slice(0, slashIdx);
+      const innerPath = remainder.slice(slashIdx + 1);
+      if ((top === 'The_Grand_Orchard' || top === 'Farm') && innerPath !== 'index.tsx') {
+        return fs.existsSync(path.join(ROOT_DIR, 'src', 'System', 'Registry', 'Arena', top, 'index.tsx'));
+      }
+    }
+  }
+  return false;
+}
+
 const CRITICAL_SOURCE_PATHS = [
   'src/App.tsx',
   'src/main.tsx',
@@ -401,7 +505,12 @@ const CRITICAL_SOURCE_PATHS = [
   'tsconfig.json',
   'src/Arena/Garden/index.tsx',
   'src/Arena/Garden/Zen_Stone_Garden/index.tsx',
+  'src/Arena/The_Grand_Orchard/index.tsx',
+  'src/Arena/The_Grand_Orchard/OrchardCanopySpacing.py',
+  'src/Arena/Farm/index.tsx',
   'src/Arena/Farm/Goat_Farm/index.tsx',
+  'src/Arena/Crop_Field/index.tsx',
+  'src/Arena/Crop_Field/Wheat_Field/index.tsx',
   'src/Characters/Goats/index.tsx',
   'src/Characters/Opossums/index.ts',
   'src/Characters/Opossums/Melissa_Opossum/index.ts',
@@ -592,6 +701,10 @@ function restoreMissingFilesNonDestructively() {
         }
         // Never restore superseded nested Goat Cameo or Goat Farm sub-files when flattened index.tsx is present
         if (isSupersededFlattenedGoatPath(relPath)) {
+          return false;
+        }
+        // Never restore superseded nested Orchard, Farm, Crop Field, or Registry sub-files when flattened index.tsx is present
+        if (isSupersededFlattenedOrchardFarmCropPath(relPath)) {
           return false;
         }
         return !fs.existsSync(path.join(ROOT_DIR, relPath));

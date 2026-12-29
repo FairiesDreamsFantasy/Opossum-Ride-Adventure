@@ -1055,6 +1055,20 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - Reduced functional `src/` count from `5,035` to **4,943** (`-92` files) and total repository files from `5,122` to **5,030** (**-56.5%** cumulative reduction from `11,557`).
   - Recalibrated `MIN_EXPECTED_SRC_FILES = 4600` and added `FLATTENED_GOAT_NAMES`, `isSupersededFlattenedGoatPath()`, and Goat/Goat_Farm critical paths to `scripts/server-sentinel.js`.
 
+---
+
+## 78. Lossless Folder-Retained AST Flattening of Orchard, Farm & Crop Field Arenas + Registry Mirrors (`v0.1.3`)
+- **The Grand Orchard (`src/Arena/The_Grand_Orchard/` & `src/System/Registry/Arena/The_Grand_Orchard/`)**:
+  - Folded `Description/index.ts` and `General/index.tsx` into `src/Arena/The_Grand_Orchard/index.tsx`, relocated and preserved native Python kernel `OrchardCanopySpacing.py` at `src/Arena/The_Grand_Orchard/OrchardCanopySpacing.py`, folded `Cherry_Orchard/C_Plus_Plus/index.ts` into `Cherry_Orchard/index.tsx`, and flattened `src/System/Registry/Arena/The_Grand_Orchard/index.tsx` (`-4` files).
+- **Farm Arena & 6 Remaining Sub-Arenas (`src/Arena/Farm/` & `src/System/Registry/Arena/Farm/`)**:
+  - Folded `Farm/Animations/` and `Farm/Description/` into `src/Arena/Farm/index.tsx`, flattened `Cattle_Farm`, `Chicken_Farm`, `Duck_Farm`, `Goose_Farm`, `Horse_Farm`, and `Sheep_Farm` (`48 → 6` folder-retained `index.tsx` modules, alongside already-flattened `Goat_Farm/` with `PastureHerdBounds.rs`), flattened `src/System/Registry/Arena/Farm/index.tsx` (`-51` files), and rewrote both deep description imports in `src/System/Registry/Description/Arenas/index.ts`.
+- **Crop Field Arena & 12 Crop Sub-Arenas (`src/Arena/Crop_Field/`)**:
+  - Folded `Animations/`, `Description/`, `General/`, and `Sounds/` (`11` helper files) into `src/Arena/Crop_Field/index.tsx` and flattened all 12 crop sub-arenas (`Amaranth_Field`, `Barley_Field`, `Buckwheat_Field`, `Corn_Field`, `Millet_Field`, `Oats_Field`, `Quinoa_Field`, `Rice_Field`, `Rye_Field`, `Sorghum_Field`, `Spelt_Field`, `Wheat_Field`, embedding per-field `README.md` specifications verbatim in top JSDoc headers, `-53` files), leaving all 5 native polyglot kernel folders (`C_Plus_Plus/`, `C_Sharp/`, `Python/`, `Rust/`, `Web_Assembly/`) and `Crop_Field/README.md` strictly intact.
+- **Metrics & Boot Sentinel (`scripts/server-sentinel.js`)**:
+  - Reduced functional `src/` count from `4,943` to **4,835** (`-108` files) and total repository files from `5,030` to **4,922** (**-57.4%** cumulative reduction from `11,557`).
+  - Recalibrated `MIN_EXPECTED_SRC_FILES = 4500`, added `FLATTENED_FARM_SUB_ARENAS`, `FLATTENED_FARM_HELPERS`, `FLATTENED_CROP_SUB_ARENAS`, `FLATTENED_CROP_HELPERS`, `isSupersededFlattenedOrchardFarmCropPath()`, and Orchard/Farm/Crop Field critical paths to `scripts/server-sentinel.js`.
+
+
 
 
 
