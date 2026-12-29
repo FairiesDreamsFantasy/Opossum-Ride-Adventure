@@ -119,8 +119,25 @@ if (fs.existsSync(lowercaseDistAssets) && fs.existsSync(path.join(ROOT_DIR, 'dis
   console.log('🧹 [Sentinel] Removed lowercase shadow directory: dist/assets');
 }
 
-// 2. Detect container wake-up truncation across critical source modules & total src/ file floor
-const MIN_EXPECTED_SRC_FILES = 10000;
+// 2. Detect container wake-up truncation across critical source modules & functional src/ file floor
+// Counts non-AGENTS.md functional source files (~5,995 files) under the 14-shield Strategic Tiered Architecture.
+const MIN_EXPECTED_SRC_FILES = 5500;
+const STRATEGIC_AGENTS_SHIELDS = new Set([
+  'AGENTS.md',
+  'scripts/AGENTS.md',
+  'src/AGENTS.md',
+  'src/Arena/AGENTS.md',
+  'src/Characters/AGENTS.md',
+  'src/Levels/AGENTS.md',
+  'src/World/AGENTS.md',
+  'src/System/AGENTS.md',
+  'src/System/AI/AGENTS.md',
+  'src/System/Engine/AGENTS.md',
+  'src/System/Sound/AGENTS.md',
+  'src/System/UI/AGENTS.md',
+  'src/System/Security/AGENTS.md',
+  'src/System/Registry/AGENTS.md'
+]);
 
 const CRITICAL_SOURCE_PATHS = [
   'src/App.tsx',
@@ -177,7 +194,9 @@ function scanSrcIntegrity(dirPath) {
       if (entry.isDirectory()) {
         stack.push(full);
       } else if (entry.isFile()) {
-        count += 1;
+        if (entry.name.toLowerCase() !== 'agents.md') {
+          count += 1;
+        }
         try {
           const stat = fs.statSync(full);
           if (stat.size === 0) {
@@ -272,7 +291,14 @@ function restoreMissingFilesNonDestructively() {
 
     const missingPaths = treeOutput
       .split('\0')
-      .filter((relPath) => relPath.length > 0 && !SHADOW_ARCHIVES.has(relPath) && !fs.existsSync(path.join(ROOT_DIR, relPath)));
+      .filter((relPath) => {
+        if (relPath.length === 0 || SHADOW_ARCHIVES.has(relPath)) return false;
+        // Never re-inflate pruned redundant leaf AGENTS.md files outside the 14 strategic domain shields
+        if (path.basename(relPath).toLowerCase() === 'agents.md' && !STRATEGIC_AGENTS_SHIELDS.has(relPath)) {
+          return false;
+        }
+        return !fs.existsSync(path.join(ROOT_DIR, relPath));
+      });
 
     if (missingPaths.length > 0) {
       execFileSync('git', ['checkout-index', '--stdin', '-z'], {
