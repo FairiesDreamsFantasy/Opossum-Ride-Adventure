@@ -120,10 +120,9 @@ if (fs.existsSync(lowercaseDistAssets) && fs.existsSync(path.join(ROOT_DIR, 'dis
 }
 
 // 2. Detect container wake-up truncation across critical source modules & functional src/ file floor
-// Counts non-AGENTS.md functional source files (~5,185 files) under the 14-shield architecture,
-// the 24 folder-retained flattened Jill Opossums, 8 folder-retained flattened Jack Opossums + Registry,
-// and the 8 folder-retained flattened Riders + Registry.
-const MIN_EXPECTED_SRC_FILES = 5000;
+// Counts non-AGENTS.md functional source files (~5,091 files) under the 14-shield architecture
+// and folder-retained flattened Jill/Jack Opossums, Riders, Monkeys, and Moose (+ Registry mirrors).
+const MIN_EXPECTED_SRC_FILES = 4800;
 const STRATEGIC_AGENTS_SHIELDS = new Set([
   'AGENTS.md',
   'scripts/AGENTS.md',
@@ -190,6 +189,25 @@ const FLATTENED_RIDER_NAMES = new Set([
   'Shannon_White'
 ]);
 
+const FLATTENED_MONKEY_NAMES = new Set([
+  'Colt_Gray',
+  'Jared_Andrews',
+  'Kendra_Curtis'
+]);
+
+const FLATTENED_MOOSE_NAMES = new Set([
+  'Angelica',
+  'Balthazar',
+  'Darrell',
+  'Ethan',
+  'Joseph',
+  'Omarosa',
+  'Payton',
+  'Rebecca',
+  'Susanna-Belili',
+  'Tristan'
+]);
+
 function isSupersededFlattenedJillPath(relPath) {
   const prefix = 'src/Characters/Opossums/';
   if (!relPath.startsWith(prefix)) return false;
@@ -246,6 +264,47 @@ function isSupersededFlattenedRiderPath(relPath) {
   return false;
 }
 
+function isSupersededFlattenedMonkeyPath(relPath) {
+  const bases = [
+    'src/Characters/Monkeys/',
+    'src/System/Registry/Characters/Monkeys/'
+  ];
+  for (const prefix of bases) {
+    if (!relPath.startsWith(prefix)) continue;
+    const remainder = relPath.slice(prefix.length);
+    const slashIdx = remainder.indexOf('/');
+    if (slashIdx <= 0) return false;
+    const folderName = remainder.slice(0, slashIdx);
+    const innerPath = remainder.slice(slashIdx + 1);
+    if (!FLATTENED_MONKEY_NAMES.has(folderName)) return false;
+    if (innerPath === 'index.tsx') return false;
+    const flatIndex = path.join(ROOT_DIR, ...prefix.split('/').filter(Boolean), folderName, 'index.tsx');
+    return fs.existsSync(flatIndex);
+  }
+  return false;
+}
+
+function isSupersededFlattenedMoosePath(relPath) {
+  const bases = [
+    'src/Characters/Deer/Moose/',
+    'src/System/Registry/Characters/Moose/',
+    'src/System/Registry/Characters/Deer/Moose/'
+  ];
+  for (const prefix of bases) {
+    if (!relPath.startsWith(prefix)) continue;
+    const remainder = relPath.slice(prefix.length);
+    const slashIdx = remainder.indexOf('/');
+    if (slashIdx <= 0) return false;
+    const folderName = remainder.slice(0, slashIdx);
+    const innerPath = remainder.slice(slashIdx + 1);
+    if (!FLATTENED_MOOSE_NAMES.has(folderName)) return false;
+    if (innerPath === 'index.tsx') return false;
+    const flatIndex = path.join(ROOT_DIR, ...prefix.split('/').filter(Boolean), folderName, 'index.tsx');
+    return fs.existsSync(flatIndex);
+  }
+  return false;
+}
+
 const CRITICAL_SOURCE_PATHS = [
   'src/App.tsx',
   'src/main.tsx',
@@ -257,6 +316,10 @@ const CRITICAL_SOURCE_PATHS = [
   'src/System/Registry/Characters/Opossums/Compact/Crafted/index.tsx',
   'src/Characters/Riders/index.tsx',
   'src/System/Registry/Characters/Riders/index.tsx',
+  'src/Characters/Monkeys/index.ts',
+  'src/Characters/Monkeys/Colt_Gray/index.tsx',
+  'src/Characters/Deer/Moose/index.ts',
+  'src/Characters/Deer/Moose/Balthazar/index.tsx',
   'src/Levels/index.ts',
   'src/System/UI/index.ts',
   'src/System/UI/Landing_Page/index.tsx',
@@ -420,6 +483,14 @@ function restoreMissingFilesNonDestructively() {
         }
         // Never restore superseded nested Rider / Rider Registry sub-files when flattened <Rider>/index.tsx is present
         if (isSupersededFlattenedRiderPath(relPath)) {
+          return false;
+        }
+        // Never restore superseded nested Monkey / Monkey Registry sub-files when flattened <Monkey>/index.tsx is present
+        if (isSupersededFlattenedMonkeyPath(relPath)) {
+          return false;
+        }
+        // Never restore superseded nested Moose / Moose Registry sub-files when flattened <Moose>/index.tsx is present
+        if (isSupersededFlattenedMoosePath(relPath)) {
           return false;
         }
         return !fs.existsSync(path.join(ROOT_DIR, relPath));

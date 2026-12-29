@@ -1018,5 +1018,19 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - Reduced functional `src/` count from `5,274` to `5,185` (`-89` files) and total repository files from `5,361` to **5,272** (**-54.4%** cumulative reduction from `11,557`).
   - Updated `isSupersededFlattenedJillPath()` for folder-retained `<Jill>/index.ts`, added `FLATTENED_JACK_NAMES` + `isSupersededFlattenedJackPath()`, and updated `CRITICAL_SOURCE_PATHS`.
 
+---
+
+## 75. Lossless Folder-Retained AST Flattening of All 3 Monkey Characters, 10 Moose Characters & Registry Mirrors (`v0.1.3`)
+- **3 Individualized Monkey Characters (`src/Characters/Monkeys/<MonkeyName>/index.tsx`)**:
+  - Consolidated `Colt_Gray`, `Jared_Andrews`, and `Kendra_Curtis` from **29 files across 26 directories** into **3 folder-retained `index.tsx` modules** (`-26` files, `-23` nested subdirs), preserving all palettes, 2D/3D/polygon/pixelation renderers, `Animations` namespace objects, geometries, biographies, and profiles, and rewriting `Jared_Andrews` and `Kendra_Curtis` cross-imports cleanly to `../Colt_Gray`.
+- **10 Individualized Moose Characters (`src/Characters/Deer/Moose/<MooseName>/index.tsx`)**:
+  - Consolidated `Angelica`, `Balthazar`, `Darrell`, `Ethan`, `Joseph`, `Omarosa`, `Payton`, `Rebecca`, `Susanna-Belili`, and `Tristan` from **73 files across 110 directories** into **10 folder-retained `index.tsx` modules** (`-63` files, `-100` nested subdirs), preserving all JSX components, animations, polygons, lore, and Tristan's README/license attributions in top JSDoc headers, and rewriting deep imports in `src/Characters/Deer/Moose/index.ts` to `./Balthazar`.
+- **Matching Registry Mirrors (`src/System/Registry/Characters/{Monkeys,Moose,Deer/Moose}/<Name>/index.tsx`)**:
+  - Scientifically flattened all 8 individual Monkey and Moose Registry folders from **13 files across 13 directories** into **8 folder-retained `index.tsx` modules** (`-5` files, `-5` nested subdirs) with deduplicated imports pointing directly to flattened character modules; left `C_Plus_Plus/`, `Rust/`, `MooseMomentumKernel.py`, `General/`, and `src/System/AI/In-Game/Category/Animal/` untouched.
+- **Metrics & Boot Sentinel (`scripts/server-sentinel.js`)**:
+  - Reduced functional `src/` count from `5,185` to **5,091** (`-94` files) and total repository files from `5,272` to **5,178** (**-55.2%** cumulative reduction from `11,557`).
+  - Recalibrated `MIN_EXPECTED_SRC_FILES = 4800`, added `FLATTENED_MONKEY_NAMES` + `isSupersededFlattenedMonkeyPath()` and `FLATTENED_MOOSE_NAMES` + `isSupersededFlattenedMoosePath()`, and added Monkey/Moose paths to `CRITICAL_SOURCE_PATHS`.
+
+
 
 

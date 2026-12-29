@@ -1,11 +1,13 @@
 /**
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Flattened Scientific Deer/Moose Registry Module: Tristan
  */
 
-import TristanMoose from "../../../../../../Characters/Deer/Moose/Tristan";
-import { TristanMooseGeneral } from "../../../../../../Characters/Deer/Moose/Tristan/General";
+import TristanMoose, { TristanMooseGeneral } from "../../../../../../Characters/Deer/Moose/Tristan";
 
+// --- Source: index.tsx ---
 /**
  * System Registry entry for Tristan the Platinum Oversized Yearling Bull Moose Villain.
  */
@@ -24,4 +26,5 @@ export const SystemRegistryTristanMoose = {
 };
 
 export const TristanMooseRegistry = SystemRegistryTristanMoose;
+
 export default SystemRegistryTristanMoose;

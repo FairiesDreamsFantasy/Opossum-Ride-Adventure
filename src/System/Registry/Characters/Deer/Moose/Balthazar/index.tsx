@@ -1,11 +1,13 @@
 /**
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Flattened Scientific Deer/Moose Registry Module: Balthazar
  */
 
-import BalthazarMoose from "../../../../../../Characters/Deer/Moose/Balthazar";
-import { BalthazarMooseGeneral } from "../../../../../../Characters/Deer/Moose/Balthazar/General";
+import BalthazarMoose, { BalthazarMooseGeneral } from "../../../../../../Characters/Deer/Moose/Balthazar";
 
+// --- Source: index.tsx ---
 /**
  * System Registry entry for Balthazar the Gold Moose Villain.
  */

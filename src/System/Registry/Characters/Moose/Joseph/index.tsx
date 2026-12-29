@@ -1,10 +1,21 @@
 /**
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Flattened Scientific Moose Registry Module: Joseph
  */
 
-import { JosephRegistryGeneral } from "./General";
+// --- Source: General/index.tsx ---
+export const JosephRegistryGeneral = {
+  id: "registry-joseph-moose-general",
+  characterId: "joseph_moose",
+  species: "Alces alces",
+  gender: "Male (Bull)",
+  role: "Opponent / Carrier / Chef",
+  status: "Registered & Verified"
+};
 
+// --- Source: index.tsx ---
 export const JosephMooseRegistry = {
   id: "joseph_moose",
   name: "Joseph",

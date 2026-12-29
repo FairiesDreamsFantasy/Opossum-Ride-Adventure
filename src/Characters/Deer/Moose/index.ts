@@ -6,8 +6,8 @@
 import { MooseGeneral } from "./General";
 import JosephMoose, { JosephCharacterDescription, drawJoseph2D, drawJoseph3D, drawJosephPolygons, drawJosephPixelations } from "./Joseph";
 import BalthazarMoose, { BalthazarCharacterDescription, drawBalthazar2D, drawBalthazarPixelations } from "./Balthazar";
-import { drawBalthazar3D } from "./Balthazar/Animations/3-D";
-import { drawBalthazarPolygons } from "./Balthazar/Animations/Polygons";
+import { drawBalthazar3D } from "./Balthazar";
+import { drawBalthazarPolygons } from "./Balthazar";
 import TristanMoose, {
   TristanCharacterDescription,
   TristanMooseGeneral,
