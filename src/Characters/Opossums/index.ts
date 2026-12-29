@@ -41,11 +41,11 @@ import { OLIVIA_CHIN_DESCRIPTION as oliviaDesc } from "./Olivia_Chin";
 import { RUTH_KONE_REYNOLDS_DESCRIPTION as ruthDesc } from "./Ruth_Kone-Reynolds";
 import { KADY_ROSE_DESCRIPTION as kadyDesc } from "./Kady_Rose";
 import { SANDRA_OPOSSUM_DESCRIPTION as sandraDesc } from "./Sandra_Opossum";
-import { EUGENE_ROSE_DESCRIPTION as eugeneDesc } from "./Eugene_Rose/Description";
+import { EUGENE_ROSE_DESCRIPTION as eugeneDesc } from "./Eugene_Rose";
 import { DAISY_ROSE_DESCRIPTION as daisyDesc } from "./Daisy_Rose";
 import { CALLIE_ROSE_DESCRIPTION as callieDesc } from "./Callie_Rose";
 import { STACEY_JASMIN_DESCRIPTION as staceyDesc } from "./Stacey_Jasmin";
-import { ARNOLD_ROSE_DESCRIPTION as arnoldDesc } from "./Arnold_Rose/Description";
+import { ARNOLD_ROSE_DESCRIPTION as arnoldDesc } from "./Arnold_Rose";
 import {
   IvanOpossum,
   drawIvan2D,
@@ -58,8 +58,8 @@ import {
   drawIsaac3D,
   drawIsaacPolygons
 } from "./Isaac_Opossum";
-import { IVAN_OPOSSUM_DESCRIPTION as ivanDesc } from "./Ivan_Opossum/Description";
-import { ISAAC_OPOSSUM_DESCRIPTION as isaacDesc } from "./Isaac_Opossum/Description";
+import { IVAN_OPOSSUM_DESCRIPTION as ivanDesc } from "./Ivan_Opossum";
+import { ISAAC_OPOSSUM_DESCRIPTION as isaacDesc } from "./Isaac_Opossum";
 import { DaleJasmineOpossum } from "./Dale_Jasmine";
 import { QiJasmineOpossum } from "./Qi_Jasmine";
 import { JamieJasmineOpossum } from "./Jamie_Jasmine";

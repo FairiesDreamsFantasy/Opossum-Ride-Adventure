@@ -120,8 +120,9 @@ if (fs.existsSync(lowercaseDistAssets) && fs.existsSync(path.join(ROOT_DIR, 'dis
 }
 
 // 2. Detect container wake-up truncation across critical source modules & functional src/ file floor
-// Counts non-AGENTS.md functional source files (~5,274 files) under the 14-shield architecture,
-// the 24 flattened finalized crafted Jill Opossums, and the 8 flattened finalized Riders + Registry.
+// Counts non-AGENTS.md functional source files (~5,185 files) under the 14-shield architecture,
+// the 24 folder-retained flattened Jill Opossums, 8 folder-retained flattened Jack Opossums + Registry,
+// and the 8 folder-retained flattened Riders + Registry.
 const MIN_EXPECTED_SRC_FILES = 5000;
 const STRATEGIC_AGENTS_SHIELDS = new Set([
   'AGENTS.md',
@@ -167,6 +168,17 @@ const FLATTENED_JILL_NAMES = new Set([
   'Wanda_Opossum'
 ]);
 
+const FLATTENED_JACK_NAMES = new Set([
+  'Arnold_Rose',
+  'Drake_Kone_Reynolds',
+  'Eugene_Rose',
+  'Isaac_Opossum',
+  'Ivan_Opossum',
+  'Melvin_Qin',
+  'Rudy_Kone-Reynolds',
+  'Safford_Chin'
+]);
+
 const FLATTENED_RIDER_NAMES = new Set([
   'Angela_Blake',
   'Edward',
@@ -185,8 +197,33 @@ function isSupersededFlattenedJillPath(relPath) {
   const slashIdx = remainder.indexOf('/');
   if (slashIdx <= 0) return false;
   const folderName = remainder.slice(0, slashIdx);
+  const innerPath = remainder.slice(slashIdx + 1);
   if (!FLATTENED_JILL_NAMES.has(folderName)) return false;
-  return fs.existsSync(path.join(ROOT_DIR, 'src', 'Characters', 'Opossums', `${folderName}.ts`));
+  if (innerPath === 'index.ts') return false;
+  return fs.existsSync(path.join(ROOT_DIR, 'src', 'Characters', 'Opossums', folderName, 'index.ts'));
+}
+
+function isSupersededFlattenedJackPath(relPath) {
+  const bases = [
+    'src/Characters/Opossums/',
+    'src/System/Registry/Characters/Opossums/Compact/Crafted/'
+  ];
+  for (const prefix of bases) {
+    if (!relPath.startsWith(prefix)) continue;
+    const remainder = relPath.slice(prefix.length);
+    const slashIdx = remainder.indexOf('/');
+    if (slashIdx <= 0) return false;
+    const folderName = remainder.slice(0, slashIdx);
+    const innerPath = remainder.slice(slashIdx + 1);
+    if (!FLATTENED_JACK_NAMES.has(folderName)) return false;
+    const folderAbs = path.join(ROOT_DIR, ...prefix.split('/').filter(Boolean), folderName);
+    const hasIndexTs = fs.existsSync(path.join(folderAbs, 'index.ts'));
+    const hasIndexTsx = fs.existsSync(path.join(folderAbs, 'index.tsx'));
+    if (!hasIndexTs && !hasIndexTsx) return false;
+    if ((hasIndexTs && innerPath === 'index.ts') || (hasIndexTsx && innerPath === 'index.tsx')) return false;
+    return true;
+  }
+  return false;
 }
 
 function isSupersededFlattenedRiderPath(relPath) {
@@ -215,7 +252,9 @@ const CRITICAL_SOURCE_PATHS = [
   'src/index.css',
   'tsconfig.json',
   'src/Characters/Opossums/index.ts',
-  'src/Characters/Opossums/Melissa_Opossum.ts',
+  'src/Characters/Opossums/Melissa_Opossum/index.ts',
+  'src/Characters/Opossums/Drake_Kone_Reynolds/index.ts',
+  'src/System/Registry/Characters/Opossums/Compact/Crafted/index.tsx',
   'src/Characters/Riders/index.tsx',
   'src/System/Registry/Characters/Riders/index.tsx',
   'src/Levels/index.ts',
@@ -371,8 +410,12 @@ function restoreMissingFilesNonDestructively() {
         if (path.basename(relPath).toLowerCase() === 'agents.md' && !STRATEGIC_AGENTS_SHIELDS.has(relPath)) {
           return false;
         }
-        // Never restore legacy nested Jill directories when their flattened flat .ts module is present (Anti-Shadow Invariant)
+        // Never restore superseded nested Jill sub-files when flattened <Jill>/index.ts is present
         if (isSupersededFlattenedJillPath(relPath)) {
+          return false;
+        }
+        // Never restore superseded nested Jack / Jack Registry sub-files when flattened <Jack>/index.ts(x) is present
+        if (isSupersededFlattenedJackPath(relPath)) {
           return false;
         }
         // Never restore superseded nested Rider / Rider Registry sub-files when flattened <Rider>/index.tsx is present

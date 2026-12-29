@@ -33,17 +33,17 @@ import { AIGeneratedOpossum } from "../../../../Characters/Opossums/AI-Generated
 import { CALLIE_ROSE_COLORS } from "../../../../Characters/Opossums/Callie_Rose";
 import { DAISY_ROSE_COLORS } from "../../../../Characters/Opossums/Daisy_Rose";
 import { STACEY_JASMIN_COLORS } from "../../../../Characters/Opossums/Stacey_Jasmin";
-import { ARNOLD_ROSE_COLORS } from "../../../../Characters/Opossums/Arnold_Rose/Animations";
-import { DRAKE_COLOR_PALETTE } from "../../../../Characters/Opossums/Drake_Kone_Reynolds/Animations/Color_Palette";
-import { RUDY_COLOR_PALETTE } from "../../../../Characters/Opossums/Rudy_Kone-Reynolds/Animations/Color_Palette";
-import { EugeneRoseColorPalette } from "../../../../Characters/Opossums/Eugene_Rose/Animations/Color_Palette";
+import { ARNOLD_ROSE_COLORS } from "../../../../Characters/Opossums/Arnold_Rose";
+import { DRAKE_COLOR_PALETTE } from "../../../../Characters/Opossums/Drake_Kone_Reynolds";
+import { RUDY_COLOR_PALETTE } from "../../../../Characters/Opossums/Rudy_Kone-Reynolds";
+import { EugeneRoseColorPalette } from "../../../../Characters/Opossums/Eugene_Rose";
 import { DALE_JASMINE_COLORS } from "../../../../Characters/Opossums/Dale_Jasmine";
 import { QI_JASMINE_COLORS } from "../../../../Characters/Opossums/Qi_Jasmine";
 import { JAMIE_JASMINE_COLORS } from "../../../../Characters/Opossums/Jamie_Jasmine";
 import { JACINTA_OPOSSUM_COLORS } from "../../../../Characters/Opossums/Jacinta_Opossum";
 import { CAMRYN_OPOSSUM_COLORS } from "../../../../Characters/Opossums/Camryn_Opossum";
-import { MelvinQinProfile } from "../../../../Characters/Opossums/Melvin_Qin/profile";
-import { SaffordChinProfile } from "../../../../Characters/Opossums/Safford_Chin/profile";
+import { MelvinQinProfile } from "../../../../Characters/Opossums/Melvin_Qin";
+import { SaffordChinProfile } from "../../../../Characters/Opossums/Safford_Chin";
 
 export type CoatPatternKind =
   | "none"

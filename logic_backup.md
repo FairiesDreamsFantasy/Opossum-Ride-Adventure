@@ -1005,4 +1005,18 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - Reduced functional `src/` count from `5,363` to `5,274` (`-89` files) and total repository files from `5,450` to `5,361` (**-53.6%** cumulative reduction from `11,557`).
   - Added `FLATTENED_RIDER_NAMES` and `isSupersededFlattenedRiderPath()` to `scripts/server-sentinel.js` plus `src/Characters/Riders/index.tsx` and `src/System/Registry/Characters/Riders/index.tsx` to `CRITICAL_SOURCE_PATHS`.
 
+---
+
+## 74. Unified Folder-Retained Flattening of All 8 Jack Opossums, Jack Registry & 24 Jill Opossums (`v0.1.3`)
+- **24 Finalized Jill Opossums (`src/Characters/Opossums/<JillName>/index.ts`)**:
+  - Moved all 24 standalone flat Jill `.ts` modules into dedicated folder-retained `<JillName>/index.ts` files, adjusting all **76 internal relative imports** via exact TypeScript AST spans (`../../` → `../../../`) and removing the old sibling `.ts` files under the Anti-Shadow File Invariant.
+- **8 Finalized Jack Opossums (`src/Characters/Opossums/<JackName>/index.ts(x)`)**:
+  - Losslessly flattened all 8 Jack Opossums (`Arnold_Rose`, `Drake_Kone_Reynolds`, `Eugene_Rose` [`.tsx` preserving its 2 JSX components], `Isaac_Opossum`, `Ivan_Opossum`, `Melvin_Qin`, `Rudy_Kone-Reynolds`, `Safford_Chin`) from **82 files across 69 directories** into **8 folder-retained flat modules** (`-74` files, `-61` nested subdirs), embedding each Jack's `README.md` specification verbatim in the top JSDoc header and retaining 100% of palettes, dimensions, animations, bark/synthesizer audio functions, and lore.
+- **8 Jack Registry Mirrors (`src/System/Registry/Characters/Opossums/Compact/Crafted/<JackName>/index.ts(x)`) & Deep Imports**:
+  - Flattened the 8 Jack Registry folders from **23 files across 23 directories** into **8 folder-retained modules** (`-15` files, `-15` nested subdirs) and rewrote all **14 external deep Jack imports across 5 files** (`Opossums/index.ts`, `CraftedOpossumRenderKernel.ts`, `Passel/Kone-Reynolds/Rudy`, `Passel/Rose/Arnold`, `Opossum_Selection_Screen/Main`).
+- **Metrics & Boot Sentinel (`scripts/server-sentinel.js`)**:
+  - Reduced functional `src/` count from `5,274` to `5,185` (`-89` files) and total repository files from `5,361` to **5,272** (**-54.4%** cumulative reduction from `11,557`).
+  - Updated `isSupersededFlattenedJillPath()` for folder-retained `<Jill>/index.ts`, added `FLATTENED_JACK_NAMES` + `isSupersededFlattenedJackPath()`, and updated `CRITICAL_SOURCE_PATHS`.
+
+
 
