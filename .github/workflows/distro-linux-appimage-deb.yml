@@ -20,13 +20,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arch_label: "x86_64 (AMD/Intel PC & Linux Mint MATE)"
+          - arch_label: "x86_64 (AMD/Intel PC, Linux Mint MATE & Chrome OS Crostini)"
             deb_arch: amd64
             appimage_arch: x86_64
+            canonical_appimage_arch: x86_64
             runtime_url: "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64"
-          - arch_label: "ARM64 (Raspberry Pi 3/4/5/400/500)"
+          - arch_label: "ARM64 (Raspberry Pi 3/4/5/400/500 & ARM Chromebooks)"
             deb_arch: arm64
             appimage_arch: aarch64
+            canonical_appimage_arch: arm64
             runtime_url: "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-aarch64"
 
     steps:
@@ -102,8 +104,10 @@ jobs:
                 exec "$candidate" \
                   --app="file://${APP_HTML}" \
                   --force-renderer-accessibility \
-                  --enable-speech-dispatcher \
+                  --autoplay-policy=no-user-gesture-required \
+                  --lang=en-GB \
                   --js-flags="--max-old-space-size=512" \
+                  --window-size=1920,1080 \
                   --start-maximized
               else
                 exec "$candidate" "file://${APP_HTML}"
@@ -138,7 +142,7 @@ jobs:
           Architecture: ${{ matrix.deb_arch }}
           Installed-Size: ${INSTALLED_KB}
           Depends: bash, speech-dispatcher
-          Recommends: chromium | chromium-browser | firefox, orca, pipewire | pulseaudio
+          Recommends: chromium | chromium-browser | firefox, orca, pipewire | pulseaudio, espeak-ng, speech-dispatcher-espeak-ng
           Maintainer: Fairies Dreams & Fantasy <info@fairiesdreamsfantasy.com>
           Description: Opossum Ride Adventure — DRM-Free Offline Edition
            Accessible 3D retro arcade game supporting Orca (Insert+S preserved),
@@ -147,7 +151,7 @@ jobs:
           EOF
 
           mkdir -p release-artifacts
-          DEB_OUT="release-artifacts/opossum-ride-adventure_${VERSION}_${{ matrix.deb_arch }}.deb"
+          DEB_OUT="release-artifacts/Opossum_Ride_Adventure_${{ matrix.deb_arch }}.deb"
           dpkg-deb --build --root-owner-group "${DEB_ROOT}" "${DEB_OUT}"
           dpkg-deb --info "${DEB_OUT}"
           dpkg-deb --contents "${DEB_OUT}" | head -n 30
@@ -186,8 +190,10 @@ jobs:
                 exec "$candidate" \
                   --app="file://${APP_HTML}" \
                   --force-renderer-accessibility \
-                  --enable-speech-dispatcher \
+                  --autoplay-policy=no-user-gesture-required \
+                  --lang=en-GB \
                   --js-flags="--max-old-space-size=512" \
+                  --window-size=1920,1080 \
                   --start-maximized
               else
                 exec "$candidate" "file://${APP_HTML}"
@@ -205,7 +211,7 @@ jobs:
           curl -fSL "${{ matrix.runtime_url }}" -o "runtime-${{ matrix.appimage_arch }}"
           chmod +x "runtime-${{ matrix.appimage_arch }}"
 
-          APPIMAGE_OUT="release-artifacts/Opossum_Ride_Adventure-${VERSION}-${{ matrix.appimage_arch }}.AppImage"
+          APPIMAGE_OUT="release-artifacts/Opossum_Ride_Adventure_${{ matrix.canonical_appimage_arch }}.AppImage"
           ARCH="${{ matrix.appimage_arch }}" ./appimagetool.AppImage \
             --appimage-extract-and-run \
             --runtime-file "runtime-${{ matrix.appimage_arch }}" \

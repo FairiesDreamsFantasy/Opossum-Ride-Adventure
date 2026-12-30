@@ -107,6 +107,7 @@ export interface MenuBarComponentProps {
   piratedScreenshotUnlocked?: boolean;
   onLoadSavedArena?: (arena: any) => void;
   onReturnToLandingPage?: () => void;
+  onCloseOfflineMenuBar?: () => void;
   hideReturnInInnerBar?: boolean;
   visualHudInfo?: {
     riderLine: string;

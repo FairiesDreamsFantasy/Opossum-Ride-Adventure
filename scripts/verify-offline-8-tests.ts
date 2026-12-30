@@ -21,6 +21,11 @@ import {
   OFFLINE_DISTRO_DEFAULTS,
   isOfflineDistroMode
 } from "../src/System/Utilities/offlineDistro";
+import {
+  selectPreferredEnglishRPFemaleVoice,
+  shouldPrioritizeEnglishRP,
+  splitSpeechIntoChunks
+} from "../src/System/Sound/TTS/WebSpeechEngine";
 
 interface TestResult {
   id: number;
@@ -105,24 +110,33 @@ try {
   assert(playAreaSrc.includes("useState<boolean>(() => offlineDistro)"), "showVisualHUD does not default to offlineDistro.");
   assert(playAreaSrc.includes("const [offlineMenuBarVisible, setOfflineMenuBarVisible] = useState<boolean>(false)"), "offlineMenuBarVisible must default false.");
   assert(playAreaSrc.includes('e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && (e.key === "F" || e.key === "f")'), "Alt+Shift+F menu bar toggle missing.");
+  assert(playAreaSrc.includes("e.stopImmediatePropagation();"), "Alt+Shift+F must stopImmediatePropagation to prevent focus theft.");
+  assert(playAreaSrc.includes("const focusGameCanvas = React.useCallback"), "Deterministic focusGameCanvas helper missing.");
+  assert(playAreaSrc.includes('role="application"') && playAreaSrc.includes('id="Game_Canvas"'), "Canvas must expose role=application & id=Game_Canvas for screen-reader focus.");
   assert(playAreaSrc.includes("const showHeader = !offlineDistro"), "Play Area header not suppressed in offline mode.");
-  assert(playAreaSrc.includes("{(!offlineDistro || offlineMenuBarVisible) && activeMenuBar}"), "Menu bar not gated by Alt+Shift+F in offline mode.");
+  assert(playAreaSrc.includes("{(!offlineDistro || offlineMenuBarVisible) && (") && playAreaSrc.includes("{activeMenuBar}"), "Menu bar not gated by Alt+Shift+F in offline mode.");
+  assert(playAreaSrc.includes("{(offlineDistro || currentTheme !== \"storybook\") && ("), "Top HUD placement not enforced in offline mode.");
   assert(playAreaSrc.includes("{!offlineDistro && statusFeedComponent}"), "StatusFeed not omitted in offline mode.");
+  assert(menuBarSrc.includes("if (offlineDistro) return;"), "CraftedMenuBar must yield Alt+Shift+F focus handling to PlayArea in offline mode.");
   assert(menuBarSrc.includes('id="Offline_Return_To_Landing_Button"'), "Far-left Offline Return to Landing Page button missing.");
   assert(menuBarSrc.includes("{!offlineDistro && (") && menuBarSrc.includes("Feed Log:"), "Feed Log toggle not omitted in offline CraftedMenuBar.");
   assert(classicBarSrc.includes("{!isOfflineDistroMode() && (") && classicBarSrc.includes("FEED:"), "FEED toggle not omitted in offline ClassicMenuBar.");
   assert(landingSrc.includes("{!offlineDistro && (\n        <nav id=\"Navigation\""), "Navigation bar not omitted on offline Landing Page.");
   assert(landingSrc.includes('id="Insert_AI_Button"'), "Optional Insert AI button missing on Landing Page.");
   assert(appSrc.includes("offlineDistro ? GameState.PLAYING : GameState.INTERSTITIAL"), "Interstitial ad bypass missing in App.tsx.");
+  const storybookSrc = readUtf8("src/System/UI/Play_Area/Theme/Storybook/index.tsx");
+  assert(playAreaSrc.includes('borderWidth: offlineDistro ? "0px" :'), "Offline Game_Canvas_Container must be borderless edge-to-edge.");
+  assert(storybookSrc.includes("isOfflineDistroMode()"), "ThemeStorybook must expand full-screen in offline mode.");
+  assert(fs.existsSync(path.resolve(".github/workflows/distro-chromeos.yml")), "Chrome OS distro workflow missing.");
 
   record(
     2,
-    "Play Area Layout, Alt+Shift+F, Visual HUD Default & Feed Removal",
+    "Play Area Layout, DOM Focus, Alt+Shift+F, Top HUD & Feed Removal",
     true,
-    "Header hidden, menu bar hidden until Alt+Shift+F, far-left Return to Landing Page present, Visual HUD ON by default, StatusFeed & Feed toggle omitted, ads bypassed."
+    "Header hidden, menu bar hidden until Alt+Shift+F with deterministic canvas focus retention, top HUD balanced, zero extra wording below canvas, Visual HUD ON by default, ads bypassed, Chrome OS workflow present."
   );
 } catch (err: any) {
-  record(2, "Play Area Layout, Alt+Shift+F, Visual HUD Default & Feed Removal", false, err.message);
+  record(2, "Play Area Layout, DOM Focus, Alt+Shift+F, Top HUD & Feed Removal", false, err.message);
 }
 
 // ============================================================================
@@ -169,15 +183,91 @@ try {
   assert(!/key\s*===\s*["']Insert["']/i.test(webSpeechSrc), "WebSpeechEngine must NEVER intercept Insert key (reserved for Orca).");
   assert(webSpeechSrc.includes('e.key === "Control"'), "Global Ctrl speech-stop missing in WebSpeechEngine.");
   assert(ttsStateSrc.includes("MAX_ACTIVE_TTS_VOICES") && ttsStateSrc.includes("UTTERANCE_CACHE_MAX_SIZE"), "Bounded TTS audio/cache caps missing.");
+  assert(playAreaSrc.includes("speakWords(welcomeMessage, true, { priority: true })"), "Level 0 Welcome message must use priority TTS delivery so it is never skipped.");
+
+  // Verify ZERO deprecated --enable-speech-dispatcher flags remain in any distro workflow
+  const workflowFiles = fs
+    .readdirSync(path.resolve(".github/workflows"))
+    .filter((f) => f.startsWith("distro-") && f.endsWith(".yml"));
+  for (const wf of workflowFiles) {
+    const wfContent = readUtf8(path.join(".github/workflows", wf));
+    assert(
+      !wfContent.includes("--enable-speech-dispatcher"),
+      `Deprecated --enable-speech-dispatcher flag found in .github/workflows/${wf}`
+    );
+  }
+  const isoWorkflowSrc = readUtf8(".github/workflows/distro-debian-and-mint-iso.yml");
+  assert(
+    isoWorkflowSrc.includes("0100-opossum-english-rp-speech.hook.chroot") &&
+      isoWorkflowSrc.includes('DefaultLanguage "en-gb-x-rp"') &&
+      isoWorkflowSrc.includes('DefaultVoiceType "FEMALE1"'),
+    "Special Linux Live ISO English RP Female speech-dispatcher hook missing in distro-debian-and-mint-iso.yml."
+  );
+
+  // Verify browser/distro-specific TTS prioritization policy
+  assert(
+    shouldPrioritizeEnglishRP({
+      userAgent: "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
+      distroTarget: "offline-html"
+    }) === true,
+    "Firefox must strictly prioritize English RP."
+  );
+  assert(
+    shouldPrioritizeEnglishRP({
+      userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+      distroTarget: "linux-appimage"
+    }) === true,
+    "Linux AppImage must strictly prioritize English RP."
+  );
+  assert(
+    shouldPrioritizeEnglishRP({
+      userAgent: "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+      distroTarget: "chromeos"
+    }) === false,
+    "Chrome OS should preserve native Google Chrome default female voice when no UK RP female voice is present."
+  );
+
+  // Verify Firefox / AppImage / Linux ISO selects English RP Female
+  const mockVoices = [
+    { name: "English (America) Male", lang: "en-US", voiceURI: "en-us+m1", localService: true, default: true },
+    { name: "Google US English Female", lang: "en-US", voiceURI: "Google US English Female", localService: false, default: false },
+    { name: "English (Great Britain) Male", lang: "en-GB", voiceURI: "en-gb-x-rp+m1", localService: true, default: false },
+    { name: "English (Received Pronunciation) Female", lang: "en-GB", voiceURI: "en-gb-x-rp+f2", localService: true, default: false }
+  ] as unknown as SpeechSynthesisVoice[];
+  const chosenRPVoice = selectPreferredEnglishRPFemaleVoice(mockVoices, {
+    userAgent: "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
+    distroTarget: "linux-appimage"
+  });
+  assert(chosenRPVoice?.voiceURI === "en-gb-x-rp+f2", `Expected English RP Female voice, got: ${chosenRPVoice?.name}`);
+
+  // Verify Google Chrome on Linux / Chrome OS preserves native default female voice when no UK RP female is installed
+  const chromeDefaultVoices = [
+    { name: "Google US English", lang: "en-US", voiceURI: "Google US English", localService: false, default: true },
+    { name: "English (Great Britain) Male", lang: "en-GB", voiceURI: "en-gb-x-rp+m1", localService: true, default: false }
+  ] as unknown as SpeechSynthesisVoice[];
+  const chosenChromeVoice = selectPreferredEnglishRPFemaleVoice(chromeDefaultVoices, {
+    userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+    distroTarget: "chromeos"
+  });
+  assert(
+    chosenChromeVoice?.voiceURI === "Google US English",
+    `Expected Chrome native default female voice, got: ${chosenChromeVoice?.name}`
+  );
+
+  // Verify long Welcome message splits cleanly into sentence chunks for Linux speech-dispatcher
+  const sampleWelcome =
+    "Welcome to Opossum Ride Adventure by Fairies Dreams and Fantasy. Press Control at any time to stop speech. You are riding Melissa Opossum inside the grand manor foyer facing North. Explore the four thousand by four thousand foot foyer and head toward the double doors.";
+  const chunks = splitSpeechIntoChunks(sampleWelcome, 160);
+  assert(chunks.length >= 2 && chunks.every((c) => c.length <= 160), "Long welcome narration failed safe chunking for speech-dispatcher.");
 
   record(
     4,
-    "Audio & Screen-Reader Separation (Shift-Z-Z / Ctrl / Orca Insert+S)",
+    "Audio, English RP Female TTS, Linux ISO Speech Hook & Zero Deprecated Flags",
     true,
-    "Shift-Z-Z double-tap verified, Ctrl stop verified, Insert key 100% untouched for Orca, audio/TTS pools strictly bounded."
+    `Zero --enable-speech-dispatcher flags, Linux ISO RP hook verified, Firefox/AppImage RP Female (${chosenRPVoice?.name}) & Chrome/ChromeOS native female (${chosenChromeVoice?.name}) verified, ${chunks.length}-chunk Welcome delivery, Shift-Z-Z & Ctrl verified, Insert untouched for Orca.`
   );
 } catch (err: any) {
-  record(4, "Audio & Screen-Reader Separation (Shift-Z-Z / Ctrl / Orca Insert+S)", false, err.message);
+  record(4, "Audio, English RP Female TTS & Screen-Reader Separation", false, err.message);
 }
 
 // ============================================================================

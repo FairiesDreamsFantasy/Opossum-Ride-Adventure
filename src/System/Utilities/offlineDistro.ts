@@ -15,6 +15,7 @@
 export type DistroTargetKind =
   | "web-online"
   | "offline-html"
+  | "chromeos"
   | "linux-appimage"
   | "linux-deb"
   | "linux-debian-iso"
@@ -30,27 +31,43 @@ declare global {
   }
 }
 
-function readEnvFlag(key: string): string {
+function readOfflineDistroEnvFlag(): string {
   try {
-    const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> })?.env;
-    if (metaEnv && typeof metaEnv[key] === "string") {
-      return metaEnv[key] as string;
+    // Static property access ensures Vite define replaces import.meta.env.VITE_OFFLINE_DISTRO reliably
+    const staticVal = (import.meta as unknown as { env?: { VITE_OFFLINE_DISTRO?: string } })?.env?.VITE_OFFLINE_DISTRO;
+    if (typeof staticVal === "string" && staticVal.length > 0) {
+      return staticVal;
     }
   } catch {
-    // Non-Vite runtime (Node/CLI/CJS verification)
+    // Non-Vite runtime
   }
-  if (typeof process !== "undefined" && process.env && typeof process.env[key] === "string") {
-    return process.env[key] as string;
+  if (typeof process !== "undefined" && process.env && typeof process.env.VITE_OFFLINE_DISTRO === "string") {
+    return process.env.VITE_OFFLINE_DISTRO;
+  }
+  return "";
+}
+
+function readDistroTargetEnvFlag(): string {
+  try {
+    const staticVal = (import.meta as unknown as { env?: { VITE_DISTRO_TARGET?: string } })?.env?.VITE_DISTRO_TARGET;
+    if (typeof staticVal === "string" && staticVal.length > 0) {
+      return staticVal;
+    }
+  } catch {
+    // Non-Vite runtime
+  }
+  if (typeof process !== "undefined" && process.env && typeof process.env.VITE_DISTRO_TARGET === "string") {
+    return process.env.VITE_DISTRO_TARGET;
   }
   return "";
 }
 
 /**
  * Returns true when running in an offline distribution build (discs, disks, local HTML/JS/CSS,
- * AppImage, .deb, FreeDOS, EverDrive) or opened directly via file:// protocol.
+ * Chrome OS, AppImage, .deb, FreeDOS, EverDrive) or opened directly via file:// protocol.
  */
 export function isOfflineDistroMode(): boolean {
-  if (readEnvFlag("VITE_OFFLINE_DISTRO").toLowerCase() === "true") {
+  if (readOfflineDistroEnvFlag().toLowerCase() === "true") {
     return true;
   }
   if (typeof window !== "undefined") {
@@ -68,7 +85,7 @@ export function isOfflineDistroMode(): boolean {
  * Resolves the active distribution target identifier.
  */
 export function getDistroTarget(): DistroTargetKind {
-  const envTarget = readEnvFlag("VITE_DISTRO_TARGET") as DistroTargetKind;
+  const envTarget = readDistroTargetEnvFlag() as DistroTargetKind;
   if (envTarget) {
     return envTarget;
   }

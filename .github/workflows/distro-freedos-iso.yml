@@ -115,7 +115,7 @@ jobs:
           mkdir -p release-artifacts
 
           # 1. Build 1.44 MB 3.5" Floppy Disk Image (FAT12)
-          FLOPPY_IMG="release-artifacts/Opossum_Ride_Adventure_FreeDOS_1440K_v${VERSION}.img"
+          FLOPPY_IMG="release-artifacts/Opossum_Ride_Adventure_FreeDOS_1440K.img"
           mkfs.fat -C -F 12 "${FLOPPY_IMG}" 1440
           mmd -i "${FLOPPY_IMG}" ::/OPOSSUM
           mcopy -i "${FLOPPY_IMG}" "${DOS_STAGE}/OPOSSUM/ORA.EXE" ::/OPOSSUM/ORA.EXE
@@ -127,10 +127,10 @@ jobs:
           cp "${FLOPPY_IMG}" "${DOS_STAGE}/BOOT/ORA1440.IMG"
 
           # 2. Build FDNPKG-Compatible ZIP Package
-          (cd "${DOS_STAGE}" && zip -r "../release-artifacts/OPOSSUM_FREEDOS_v${VERSION}.zip" OPOSSUM APPINFO FDAUTO.BAT)
+          (cd "${DOS_STAGE}" && zip -r "../release-artifacts/Opossum_Ride_Adventure_FreeDOS.zip" OPOSSUM APPINFO FDAUTO.BAT)
 
           # 3. Build FreeDOS Live CD/DVD/BD ISO-9660 Image (El Torito floppy emulation + Joliet LFN + 8.3 fallback)
-          ISO_OUT="release-artifacts/Opossum_Ride_Adventure_FreeDOS_v${VERSION}.iso"
+          ISO_OUT="release-artifacts/Opossum_Ride_Adventure_FreeDOS.iso"
           xorriso -as mkisofs \
             -iso-level 3 \
             -volid "ORA_FREEDOS" \
