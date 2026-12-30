@@ -92,22 +92,22 @@ export const HUD: React.FC<HUDProps> = ({
         id="Dashboard_Panel"
         className={
           offlineDistro
-            ? `flex flex-wrap items-center justify-between gap-4 bg-zinc-950/95 px-4 py-1.5 border-b border-green-900 font-mono text-green-300 w-full shadow-md ${textSizeClass}`
+            ? `flex flex-wrap items-center justify-between gap-4 bg-black/95 px-4 py-1 border-b border-green-900/70 font-mono tabular-nums text-green-300 w-full ${textSizeClass}`
             : `flex flex-wrap items-center gap-4 bg-zinc-950/80 px-4 py-2 rounded-md border border-green-900 font-mono text-green-300 w-full md:w-auto shadow-md ${textSizeClass}`
         }
       >
         <div>
           LEVEL: <span className="text-white font-bold">{currentLevelId}</span>
         </div>
-        <div className="border-l border-green-900 h-4" />
+        <div className="border-l border-green-900/70 h-3.5" />
         <div>
           DISTANCE: <span className="text-white font-bold">{Measured_Distance_Value(playerZ)} / {Measured_Distance_Value(currentLevel.targetDistance)}</span>
         </div>
-        <div className="border-l border-green-900 h-4" />
+        <div className="border-l border-green-900/70 h-3.5" />
         <div>
           SCORE: <span className="text-white font-bold">{score}</span>
         </div>
-        <div className="border-l border-green-900 h-4" />
+        <div className="border-l border-green-900/70 h-3.5" />
         <div>
           {getEdibleItemName(currentLevelId).toUpperCase()}: <span className="text-green-200 font-bold">{ticksEaten}</span>
         </div>

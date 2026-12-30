@@ -23,6 +23,7 @@ export {
   isCloudChannelBusy
 } from "./CloudAudioPipeline";
 export {
+  shouldPrioritizeEnglishRP,
   selectPreferredEnglishRPFemaleVoice,
   splitSpeechIntoChunks,
   drainNextQueuedSpeech,
@@ -33,7 +34,7 @@ export {
   stopSpeaking,
   registerSpeechInterruptShortcut
 } from "./WebSpeechEngine";
-export type { SpeakWordsOptions } from "./WebSpeechEngine";
+export type { SpeakWordsOptions, VoiceSelectionContext } from "./WebSpeechEngine";
 export {
   canSpeakAnimalNarrative,
   recordAnimalNarrativeSpoken,

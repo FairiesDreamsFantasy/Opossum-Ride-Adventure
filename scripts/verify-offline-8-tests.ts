@@ -23,6 +23,7 @@ import {
 } from "../src/System/Utilities/offlineDistro";
 import {
   selectPreferredEnglishRPFemaleVoice,
+  shouldPrioritizeEnglishRP,
   splitSpeechIntoChunks
 } from "../src/System/Sound/TTS/WebSpeechEngine";
 
@@ -123,6 +124,9 @@ try {
   assert(landingSrc.includes("{!offlineDistro && (\n        <nav id=\"Navigation\""), "Navigation bar not omitted on offline Landing Page.");
   assert(landingSrc.includes('id="Insert_AI_Button"'), "Optional Insert AI button missing on Landing Page.");
   assert(appSrc.includes("offlineDistro ? GameState.PLAYING : GameState.INTERSTITIAL"), "Interstitial ad bypass missing in App.tsx.");
+  const storybookSrc = readUtf8("src/System/UI/Play_Area/Theme/Storybook/index.tsx");
+  assert(playAreaSrc.includes('borderWidth: offlineDistro ? "0px" :'), "Offline Game_Canvas_Container must be borderless edge-to-edge.");
+  assert(storybookSrc.includes("isOfflineDistroMode()"), "ThemeStorybook must expand full-screen in offline mode.");
   assert(fs.existsSync(path.resolve(".github/workflows/distro-chromeos.yml")), "Chrome OS distro workflow missing.");
 
   record(
@@ -181,15 +185,74 @@ try {
   assert(ttsStateSrc.includes("MAX_ACTIVE_TTS_VOICES") && ttsStateSrc.includes("UTTERANCE_CACHE_MAX_SIZE"), "Bounded TTS audio/cache caps missing.");
   assert(playAreaSrc.includes("speakWords(welcomeMessage, true, { priority: true })"), "Level 0 Welcome message must use priority TTS delivery so it is never skipped.");
 
-  // Verify English RP (en-GB) Female default voice selection
+  // Verify ZERO deprecated --enable-speech-dispatcher flags remain in any distro workflow
+  const workflowFiles = fs
+    .readdirSync(path.resolve(".github/workflows"))
+    .filter((f) => f.startsWith("distro-") && f.endsWith(".yml"));
+  for (const wf of workflowFiles) {
+    const wfContent = readUtf8(path.join(".github/workflows", wf));
+    assert(
+      !wfContent.includes("--enable-speech-dispatcher"),
+      `Deprecated --enable-speech-dispatcher flag found in .github/workflows/${wf}`
+    );
+  }
+  const isoWorkflowSrc = readUtf8(".github/workflows/distro-debian-and-mint-iso.yml");
+  assert(
+    isoWorkflowSrc.includes("0100-opossum-english-rp-speech.hook.chroot") &&
+      isoWorkflowSrc.includes('DefaultLanguage "en-gb-x-rp"') &&
+      isoWorkflowSrc.includes('DefaultVoiceType "FEMALE1"'),
+    "Special Linux Live ISO English RP Female speech-dispatcher hook missing in distro-debian-and-mint-iso.yml."
+  );
+
+  // Verify browser/distro-specific TTS prioritization policy
+  assert(
+    shouldPrioritizeEnglishRP({
+      userAgent: "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
+      distroTarget: "offline-html"
+    }) === true,
+    "Firefox must strictly prioritize English RP."
+  );
+  assert(
+    shouldPrioritizeEnglishRP({
+      userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+      distroTarget: "linux-appimage"
+    }) === true,
+    "Linux AppImage must strictly prioritize English RP."
+  );
+  assert(
+    shouldPrioritizeEnglishRP({
+      userAgent: "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+      distroTarget: "chromeos"
+    }) === false,
+    "Chrome OS should preserve native Google Chrome default female voice when no UK RP female voice is present."
+  );
+
+  // Verify Firefox / AppImage / Linux ISO selects English RP Female
   const mockVoices = [
     { name: "English (America) Male", lang: "en-US", voiceURI: "en-us+m1", localService: true, default: true },
     { name: "Google US English Female", lang: "en-US", voiceURI: "Google US English Female", localService: false, default: false },
     { name: "English (Great Britain) Male", lang: "en-GB", voiceURI: "en-gb-x-rp+m1", localService: true, default: false },
     { name: "English (Received Pronunciation) Female", lang: "en-GB", voiceURI: "en-gb-x-rp+f2", localService: true, default: false }
   ] as unknown as SpeechSynthesisVoice[];
-  const chosenVoice = selectPreferredEnglishRPFemaleVoice(mockVoices);
-  assert(chosenVoice?.voiceURI === "en-gb-x-rp+f2", `Expected English RP Female voice, got: ${chosenVoice?.name}`);
+  const chosenRPVoice = selectPreferredEnglishRPFemaleVoice(mockVoices, {
+    userAgent: "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
+    distroTarget: "linux-appimage"
+  });
+  assert(chosenRPVoice?.voiceURI === "en-gb-x-rp+f2", `Expected English RP Female voice, got: ${chosenRPVoice?.name}`);
+
+  // Verify Google Chrome on Linux / Chrome OS preserves native default female voice when no UK RP female is installed
+  const chromeDefaultVoices = [
+    { name: "Google US English", lang: "en-US", voiceURI: "Google US English", localService: false, default: true },
+    { name: "English (Great Britain) Male", lang: "en-GB", voiceURI: "en-gb-x-rp+m1", localService: true, default: false }
+  ] as unknown as SpeechSynthesisVoice[];
+  const chosenChromeVoice = selectPreferredEnglishRPFemaleVoice(chromeDefaultVoices, {
+    userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+    distroTarget: "chromeos"
+  });
+  assert(
+    chosenChromeVoice?.voiceURI === "Google US English",
+    `Expected Chrome native default female voice, got: ${chosenChromeVoice?.name}`
+  );
 
   // Verify long Welcome message splits cleanly into sentence chunks for Linux speech-dispatcher
   const sampleWelcome =
@@ -199,9 +262,9 @@ try {
 
   record(
     4,
-    "Audio, English RP Female TTS & Screen-Reader Separation",
+    "Audio, English RP Female TTS, Linux ISO Speech Hook & Zero Deprecated Flags",
     true,
-    `English RP Female default voice (${chosenVoice?.name}) + ${chunks.length}-chunk Welcome delivery verified, Shift-Z-Z & Ctrl verified, Insert key untouched for Orca.`
+    `Zero --enable-speech-dispatcher flags, Linux ISO RP hook verified, Firefox/AppImage RP Female (${chosenRPVoice?.name}) & Chrome/ChromeOS native female (${chosenChromeVoice?.name}) verified, ${chunks.length}-chunk Welcome delivery, Shift-Z-Z & Ctrl verified, Insert untouched for Orca.`
   );
 } catch (err: any) {
   record(4, "Audio, English RP Female TTS & Screen-Reader Separation", false, err.message);

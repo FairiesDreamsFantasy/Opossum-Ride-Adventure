@@ -6,6 +6,7 @@
  */
 
 import React from "react";
+import { isOfflineDistroMode } from "../../../../Utilities/offlineDistro";
 
 // --- Source: General/index.tsx ---
 export const ThemeStorybookGeneral = {
@@ -20,6 +21,16 @@ export interface ThemeStorybookProps {
 }
 
 export const ThemeStorybook: React.FC<ThemeStorybookProps> = ({ children }) => {
+  const offlineDistro = isOfflineDistroMode();
+
+  if (offlineDistro) {
+    return (
+      <div id="Theme_Storybook_Layout" className="w-full h-screen bg-[#fdf6e3] text-[#332211] font-serif flex flex-col relative overflow-hidden">
+        {children}
+      </div>
+    );
+  }
+
   return (
     <div id="Theme_Storybook_Layout" className="w-full h-screen bg-[#3d2712] text-[#332211] font-serif flex flex-col relative overflow-hidden">
       {/* Wooden Reading Table Desk Texture Background */}

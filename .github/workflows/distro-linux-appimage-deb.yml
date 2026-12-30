@@ -104,7 +104,6 @@ jobs:
                 exec "$candidate" \
                   --app="file://${APP_HTML}" \
                   --force-renderer-accessibility \
-                  --enable-speech-dispatcher \
                   --autoplay-policy=no-user-gesture-required \
                   --lang=en-GB \
                   --js-flags="--max-old-space-size=512" \
@@ -143,7 +142,7 @@ jobs:
           Architecture: ${{ matrix.deb_arch }}
           Installed-Size: ${INSTALLED_KB}
           Depends: bash, speech-dispatcher
-          Recommends: chromium | chromium-browser | firefox, orca, pipewire | pulseaudio
+          Recommends: chromium | chromium-browser | firefox, orca, pipewire | pulseaudio, espeak-ng, speech-dispatcher-espeak-ng
           Maintainer: Fairies Dreams & Fantasy <info@fairiesdreamsfantasy.com>
           Description: Opossum Ride Adventure — DRM-Free Offline Edition
            Accessible 3D retro arcade game supporting Orca (Insert+S preserved),
@@ -191,7 +190,6 @@ jobs:
                 exec "$candidate" \
                   --app="file://${APP_HTML}" \
                   --force-renderer-accessibility \
-                  --enable-speech-dispatcher \
                   --autoplay-policy=no-user-gesture-required \
                   --lang=en-GB \
                   --js-flags="--max-old-space-size=512" \

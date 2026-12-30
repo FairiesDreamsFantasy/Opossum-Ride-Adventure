@@ -1945,7 +1945,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
     <div
       id="Game_Canvas_Container"
       style={{
-        borderWidth: offlineDistro ? "2px" : (currentTheme === "garden" || currentTheme === "storybook" ? "16px" : "12px"),
+        borderWidth: offlineDistro ? "0px" : (currentTheme === "garden" || currentTheme === "storybook" ? "16px" : "12px"),
         borderColor: currentTheme === "garden" ? "#065f46" : (currentTheme === "storybook" ? "#be185d" : "LightGray"),
         backgroundColor: "#000000",
         textAlign: "center",
@@ -1954,7 +1954,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
       }}
       className={
         offlineDistro
-          ? "relative overflow-hidden w-full flex-1 min-h-0 shadow-2xl"
+          ? "relative overflow-hidden w-full flex-1 min-h-0"
           : "relative overflow-hidden w-full h-[380px] md:h-[420px] shadow-2xl"
       }
     >

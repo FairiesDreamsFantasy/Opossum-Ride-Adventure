@@ -85,7 +85,6 @@ jobs:
             exec "$BROWSER" \
               --app="file://${DIR}/index.html" \
               --force-renderer-accessibility \
-              --enable-speech-dispatcher \
               --autoplay-policy=no-user-gesture-required \
               --lang=en-GB \
               --js-flags="--max-old-space-size=512" \
@@ -104,12 +103,12 @@ jobs:
 
           Quick Start:
             - Double-click index.html in Chromium, Chrome, Chrome OS Files, or Firefox (works directly via file://).
-            - On Linux Mint (MATE Edition) / Debian: run ./PLAY_LINUX.sh for full-window native app mode with Orca & English RP Female TTS.
+            - On Linux Mint (MATE Edition) / Debian: run ./PLAY_LINUX.sh for full-window native app mode with Orca & clean TTS.
 
           Controls & Accessibility:
             - Canvas Focus : Automatically positioned on the game canvas on Play Area start
             - Alt+Shift+F  : Toggle the Play Area Menu Bar (hidden by default; retains focus back to canvas on close)
-            - Shift-Z-Z    : Toggle internal game TTS ON/OFF (defaults to English RP Female voice)
+            - Shift-Z-Z    : Toggle internal game TTS ON/OFF (prioritizes English RP Female on Firefox/Linux AppImage/ISOs; preserves Google Chrome / Chrome OS native default female voice)
             - Ctrl         : Immediately stop active game speech
             - Insert+S     : Reserved 100% for Orca / OS screen reader (never intercepted by the game)
             - Ctrl+W       : Cleanly exit back to your desktop

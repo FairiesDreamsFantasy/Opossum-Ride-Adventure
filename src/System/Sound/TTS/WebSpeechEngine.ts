@@ -18,6 +18,7 @@ import {
   cleanupActiveCloudAudio,
   isCloudChannelBusy
 } from "./CloudAudioPipeline";
+import { getDistroTarget } from "../../Utilities/offlineDistro";
 
 export interface SpeakWordsOptions {
   /** Bypasses short spacing/duplicate cooldowns for critical announcements such as Level 0 Welcome. */
@@ -32,6 +33,11 @@ const activeUtteranceRefs = new Set<SpeechSynthesisUtterance>();
 let cachedVoices: SpeechSynthesisVoice[] = [];
 let voiceListenerRegistered = false;
 
+export interface VoiceSelectionContext {
+  userAgent?: string;
+  distroTarget?: string;
+}
+
 const FEMALE_VOICE_HINT_RE =
   /\b(female|woman|serena|martha|kate|stephanie|amy|libby|sonia|emma|hazel|susan|fiona|victoria|samantha|karen|moira|aria|jenny|zira|sara|mia|maisie|bella|chloe)\b|\+f[1-5]\b/i;
 
@@ -41,13 +47,44 @@ const MALE_VOICE_HINT_RE =
 const RP_BRITISH_HINT_RE =
   /\b(rp|received pronunciation|great britain|united kingdom|uk english|british|england|gb)\b|en[-_]gb[-_]x[-_]rp/i;
 
+const CHROME_NATIVE_VOICE_RE = /\b(google|chrome\s*os)\b/i;
+
 /**
- * Deterministic scoring selector prioritizing English Received Pronunciation (en-GB)
- * Female voices as the default game screen-reader voice across Linux speech-dispatcher,
- * Chrome OS, Chromium, Firefox, macOS, and Windows.
+ * Resolves whether the current browser/distro should strictly prioritize
+ * English Received Pronunciation (Firefox, Firefox Developer Edition, Linux AppImage,
+ * Linux .deb, and Linux Live ISOs) vs. preserving Google Chrome / Chrome OS's
+ * built-in female default voice when no UK RP female voice is present.
+ */
+export function shouldPrioritizeEnglishRP(ctx?: VoiceSelectionContext): boolean {
+  const ua = (
+    ctx?.userAgent ??
+    (typeof navigator !== "undefined" ? navigator.userAgent : "")
+  ).toLowerCase();
+  const target = (ctx?.distroTarget ?? getDistroTarget()).toLowerCase();
+
+  if (ua.includes("firefox")) return true;
+  if (
+    target === "linux-appimage" ||
+    target === "linux-deb" ||
+    target === "linux-debian-iso" ||
+    target === "linux-mint-mate-iso"
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Deterministic voice selector:
+ * - Firefox, Firefox Developer Edition, AppImage, .deb, and Linux Live ISOs:
+ *   strictly prioritizes English RP (en-GB / en-gb-x-rp) Female voices.
+ * - Google Chrome on Linux & Chrome OS:
+ *   uses UK RP Female when available, otherwise preserves Chrome/Chrome OS's
+ *   native default female voice without downgrading to harsh fallback voices.
  */
 export function selectPreferredEnglishRPFemaleVoice(
-  voices?: readonly SpeechSynthesisVoice[]
+  voices?: readonly SpeechSynthesisVoice[],
+  ctx?: VoiceSelectionContext
 ): SpeechSynthesisVoice | null {
   const list =
     voices ??
@@ -57,34 +94,53 @@ export function selectPreferredEnglishRPFemaleVoice(
 
   if (!list || list.length === 0) return null;
 
+  const strictRP = shouldPrioritizeEnglishRP(ctx);
   let bestVoice: SpeechSynthesisVoice | null = null;
   let bestScore = -Infinity;
 
   for (const voice of list) {
     const lang = (voice.lang || "").toLowerCase().replace(/_/g, "-");
     const descriptor = `${voice.name || ""} ${voice.voiceURI || ""}`;
+    const isEnglishGB = lang === "en-gb" || lang.startsWith("en-gb-") || lang === "en-uk";
+    const isEnglishAny = lang.startsWith("en");
+    const isRP = RP_BRITISH_HINT_RE.test(descriptor);
+    const isFemale = FEMALE_VOICE_HINT_RE.test(descriptor);
+    const isMale = !isFemale && MALE_VOICE_HINT_RE.test(descriptor);
+    const isChromeNative = CHROME_NATIVE_VOICE_RE.test(descriptor);
+
     let score = 0;
 
-    if (lang === "en-gb" || lang.startsWith("en-gb-") || lang === "en-uk") {
-      score += 120;
-    } else if (lang.startsWith("en")) {
-      score += 25;
-    } else {
+    if (!isEnglishAny) {
       score -= 1000;
-    }
+    } else if (strictRP) {
+      // Strict English RP Female hierarchy for Firefox / Dev Edition / AppImage / Linux ISOs
+      if (isEnglishGB) score += 150;
+      else score += 20;
 
-    if (RP_BRITISH_HINT_RE.test(descriptor)) {
-      score += 45;
-    }
+      if (isRP) score += 65;
+      if (isFemale) score += 85;
+      else if (isMale) score -= 70;
+      if (voice.localService) score += 15;
+    } else {
+      // Google Chrome (Linux) & Chrome OS: prefer UK RP Female if installed,
+      // otherwise keep Chrome/Chrome OS's clean native default female voice.
+      if (isEnglishGB && isFemale) {
+        score += 220;
+      } else if (voice.default && !isMale) {
+        score += 195;
+      } else if (isChromeNative && isFemale) {
+        score += 185;
+      } else if (isEnglishGB && isRP && !isMale) {
+        score += 150;
+      } else if (isFemale) {
+        score += 120;
+      } else if (isEnglishGB) {
+        score += 90;
+      } else {
+        score += 25;
+      }
 
-    if (FEMALE_VOICE_HINT_RE.test(descriptor)) {
-      score += 70;
-    } else if (MALE_VOICE_HINT_RE.test(descriptor)) {
-      score -= 55;
-    }
-
-    if (voice.localService) {
-      score += 12;
+      if (isMale) score -= 80;
     }
 
     if (score > bestScore) {

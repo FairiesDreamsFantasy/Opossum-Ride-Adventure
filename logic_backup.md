@@ -1158,4 +1158,18 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 - **Chrome OS Distro & Option A Canonical Naming (`.github/workflows/distro-chromeos.yml` & `distro-*.yml`)**:
   - Added dedicated Chrome OS Offline + Installable PWA workflow (`Opossum_Ride_Adventure_ChromeOS.zip` with `manifest.webmanifest`, `192×192`/`512×512`/maskable PNG icons, and offline precaching `sw.js`) and standardized Option A canonical filenames across all 6 distro workflows (`Opossum_Ride_Adventure.zip`, `Opossum_Ride_Adventure_ChromeOS.zip`, `Opossum_Ride_Adventure_{amd64,arm64}.deb`, `Opossum_Ride_Adventure_{x86_64,arm64}.AppImage`, `Opossum_Ride_Adventure_Debian_Live.iso`, `Opossum_Ride_Adventure_Linux_Mint_MATE.iso`, `Opossum_Ride_Adventure_FreeDOS.{iso,zip}`, `Opossum_Ride_Adventure_FreeDOS_1440K.img`, `Opossum_Ride_Adventure_EverDrive.zip`).
 
+---
+
+## 85. Deprecated Chromium Flag Removal, Browser/Distro TTS Policy, Linux Live ISO English RP Fix & Zero-Noise Offline Viewport (`v0.1.3`)
+
+- **Deprecated Flag Removal (`.github/workflows/distro-{offline-web,linux-appimage-deb,debian-and-mint-iso}.yml`)**:
+  - Removed `--enable-speech-dispatcher` from all Linux Chromium launchers (`PLAY_LINUX.sh`, `/usr/bin/opossum-ride-adventure`, `AppDir/AppRun`, `autorun.sh`) so Chromium never displays the yellow unsupported command-line flag banner or steals initial canvas focus; added `espeak-ng, speech-dispatcher-espeak-ng` to `.deb` `Recommends`.
+- **Browser & Distro-Aware Default TTS (`src/System/Sound/TTS/WebSpeechEngine.ts`)**:
+  - `shouldPrioritizeEnglishRP()` strictly prioritizes English RP (`en-GB` / `en-gb-x-rp`) Female voices for Firefox, Firefox Developer Edition, Linux AppImage, Linux `.deb`, and Linux Live ISOs, while preserving Google Chrome (Linux) and Chrome OS's native default female voice when no UK RP female voice is installed.
+- **Special Linux Live ISO English RP Speech Fix (`distro-debian-and-mint-iso.yml`)**:
+  - Provisioned `speech-dispatcher-espeak-ng`, `espeak-ng-data`, and `firefox-esr` in `live-config/packages.list.chroot` alongside executable `live-config/hooks/0100-opossum-english-rp-speech.hook.chroot` configuring `DefaultLanguage "en-gb-x-rp"`, `DefaultVoiceType "FEMALE1"`, `DefaultModule espeak-ng`, and `AudioOutputMethod "pulse"` in `/etc/speech-dispatcher/speechd.conf`.
+- **Zero-Noise Ultra-Scientific Offline Full-Viewport UI (`Play_Area/index.tsx`, `HUD/index.tsx`, `HUD/Visual/index.tsx`, `Theme/Storybook/index.tsx`)**:
+  - Compact `tabular-nums` top HUD bar at the very top, non-pulsing `pointer-events-none` Visual HUD overlays, borderless full-width edge-to-edge `#Game_Canvas_Container`, full-viewport offline `ThemeStorybook`, and zero redundant wording below `<canvas>`.
+
+
 
