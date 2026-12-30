@@ -59,29 +59,41 @@ jobs:
       - name: Run Non-Negotiable 8-Test Scientific Verification Suite
         run: npm run test:offline-8
 
-      - name: Install Verified ISO Tooling
+      - name: Install Verified ISO & Native C/C++ Tooling
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xorriso isolinux syslinux-common squashfs-tools dosfstools mtools desktop-file-utils
+          sudo apt-get install -y --no-install-recommends xorriso isolinux syslinux-common squashfs-tools dosfstools mtools desktop-file-utils gcc g++ make file
 
-      - name: Stage Individualized Live Disc Tree (Auto-Launch + Manual + Orca + Ctrl+W Return)
+      - name: Compile & Verify Native C/C++17 Linux Host Binary (x86_64)
+        run: |
+          set -euo pipefail
+          make -C linux clean
+          make -C linux ARCH=x86_64 all
+          ./linux/build/opossum-ride-adventure-x86_64 --verify --payload-dir ./dist-offline
+
+      - name: Stage Individualized Live Disc Tree (Native C/C++ Binary + Auto-Launch + Orca + Ctrl+W Return)
         run: |
           set -euo pipefail
           VERSION="$(tr -d '[:space:]' < VERSION.txt 2>/dev/null || echo '0.1.3')"
           ISO_ROOT="iso-stage-${{ matrix.edition_id }}"
-          mkdir -p "${ISO_ROOT}/Opossum_Ride_Adventure" "${ISO_ROOT}/live-config/autostart" "${ISO_ROOT}/live-config/hooks"
+          mkdir -p "${ISO_ROOT}/Opossum_Ride_Adventure/bin" "${ISO_ROOT}/live-config/autostart" "${ISO_ROOT}/live-config/hooks"
 
           cp -r dist-offline/* "${ISO_ROOT}/Opossum_Ride_Adventure/"
+          install -m 0755 linux/build/opossum-ride-adventure-x86_64 "${ISO_ROOT}/Opossum_Ride_Adventure/bin/opossum-ride-adventure"
 
-          # Removable-media Caja / Linux Mint MATE / Debian instant & manual launcher
+          # Removable-media Caja / Linux Mint MATE / Debian instant & manual native C/C++ launcher
           cat > "${ISO_ROOT}/autorun.sh" << 'EOF'
           #!/usr/bin/env bash
           set -euo pipefail
           DISC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+          NATIVE_BIN="${DISC_DIR}/Opossum_Ride_Adventure/bin/opossum-ride-adventure"
+          if [ -x "${NATIVE_BIN}" ] && [ "$(uname -m)" = "x86_64" ]; then
+            exec "${NATIVE_BIN}" --payload-dir "${DISC_DIR}/Opossum_Ride_Adventure" "$@"
+          fi
           export ACCESSIBILITY_ENABLED=1
           export GTK_MODULES=gail:atk-bridge
           export QT_ACCESSIBILITY=1
-          for candidate in chromium chromium-browser google-chrome firefox; do
+          for candidate in chromium chromium-browser google-chrome firefox firefox-esr; do
             if command -v "$candidate" >/dev/null 2>&1; then
               if [[ "$candidate" == *chrom* ]]; then
                 exec "$candidate" \

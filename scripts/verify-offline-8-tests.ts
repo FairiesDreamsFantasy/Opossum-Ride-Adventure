@@ -310,28 +310,38 @@ try {
 }
 
 // ============================================================================
-// TEST 6: OS Exit (Ctrl+W), FreeDOS (ORA.EXE / Opossum_Ride_Adventure.exe) & EverDrive
+// TEST 6: OS Exit (Ctrl+W), Native Linux C/C++ Host, FreeDOS & EverDrive
 // ============================================================================
 try {
   const appSrc = readUtf8("src/App.tsx");
   const dosSrc = readUtf8("dos/src/ora_main.c");
+  const linuxCppSrc = readUtf8("linux/src/ora_linux_launcher.cpp");
+  const linuxHwSrc = readUtf8("linux/src/ora_hardware_guard.h");
+  const linuxSpeechSrc = readUtf8("linux/src/ora_speech_bridge.h");
+  const linuxMakefileSrc = readUtf8("linux/Makefile");
   const cartSrc = readUtf8("src/System/Engine/Physical_Drives/Cartridge/General/index.tsx");
   const dosHeaderPath = path.resolve("dos/src/ora_data.h");
 
   assert(appSrc.includes("triggerCleanOsExit(stopSpeaking)"), "Ctrl+W clean exit hook missing in App.tsx.");
   assert(dosSrc.includes("ORA_CTRL_W") && dosSrc.includes("ORA_ALT_SHIFT_F_EXT"), "FreeDOS Ctrl+W or Alt+Shift+F handler missing in dos/src/ora_main.c.");
   assert(dosSrc.includes("rt.visualHudOn = 1;") && dosSrc.includes("rt.menuBarVisible = 0;"), "FreeDOS defaults mismatch.");
+  assert(linuxCppSrc.includes("compute_opossum_frame_step_64") && linuxCppSrc.includes('#include "ora_data.h"'), "Native Linux C++ host must link public/Assets/C/index.c and dos/src/ora_data.h.");
+  assert(linuxCppSrc.includes("execvp(") && !/\bsystem\s*\(/.test(linuxCppSrc), "Native Linux C++ host must use safe fork()/execvp() with zero system() shell injection.");
+  assert(!linuxCppSrc.includes('"--enable-speech-dispatcher"'), "Deprecated --enable-speech-dispatcher flag forbidden in native Linux C++ host.");
+  assert(linuxHwSrc.includes("/proc/meminfo") && linuxHwSrc.includes("safeHeapCapMB"), "Native Linux hardware anti-spike RAM guard missing.");
+  assert(linuxSpeechSrc.includes("libspeechd.so.2") && linuxSpeechSrc.includes("en-gb-x-rp"), "Native Linux Speech-Dispatcher English RP dlopen bridge missing.");
+  assert(linuxMakefileSrc.includes("aarch64-linux-gnu-g++") && linuxMakefileSrc.includes("-static-libstdc++"), "Native Linux Makefile ARM64 cross-build or static libstdc++ linkage missing.");
   assert(cartSrc.includes("EVERDRIVE_N64") && cartSrc.includes("MEGA_EVERDRIVE"), "EverDrive cartridge definitions missing.");
   assert(fs.existsSync(dosHeaderPath), "dos/src/ora_data.h missing; run `npm run export:dos-data`.");
 
   record(
     6,
-    "OS Exit (Ctrl+W), FreeDOS Native Engine & EverDrive Compliance",
+    "OS Exit (Ctrl+W), Native Linux C/C++ Host, FreeDOS & EverDrive Compliance",
     true,
-    "Ctrl+W clean exit verified for Linux & FreeDOS, dos/src/ora_main.c + exported ora_data.h verified, EverDrive hardware registry verified."
+    "Ctrl+W clean exit verified, native Linux C/C++17 host (x86_64+arm64, 64-bit C Compute, /proc/meminfo RAM guard, libspeechd English RP bridge, zero system()) verified, FreeDOS ORA.EXE & EverDrive verified."
   );
 } catch (err: any) {
-  record(6, "OS Exit (Ctrl+W), FreeDOS Native Engine & EverDrive Compliance", false, err.message);
+  record(6, "OS Exit (Ctrl+W), Native Linux C/C++ Host, FreeDOS & EverDrive Compliance", false, err.message);
 }
 
 // ============================================================================

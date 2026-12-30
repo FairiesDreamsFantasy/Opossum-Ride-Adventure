@@ -69,12 +69,36 @@ jobs:
       - name: Run Non-Negotiable 8-Test Scientific Verification Suite
         run: npm run test:offline-8
 
-      - name: Install Linux Packaging Tooling
+      - name: Install Linux Packaging & Native C/C++ Compilation Tooling
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends curl file desktop-file-utils squashfs-tools
+          if [ "${{ matrix.deb_arch }}" = "arm64" ]; then
+            sudo apt-get install -y --no-install-recommends \
+              curl file desktop-file-utils squashfs-tools make \
+              gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+          else
+            sudo apt-get install -y --no-install-recommends \
+              curl file desktop-file-utils squashfs-tools make gcc g++
+          fi
 
-      - name: Build Native Debian Package (.deb) with Orca + PipeWire + Speech-Dispatcher Parity
+      - name: Compile & Verify Native C/C++17 Linux Host Binary (${{ matrix.deb_arch }})
+        run: |
+          set -euo pipefail
+          make -C linux clean
+          make -C linux ARCH="${{ matrix.deb_arch }}" all
+          if [ "${{ matrix.deb_arch }}" = "arm64" ]; then
+            NATIVE_BIN="linux/build/opossum-ride-adventure-arm64"
+            file "${NATIVE_BIN}"
+            file "${NATIVE_BIN}" | grep -qi "ARM aarch64"
+          else
+            NATIVE_BIN="linux/build/opossum-ride-adventure-x86_64"
+            file "${NATIVE_BIN}"
+            file "${NATIVE_BIN}" | grep -qi "x86-64"
+            "./${NATIVE_BIN}" --verify --payload-dir "./dist-offline"
+          fi
+          test -x "${NATIVE_BIN}"
+
+      - name: Build Native Debian Package (.deb) with Compiled C/C++ Host + Orca + PipeWire + Speech-Dispatcher Parity
         run: |
           set -euo pipefail
           VERSION="$(tr -d '[:space:]' < VERSION.txt 2>/dev/null || echo '0.1.3')"
@@ -91,40 +115,19 @@ jobs:
           cp dist-offline/Assets/Images/Opossum_Ride_Illustration.png \
              "${DEB_ROOT}/usr/share/icons/hicolor/256x256/apps/opossum-ride-adventure.png"
 
-          cat > "${DEB_ROOT}/usr/bin/opossum-ride-adventure" << 'EOF'
-          #!/usr/bin/env bash
-          set -euo pipefail
-          export ACCESSIBILITY_ENABLED=1
-          export GTK_MODULES=gail:atk-bridge
-          export QT_ACCESSIBILITY=1
-          APP_HTML="/opt/opossum-ride-adventure/index.html"
-          for candidate in chromium chromium-browser google-chrome firefox; do
-            if command -v "$candidate" >/dev/null 2>&1; then
-              if [[ "$candidate" == *chrom* ]]; then
-                exec "$candidate" \
-                  --app="file://${APP_HTML}" \
-                  --force-renderer-accessibility \
-                  --autoplay-policy=no-user-gesture-required \
-                  --lang=en-GB \
-                  --js-flags="--max-old-space-size=512" \
-                  --window-size=1920,1080 \
-                  --start-maximized
-              else
-                exec "$candidate" "file://${APP_HTML}"
-              fi
-            fi
-          done
-          echo "Opossum Ride Adventure requires chromium or firefox installed." >&2
-          exit 1
-          EOF
-          chmod 0755 "${DEB_ROOT}/usr/bin/opossum-ride-adventure"
-          bash -n "${DEB_ROOT}/usr/bin/opossum-ride-adventure"
+          if [ "${{ matrix.deb_arch }}" = "arm64" ]; then
+            NATIVE_BIN="linux/build/opossum-ride-adventure-arm64"
+          else
+            NATIVE_BIN="linux/build/opossum-ride-adventure-x86_64"
+          fi
+          install -m 0755 "${NATIVE_BIN}" "${DEB_ROOT}/usr/bin/opossum-ride-adventure"
+          file "${DEB_ROOT}/usr/bin/opossum-ride-adventure"
 
           cat > "${DEB_ROOT}/usr/share/applications/opossum-ride-adventure.desktop" << 'EOF'
           [Desktop Entry]
           Type=Application
           Name=Opossum Ride Adventure
-          Comment=Accessible 3D Retro Arcade Game (DRM-Free Offline Edition)
+          Comment=Accessible 3D Retro Arcade Game (DRM-Free Native Linux Edition)
           Exec=/usr/bin/opossum-ride-adventure
           Icon=opossum-ride-adventure
           Terminal=false
@@ -133,7 +136,7 @@ jobs:
           EOF
           desktop-file-validate "${DEB_ROOT}/usr/share/applications/opossum-ride-adventure.desktop"
 
-          INSTALLED_KB="$(du -sk "${DEB_ROOT}/opt" | awk '{print $1}')"
+          INSTALLED_KB="$(du -sk "${DEB_ROOT}/opt" "${DEB_ROOT}/usr/bin" | awk '{s+=$1} END {print s}')"
           cat > "${DEB_ROOT}/DEBIAN/control" << EOF
           Package: opossum-ride-adventure
           Version: ${VERSION}
@@ -141,12 +144,14 @@ jobs:
           Priority: optional
           Architecture: ${{ matrix.deb_arch }}
           Installed-Size: ${INSTALLED_KB}
-          Depends: bash, speech-dispatcher
-          Recommends: chromium | chromium-browser | firefox, orca, pipewire | pulseaudio, espeak-ng, speech-dispatcher-espeak-ng
+          Depends: libc6, speech-dispatcher
+          Recommends: chromium | chromium-browser | firefox | firefox-esr, orca, pipewire | pulseaudio, espeak-ng, speech-dispatcher-espeak-ng
           Maintainer: Fairies Dreams & Fantasy <info@fairiesdreamsfantasy.com>
-          Description: Opossum Ride Adventure — DRM-Free Offline Edition
-           Accessible 3D retro arcade game supporting Orca (Insert+S preserved),
-           built-in Shift-Z-Z self-voicing TTS, Alt+Shift+F Menu Bar, Visual HUD,
+          Description: Opossum Ride Adventure — DRM-Free Native Linux Edition
+           Accessible 3D retro arcade game powered by a compiled native C/C++17
+           Linux host linking the 64-bit C Compute Engine, dynamic libspeechd
+           English RP bridge, hardware anti-spike RAM guard, Orca parity
+           (Insert+S preserved), Shift-Z-Z TTS, Alt+Shift+F Menu Bar, Visual HUD,
            optional online Insert AI, and Ctrl+W clean desktop exit.
           EOF
 
@@ -156,7 +161,7 @@ jobs:
           dpkg-deb --info "${DEB_OUT}"
           dpkg-deb --contents "${DEB_OUT}" | head -n 30
 
-      - name: Build Portable AppImage (Cross-Distro Linux, Low RAM Overhead)
+      - name: Build Portable AppImage with Compiled Native C/C++ AppRun (Cross-Distro Linux, Low RAM Overhead)
         run: |
           set -euo pipefail
           VERSION="$(tr -d '[:space:]' < VERSION.txt 2>/dev/null || echo '0.1.3')"
@@ -176,35 +181,14 @@ jobs:
           EOF
           desktop-file-validate "${APPDIR}/opossum-ride-adventure.desktop"
 
-          cat > "${APPDIR}/AppRun" << 'EOF'
-          #!/usr/bin/env bash
-          set -euo pipefail
-          HERE="$(dirname "$(readlink -f "${0}")")"
-          export ACCESSIBILITY_ENABLED=1
-          export GTK_MODULES=gail:atk-bridge
-          export QT_ACCESSIBILITY=1
-          APP_HTML="${HERE}/usr/share/opossum-ride-adventure/index.html"
-          for candidate in chromium chromium-browser google-chrome firefox; do
-            if command -v "$candidate" >/dev/null 2>&1; then
-              if [[ "$candidate" == *chrom* ]]; then
-                exec "$candidate" \
-                  --app="file://${APP_HTML}" \
-                  --force-renderer-accessibility \
-                  --autoplay-policy=no-user-gesture-required \
-                  --lang=en-GB \
-                  --js-flags="--max-old-space-size=512" \
-                  --window-size=1920,1080 \
-                  --start-maximized
-              else
-                exec "$candidate" "file://${APP_HTML}"
-              fi
-            fi
-          done
-          echo "Opossum Ride Adventure AppImage requires chromium or firefox." >&2
-          exit 1
-          EOF
-          chmod 0755 "${APPDIR}/AppRun"
-          bash -n "${APPDIR}/AppRun"
+          if [ "${{ matrix.deb_arch }}" = "arm64" ]; then
+            NATIVE_BIN="linux/build/opossum-ride-adventure-arm64"
+          else
+            NATIVE_BIN="linux/build/opossum-ride-adventure-x86_64"
+          fi
+          install -m 0755 "${NATIVE_BIN}" "${APPDIR}/AppRun"
+          install -m 0755 "${NATIVE_BIN}" "${APPDIR}/usr/bin/opossum-ride-adventure"
+          file "${APPDIR}/AppRun"
 
           curl -fSL "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage" -o appimagetool.AppImage
           chmod +x appimagetool.AppImage

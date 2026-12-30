@@ -48,30 +48,39 @@ jobs:
       - name: Run Non-Negotiable 8-Test Scientific Verification Suite
         run: npm run test:offline-8
 
-      - name: Ensure Packaging Utilities Available
+      - name: Ensure Packaging & Native C/C++ Tooling Available
         run: |
-          if ! command -v zip >/dev/null 2>&1; then
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends zip
-          fi
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends zip gcc g++ make file
+
+      - name: Compile & Verify Native C/C++17 Linux Host Binary (x86_64)
+        run: |
+          set -euo pipefail
+          make -C linux clean
+          make -C linux ARCH=x86_64 all
+          ./linux/build/opossum-ride-adventure-x86_64 --verify --payload-dir ./dist-offline
 
       - name: Assemble Canonical Offline Distro Folder (Opossum_Ride_Adventure.zip)
         run: |
           set -euo pipefail
           VERSION="$(tr -d '[:space:]' < VERSION.txt 2>/dev/null || echo '0.1.3')"
           STAGE="release-offline-html/Opossum_Ride_Adventure"
-          mkdir -p "${STAGE}"
+          mkdir -p "${STAGE}/bin"
           cp -r dist-offline/* "${STAGE}/"
+          install -m 0755 linux/build/opossum-ride-adventure-x86_64 "${STAGE}/bin/opossum-ride-adventure"
 
           cat > "${STAGE}/PLAY_LINUX.sh" << 'EOF'
           #!/usr/bin/env bash
           set -euo pipefail
           DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+          if [ -x "${DIR}/bin/opossum-ride-adventure" ] && [ "$(uname -m)" = "x86_64" ]; then
+            exec "${DIR}/bin/opossum-ride-adventure" --payload-dir "${DIR}" "$@"
+          fi
           export ACCESSIBILITY_ENABLED=1
           export GTK_MODULES=gail:atk-bridge
           export QT_ACCESSIBILITY=1
           BROWSER=""
-          for candidate in chromium chromium-browser google-chrome firefox; do
+          for candidate in chromium chromium-browser google-chrome firefox firefox-esr; do
             if command -v "$candidate" >/dev/null 2>&1; then
               BROWSER="$candidate"
               break
