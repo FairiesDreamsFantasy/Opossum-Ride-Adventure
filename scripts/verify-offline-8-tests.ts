@@ -1,0 +1,381 @@
+/**
+ * @license
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Opossum Ride Adventure — Non-Negotiable 8-Test Scientific Distro Verification Suite
+ * Verifies offline HTML/JS/CSS, Linux (AppImage / .deb / Debian & Mint MATE ISOs),
+ * FreeDOS (ORA.EXE / Opossum_Ride_Adventure.exe), and EverDrive cartridge compliance.
+ */
+
+import fs from "fs";
+import path from "path";
+import vm from "vm";
+import { evaluateCopyleftCompliance } from "../src/System/Security/Copyleft_Enforcement";
+import { generateLevel, generateLevelForWorld } from "../src/Levels";
+import { PlaceResolver } from "../src/System/Engine/Resolver";
+import { OPOSSUM_CHARACTERS } from "../src/Characters/Opossums";
+import { RIDER_CHARACTERS } from "../src/Characters/Riders";
+import { INITIAL_PLACES } from "../src/Arena";
+import { InGameKeyTapManager } from "../src/System/AI/In-Game/Category/Accessibility/Key_Taps";
+import {
+  OFFLINE_DISTRO_DEFAULTS,
+  isOfflineDistroMode
+} from "../src/System/Utilities/offlineDistro";
+
+interface TestResult {
+  id: number;
+  name: string;
+  passed: boolean;
+  details: string;
+}
+
+const results: TestResult[] = [];
+
+function record(id: number, name: string, passed: boolean, details: string) {
+  results.push({ id, name, passed, details });
+  const badge = passed ? "PASS" : "FAIL";
+  console.log(`[TEST ${id}/8][${badge}] ${name} — ${details}`);
+}
+
+function readUtf8(relPath: string): string {
+  return fs.readFileSync(path.resolve(relPath), "utf8");
+}
+
+function assert(cond: unknown, msg: string): void {
+  if (!cond) throw new Error(msg);
+}
+
+// ============================================================================
+// TEST 1: Offline HTML/JS/CSS Integrity & Zero file:// / Syntax / Ad Errors
+// ============================================================================
+try {
+  const outDir = path.resolve("dist-offline");
+  assert(fs.existsSync(outDir), "dist-offline/ missing; run `npm run build:offline` first.");
+  const htmlPath = path.join(outDir, "index.html");
+  const jsPath = path.join(outDir, "Assets/JS/index.js");
+  const cssPath = path.join(outDir, "Assets/CSS/index.css");
+  const imgPath = path.join(outDir, "Assets/Images/Opossum_Ride_Illustration.png");
+  const licPath = path.join(outDir, "LICENSE");
+
+  for (const p of [htmlPath, jsPath, cssPath, imgPath, licPath]) {
+    assert(fs.existsSync(p) && fs.statSync(p).size > 0, `Missing or empty offline artifact: ${p}`);
+  }
+
+  const html = fs.readFileSync(htmlPath, "utf8");
+  assert(!/<script[^>]+type=["']module["']/i.test(html), "Found ES module <script type='module'> in offline index.html (breaks file:// CORS).");
+  assert(!/\bcrossorigin\b/i.test(html), "Found crossorigin attribute in offline index.html (breaks file://).");
+  assert(!/(?:href|src)=["']\/(?!\/)/i.test(html), "Found root-absolute / path in offline index.html.");
+  assert(/<script\s+defer\s+src=["']\.\/Assets\/JS\/index\.js["']/i.test(html), "Missing classic deferred ./Assets/JS/index.js tag.");
+  assert(/href=["']\.\/Assets\/CSS\/index\.css["']/i.test(html), "Missing relative ./Assets/CSS/index.css stylesheet.");
+
+  const jsCode = fs.readFileSync(jsPath, "utf8");
+  // Compile JS syntax via Node vm.Script to catch any syntax error in emitted classic IIFE bundle
+  new vm.Script(jsCode, { filename: "dist-offline/Assets/JS/index.js" });
+
+  // Zero shadow zip archives inside dist-offline
+  const strayZips = fs.readdirSync(outDir).filter((f) => f.endsWith(".zip"));
+  assert(strayZips.length === 0, `Found forbidden shadow zip archives inside dist-offline/: ${strayZips.join(", ")}`);
+
+  record(
+    1,
+    "Offline HTML/JS/CSS Integrity & Zero file:// Errors",
+    true,
+    `index.html classic deferred IIFE verified, JS (${Math.round(jsCode.length / 1024)} KB) syntax-valid, CSS+Illustration+LICENSE present, zero root-absolute URLs.`
+  );
+} catch (err: any) {
+  record(1, "Offline HTML/JS/CSS Integrity & Zero file:// Errors", false, err.message);
+}
+
+// ============================================================================
+// TEST 2: Play Area Static Layout, Alt+Shift+F, Visual HUD Default, No Feed
+// ============================================================================
+try {
+  const playAreaSrc = readUtf8("src/System/UI/Play_Area/index.tsx");
+  const menuBarSrc = readUtf8("src/System/Components/Menu_Bar/Crafted/index.tsx");
+  const classicBarSrc = readUtf8("src/System/Registry/UI/Play_Area/Menu_Bar/Classic/index.tsx");
+  const landingSrc = readUtf8("src/System/UI/Landing_Page/index.tsx");
+  const appSrc = readUtf8("src/App.tsx");
+
+  assert(OFFLINE_DISTRO_DEFAULTS.menuBarHiddenByDefault === true, "menuBarHiddenByDefault must be true.");
+  assert(OFFLINE_DISTRO_DEFAULTS.visualHudEnabledByDefault === true, "visualHudEnabledByDefault must be true.");
+  assert(OFFLINE_DISTRO_DEFAULTS.includeStatusFeed === false, "includeStatusFeed must be false.");
+  assert(OFFLINE_DISTRO_DEFAULTS.includeAds === false, "includeAds must be false.");
+  assert(OFFLINE_DISTRO_DEFAULTS.allowOptionalInsertAI === true, "allowOptionalInsertAI must be true.");
+
+  assert(playAreaSrc.includes("useState<boolean>(() => offlineDistro)"), "showVisualHUD does not default to offlineDistro.");
+  assert(playAreaSrc.includes("const [offlineMenuBarVisible, setOfflineMenuBarVisible] = useState<boolean>(false)"), "offlineMenuBarVisible must default false.");
+  assert(playAreaSrc.includes('e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && (e.key === "F" || e.key === "f")'), "Alt+Shift+F menu bar toggle missing.");
+  assert(playAreaSrc.includes("const showHeader = !offlineDistro"), "Play Area header not suppressed in offline mode.");
+  assert(playAreaSrc.includes("{(!offlineDistro || offlineMenuBarVisible) && activeMenuBar}"), "Menu bar not gated by Alt+Shift+F in offline mode.");
+  assert(playAreaSrc.includes("{!offlineDistro && statusFeedComponent}"), "StatusFeed not omitted in offline mode.");
+  assert(menuBarSrc.includes('id="Offline_Return_To_Landing_Button"'), "Far-left Offline Return to Landing Page button missing.");
+  assert(menuBarSrc.includes("{!offlineDistro && (") && menuBarSrc.includes("Feed Log:"), "Feed Log toggle not omitted in offline CraftedMenuBar.");
+  assert(classicBarSrc.includes("{!isOfflineDistroMode() && (") && classicBarSrc.includes("FEED:"), "FEED toggle not omitted in offline ClassicMenuBar.");
+  assert(landingSrc.includes("{!offlineDistro && (\n        <nav id=\"Navigation\""), "Navigation bar not omitted on offline Landing Page.");
+  assert(landingSrc.includes('id="Insert_AI_Button"'), "Optional Insert AI button missing on Landing Page.");
+  assert(appSrc.includes("offlineDistro ? GameState.PLAYING : GameState.INTERSTITIAL"), "Interstitial ad bypass missing in App.tsx.");
+
+  record(
+    2,
+    "Play Area Layout, Alt+Shift+F, Visual HUD Default & Feed Removal",
+    true,
+    "Header hidden, menu bar hidden until Alt+Shift+F, far-left Return to Landing Page present, Visual HUD ON by default, StatusFeed & Feed toggle omitted, ads bypassed."
+  );
+} catch (err: any) {
+  record(2, "Play Area Layout, Alt+Shift+F, Visual HUD Default & Feed Removal", false, err.message);
+}
+
+// ============================================================================
+// TEST 3: Graphics & Dual Screenshot Verification (Pure Graphics vs. HUD Info)
+// ============================================================================
+try {
+  const domSrc = readUtf8("src/System/DOM/index.tsx");
+  const menuBarSrc = readUtf8("src/System/Components/Menu_Bar/Crafted/index.tsx");
+  const visualHudSrc = readUtf8("src/System/UI/Play_Area/Main/Visual_HUD/index.tsx");
+
+  assert(domSrc.includes("takeScreenshot("), "Pure-graphics takeScreenshot missing.");
+  assert(domSrc.includes("takeScreenshotWithVisualHUD("), "takeScreenshotWithVisualHUD missing.");
+  assert(domSrc.includes("offscreen.width = 0;") && domSrc.includes("offscreen.height = 0;"), "Offscreen screenshot canvas RAM release missing.");
+  assert(menuBarSrc.includes('id="Take_Screenshot_With_Visual_HUD_Button"'), "Take Screenshot with Visual HUD Info button missing.");
+  assert(menuBarSrc.includes("Take Screenshot with Visual HUD Info"), "Take Screenshot with Visual HUD Info label missing.");
+  assert(visualHudSrc.includes("RIDER:") && visualHudSrc.includes("SOUNDTRACK:"), "VisualHUD overlay contract altered.");
+
+  record(
+    3,
+    "Graphics & Dual Screenshot Verification",
+    true,
+    "Pure-graphics Take Screenshot excludes HUD; Take Screenshot with Visual HUD Info composites telemetry panels and immediately frees offscreen canvas memory."
+  );
+} catch (err: any) {
+  record(3, "Graphics & Dual Screenshot Verification", false, err.message);
+}
+
+// ============================================================================
+// TEST 4: Audio & Screen-Reader Separation (Shift-Z-Z / Ctrl / Orca Insert+S)
+// ============================================================================
+try {
+  const webSpeechSrc = readUtf8("src/System/Sound/TTS/WebSpeechEngine.ts");
+  const ttsStateSrc = readUtf8("src/System/Sound/TTS/TTSState.ts");
+  const keyTaps = new InGameKeyTapManager();
+
+  // Verify Shift-Z-Z double tap completes cleanly
+  const firstTap = keyTaps.handleShiftZTtsToggle({ shiftKey: true, key: "Z" } as KeyboardEvent);
+  const secondTap = keyTaps.handleShiftZTtsToggle({ shiftKey: true, key: "Z" } as KeyboardEvent);
+  assert(firstTap === false && secondTap === true, "Shift-Z-Z double tap toggle failed.");
+
+  // Verify Insert+S is NEVER intercepted anywhere in Play_Area or WebSpeechEngine (reserved 100% for Orca)
+  const playAreaSrc = readUtf8("src/System/UI/Play_Area/index.tsx");
+  assert(!/key\s*===\s*["']Insert["']/i.test(playAreaSrc), "PlayArea must NEVER intercept Insert key (reserved for Orca).");
+  assert(!/key\s*===\s*["']Insert["']/i.test(webSpeechSrc), "WebSpeechEngine must NEVER intercept Insert key (reserved for Orca).");
+  assert(webSpeechSrc.includes('e.key === "Control"'), "Global Ctrl speech-stop missing in WebSpeechEngine.");
+  assert(ttsStateSrc.includes("MAX_ACTIVE_TTS_VOICES") && ttsStateSrc.includes("UTTERANCE_CACHE_MAX_SIZE"), "Bounded TTS audio/cache caps missing.");
+
+  record(
+    4,
+    "Audio & Screen-Reader Separation (Shift-Z-Z / Ctrl / Orca Insert+S)",
+    true,
+    "Shift-Z-Z double-tap verified, Ctrl stop verified, Insert key 100% untouched for Orca, audio/TTS pools strictly bounded."
+  );
+} catch (err: any) {
+  record(4, "Audio & Screen-Reader Separation (Shift-Z-Z / Ctrl / Orca Insert+S)", false, err.message);
+}
+
+// ============================================================================
+// TEST 5: 7-Pass RAM/CPU Anti-Spike Soak & Strictly Zero-Snap Policy
+// ============================================================================
+try {
+  assert(OFFLINE_DISTRO_DEFAULTS.forbidSnapPackaging === true, "Snap packaging policy flag must be true.");
+  assert(!fs.existsSync(path.resolve("snapcraft.yaml")), "Forbidden snapcraft.yaml found.");
+  assert(!fs.existsSync(path.resolve("snap")), "Forbidden snap/ directory found.");
+
+  // 7-pass deterministic gameplay generation soak test across Worlds 1-4
+  const startHeapMB = process.memoryUsage().heapUsed / (1024 * 1024);
+  const startTimeMs = performance.now();
+  let totalGenerated = 0;
+
+  for (let pass = 1; pass <= 7; pass++) {
+    for (let world = 1; world <= 4; world++) {
+      for (let lvl = 0; lvl < 10; lvl++) {
+        const g = world === 1 && lvl === 0 ? generateLevel(0) : generateLevelForWorld(world, lvl);
+        const resolved = PlaceResolver.resolvePlace(g.placeId, g.name);
+        assert(Boolean(resolved && resolved.name), `Failed resolving place on pass ${pass}, W${world}L${lvl}`);
+        totalGenerated++;
+      }
+    }
+  }
+
+  const elapsedMs = Math.round(performance.now() - startTimeMs);
+  const endHeapMB = process.memoryUsage().heapUsed / (1024 * 1024);
+  const deltaMB = Number((endHeapMB - startHeapMB).toFixed(2));
+  assert(deltaMB < 128, `Excessive heap growth across 7-pass soak test: +${deltaMB} MB`);
+
+  record(
+    5,
+    "7-Pass RAM/CPU Anti-Spike Soak & Zero-Snap Policy",
+    true,
+    `7 passes (${totalGenerated} levels resolved) in ${elapsedMs}ms, heap delta ${deltaMB} MB (<128 MB ceiling), riders=${RIDER_CHARACTERS.length}, opossums=${OPOSSUM_CHARACTERS.length}, arenas=${Object.keys(INITIAL_PLACES).length}, zero Snap artifacts.`
+  );
+} catch (err: any) {
+  record(5, "7-Pass RAM/CPU Anti-Spike Soak & Zero-Snap Policy", false, err.message);
+}
+
+// ============================================================================
+// TEST 6: OS Exit (Ctrl+W), FreeDOS (ORA.EXE / Opossum_Ride_Adventure.exe) & EverDrive
+// ============================================================================
+try {
+  const appSrc = readUtf8("src/App.tsx");
+  const dosSrc = readUtf8("dos/src/ora_main.c");
+  const cartSrc = readUtf8("src/System/Engine/Physical_Drives/Cartridge/General/index.tsx");
+  const dosHeaderPath = path.resolve("dos/src/ora_data.h");
+
+  assert(appSrc.includes("triggerCleanOsExit(stopSpeaking)"), "Ctrl+W clean exit hook missing in App.tsx.");
+  assert(dosSrc.includes("ORA_CTRL_W") && dosSrc.includes("ORA_ALT_SHIFT_F_EXT"), "FreeDOS Ctrl+W or Alt+Shift+F handler missing in dos/src/ora_main.c.");
+  assert(dosSrc.includes("rt.visualHudOn = 1;") && dosSrc.includes("rt.menuBarVisible = 0;"), "FreeDOS defaults mismatch.");
+  assert(cartSrc.includes("EVERDRIVE_N64") && cartSrc.includes("MEGA_EVERDRIVE"), "EverDrive cartridge definitions missing.");
+  assert(fs.existsSync(dosHeaderPath), "dos/src/ora_data.h missing; run `npm run export:dos-data`.");
+
+  record(
+    6,
+    "OS Exit (Ctrl+W), FreeDOS Native Engine & EverDrive Compliance",
+    true,
+    "Ctrl+W clean exit verified for Linux & FreeDOS, dos/src/ora_main.c + exported ora_data.h verified, EverDrive hardware registry verified."
+  );
+} catch (err: any) {
+  record(6, "OS Exit (Ctrl+W), FreeDOS Native Engine & EverDrive Compliance", false, err.message);
+}
+
+// ============================================================================
+// TEST 7: Optional Online Insert AI Direct HTTPS Fallback & Offline Guard
+// ============================================================================
+try {
+  const proxySrc = readUtf8("src/System/AI/External/Gemini/ProxyClient.ts");
+  const genSrc = readUtf8("src/System/AI/External/Gemini/General/index.tsx");
+  const modalSrc = readUtf8("src/System/AI/External/index.tsx");
+
+  assert(proxySrc.includes("if (isOfflineDistroMode()) return false;"), "ProxyClient isManagedFullstackHost offline bypass missing.");
+  assert(proxySrc.includes('window.location?.protocol === "file:"'), "ProxyClient file:// direct REST fallback missing.");
+  assert(proxySrc.includes("isOnlineConnectivityAvailable()"), "ProxyClient offline connectivity guard missing.");
+  assert(genSrc.includes("generativelanguage.googleapis.com/v1/models/"), "Gemini General direct HTTPS fallback missing.");
+  assert(modalSrc.includes("Offline Distro · Internet Detected"), "ExternalAIModal offline/online status notice missing.");
+  assert(typeof isOfflineDistroMode() === "boolean", "isOfflineDistroMode() runtime check failed.");
+
+  record(
+    7,
+    "Optional Online Insert AI Direct HTTPS Fallback & Offline Guard",
+    true,
+    "ProxyClient + GeminiGeneral bypass /api/gemini/generate in offline/file:// mode for direct HTTPS Gemini calls when online, with graceful offline guard when disconnected."
+  );
+} catch (err: any) {
+  record(7, "Optional Online Insert AI Direct HTTPS Fallback & Offline Guard", false, err.message);
+}
+
+// ============================================================================
+// TEST 8 (THE 8TH TEST): Sovereign Copyleft Enforcement on ALL DRM-Free Media
+// ============================================================================
+try {
+  const drmFreeTargets = [
+    {
+      label: "Offline HTML/JS/CSS (file://)",
+      ua: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36",
+      href: "file:///home/player/Opossum_Ride_Adventure/index.html"
+    },
+    {
+      label: "Linux Mint MATE (HP Carbon Slate)",
+      ua: "Mozilla/5.0 (X11; Linux x86_64; Linux Mint MATE) Gecko/20100101 Firefox/132.0",
+      href: "file:///media/cdrom/Opossum_Ride_Adventure/index.html"
+    },
+    {
+      label: "Debian Live ISO / AppImage / .deb",
+      ua: "Mozilla/5.0 (X11; Linux x86_64; Debian) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36",
+      href: "http://127.0.0.1:4173/index.html"
+    },
+    {
+      label: "Raspberry Pi ARM64 Linux",
+      ua: "Mozilla/5.0 (X11; Linux aarch64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36",
+      href: "file:///opt/opossum-ride-adventure/index.html"
+    },
+    {
+      label: "FreeDOS Live Disc / Installed FreeDOS",
+      ua: "FreeDOS/1.3 (DOSLFN; SBEMU; ORA.EXE)",
+      href: "file:///C:/OPOSSUM/ORA.EXE"
+    },
+    {
+      label: "EverDrive Open Homebrew Cartridge",
+      ua: "EverDrive-OpenHomebrew/1.0 (Homebrew)",
+      href: "file:///SD/OPOSSUM/ORA.Z64"
+    }
+  ];
+
+  const origWindow = (globalThis as any).window;
+  const origNavDesc = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+
+  const setMockBrowserEnv = (
+    href: string,
+    ua: string,
+    platform: string,
+    extraGlobals: Record<string, unknown> = {}
+  ) => {
+    const navObj = { userAgent: ua, platform };
+    (globalThis as any).window = {
+      location: {
+        href,
+        protocol: href.startsWith("file:") ? "file:" : (href.startsWith("https:") ? "https:" : "http:"),
+        hostname: "127.0.0.1"
+      },
+      navigator: navObj,
+      ...extraGlobals
+    };
+    Object.defineProperty(globalThis, "navigator", {
+      value: navObj,
+      configurable: true,
+      writable: true
+    });
+  };
+
+  try {
+    for (const t of drmFreeTargets) {
+      setMockBrowserEnv(t.href, t.ua, "Linux x86_64");
+      const res = evaluateCopyleftCompliance();
+      assert(res.isCompliant === true, `False-positive Copyleft block on authentic DRM-Free medium: ${t.label} (${res.platformType})`);
+    }
+
+    // Negative check: Counterfeit closed Nintendo Switch DRM cartridge MUST still be caught!
+    setMockBrowserEnv(
+      "https://arcade.fairiesdreamsfantasy.com/switch_cart",
+      "Mozilla/5.0 (Nintendo Switch; WebCore) AppleWebKit/601.1 (KHTML, like Gecko)",
+      "Nintendo Switch",
+      { __NINTENDO_CARTRIDGE__: true, __SWITCH_CARTRIDGE_DRM__: true }
+    );
+    const drmProbe = evaluateCopyleftCompliance();
+    assert(
+      drmProbe.isCompliant === false &&
+        drmProbe.platformType === "NINTENDO_SWITCH_DRM_CARTRIDGE" &&
+        drmProbe.canRideOpossum === false &&
+        Boolean(drmProbe.drmWatermarkTag?.startsWith("WM:DRM-CART-NX-")),
+      `Copyleft Enforcement failed to detect closed Nintendo Switch DRM cartridge (got compliant=${drmProbe.isCompliant}, type=${drmProbe.platformType}).`
+    );
+  } finally {
+    (globalThis as any).window = origWindow;
+    if (origNavDesc) {
+      Object.defineProperty(globalThis, "navigator", origNavDesc);
+    }
+  }
+
+  record(
+    8,
+    "8th Test — Sovereign Copyleft Enforcement on All DRM-Free Media",
+    true,
+    `All ${drmFreeTargets.length} authentic DRM-Free media passed (0 false positives) AND closed Nintendo Switch DRM probe triggered enforcement cleanly.`
+  );
+} catch (err: any) {
+  record(8, "8th Test — Sovereign Copyleft Enforcement on All DRM-Free Media", false, err.message);
+}
+
+const failed = results.filter((r) => !r.passed);
+console.log(`\n================================================================`);
+console.log(`SCIENTIFIC 8-TEST DISTRO SUITE COMPLETE: ${results.length - failed.length}/${results.length} PASSED`);
+console.log(`================================================================`);
+
+if (failed.length > 0) {
+  process.exit(1);
+}

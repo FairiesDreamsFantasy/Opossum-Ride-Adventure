@@ -8,8 +8,11 @@
     "dev": "node scripts/server-sentinel.js && tsx server.ts",
     "start": "node server.ts",
     "build": "vite build && node sync-build-assets.js",
+    "build:offline": "vite build --config vite.offline.config.ts",
+    "export:dos-data": "tsx scripts/export-dos-data.ts",
+    "test:offline-8": "tsx scripts/verify-offline-8-tests.ts",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
+    "clean": "rm -rf dist dist-offline server.js",
     "lint": "tsc --noEmit"
   },
   "dependencies": {

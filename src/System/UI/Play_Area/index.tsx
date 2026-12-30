@@ -22,6 +22,7 @@ import { INITIAL_PLACES } from "../../../Arena";
 import { PlaceResolver } from "../../Engine/Resolver";
 import { speakWords, playProceduralSound, setSpeechEnabled, isSpeechEnabled, speakAnimalNarrative, canSpeakAnimalNarrative } from "../../Sound/TTS";
 import { completeLevelSave } from "../../../System/Utilities/persistence";
+import { isOfflineDistroMode } from "../../../System/Utilities/offlineDistro";
 import {
   drawEdibleItem,
   getEdibleItemName,
@@ -213,11 +214,13 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const { isMobilePortraitPhone, isTabletPortrait, isMobileLandscapePhone } = useMobilePortraitPhone();
+  const offlineDistro = isOfflineDistroMode();
 
   // Keyboard and Setup Configuration states
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [showFeed, setShowFeed] = useState<boolean>(false);
-  const [showVisualHUD, setShowVisualHUD] = useState<boolean>(false);
+  const [showVisualHUD, setShowVisualHUD] = useState<boolean>(() => offlineDistro);
+  const [offlineMenuBarVisible, setOfflineMenuBarVisible] = useState<boolean>(false);
   const [showOpponentIndicators, setShowOpponentIndicators] = useState<boolean>(false);
   const [visualSoundCues, setVisualSoundCues] = useState<boolean>(false);
   const [genericCrashSound, setGenericCrashSound] = useState<boolean>(false);
@@ -225,6 +228,36 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
   const [showThemeModal, setShowThemeModal] = useState<boolean>(false);
   const [piratedScreenshotUnlocked, setPiratedScreenshotUnlocked] = useState<boolean>(() => !isPiratedSwitchCartridge());
   const piratedScreenshotUnlockedRef = useRef<boolean>(!isPiratedSwitchCartridge());
+
+  // Offline Distro Menu Bar Toggle: Hidden by default, toggled strictly via Alt+Shift+F
+  useEffect(() => {
+    if (!offlineDistro) return;
+    const handleAltShiftF = (e: KeyboardEvent) => {
+      if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && (e.key === "F" || e.key === "f")) {
+        e.preventDefault();
+        setOfflineMenuBarVisible((prev) => {
+          const next = !prev;
+          speakWords(next ? "Menu bar opened" : "Menu bar hidden");
+          if (next) {
+            requestAnimationFrame(() => {
+              const returnBtn = document.getElementById("Offline_Return_To_Landing_Button");
+              const menuBarEl = document.getElementById("Menu_Bar");
+              (returnBtn || menuBarEl)?.focus();
+            });
+          } else {
+            setActiveMenu(null);
+            setActiveSubMenu(null);
+            requestAnimationFrame(() => {
+              canvasRef.current?.focus();
+            });
+          }
+          return next;
+        });
+      }
+    };
+    window.addEventListener("keydown", handleAltShiftF, { capture: true });
+    return () => window.removeEventListener("keydown", handleAltShiftF, { capture: true });
+  }, [offlineDistro]);
 
   // Modern Level 0 Manor Foyer Positioning states
   const [foyerX, setFoyerX] = useState<number>(1000);
@@ -1841,7 +1874,19 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
         soundSystemRef.current.setCustomTrack(trackId, shouldEnableMusic && stateRef.current.isPlaying);
         soundSystemRef.current.musicEnabled = shouldEnableMusic;
       }
-    }
+    },
+    visualHudInfo: (() => {
+      const resolvedHudPlace = PlaceResolver.resolvePlace(currentLevel.placeId, currentLevel.name);
+      const resolvedHudSurface = currentLevel.surfaceType || resolvedHudPlace.surfaceType;
+      return {
+        riderLine: `RIDER: ${defaultRider.name || "UNNAMED"} (${defaultRider.height})`,
+        opossumLine: `OPOSSUM: ${selectedOpossum.name} (${selectedOpossum.gender})`,
+        postureLine: `POSTURE: ${selectedOpossum.headOrientation}`,
+        placeLine: `PLACE: ${resolvedHudPlace.name}`,
+        surfaceLine: `SURFACE: ${resolvedHudSurface}`,
+        soundtrackLine: `SOUNDTRACK: ${resolvedHudPlace.footstepSound}`
+      };
+    })()
   };
 
   const hudProps = {
@@ -1860,14 +1905,18 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
     <div
       id="Game_Canvas_Container"
       style={{
-        borderWidth: currentTheme === "garden" || currentTheme === "storybook" ? "16px" : "12px",
+        borderWidth: offlineDistro ? "4px" : (currentTheme === "garden" || currentTheme === "storybook" ? "16px" : "12px"),
         borderColor: currentTheme === "garden" ? "#065f46" : (currentTheme === "storybook" ? "#be185d" : "LightGray"),
         backgroundColor: "#000000",
         textAlign: "center",
         display: "block",
-        borderRadius: currentTheme === "garden" ? "16px" : (currentTheme === "storybook" ? "12px" : "6px")
+        borderRadius: offlineDistro ? "4px" : (currentTheme === "garden" ? "16px" : (currentTheme === "storybook" ? "12px" : "6px"))
       }}
-      className="relative overflow-hidden w-full h-[380px] md:h-[420px] shadow-2xl"
+      className={
+        offlineDistro
+          ? "relative overflow-hidden w-full flex-1 min-h-[260px] shadow-2xl"
+          : "relative overflow-hidden w-full h-[380px] md:h-[420px] shadow-2xl"
+      }
     >
       <canvas
         ref={canvasRef}
@@ -1955,17 +2004,17 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
 
   let activeMenuBar: React.ReactNode;
   if (currentTheme === "quilted") {
-    activeMenuBar = <QuiltedMenuBar {...menuBarProps} onReturnToLandingPage={onExitGame} />;
+    activeMenuBar = <QuiltedMenuBar {...menuBarProps} onReturnToLandingPage={onExitGame} hideReturnInInnerBar />;
   } else if (currentTheme === "garden") {
-    activeMenuBar = <GardenMenuBar {...menuBarProps} onReturnToLandingPage={onExitGame} />;
+    activeMenuBar = <GardenMenuBar {...menuBarProps} onReturnToLandingPage={onExitGame} hideReturnInInnerBar />;
   } else if (currentTheme === "forest") {
-    activeMenuBar = <ForestMenuBar {...menuBarProps} onReturnToLandingPage={onExitGame} />;
+    activeMenuBar = <ForestMenuBar {...menuBarProps} onReturnToLandingPage={onExitGame} hideReturnInInnerBar />;
   } else if (currentTheme === "storybook") {
-    activeMenuBar = <StorybookMenuBar {...menuBarProps} onReturnToLandingPage={onExitGame} />;
+    activeMenuBar = <StorybookMenuBar {...menuBarProps} onReturnToLandingPage={onExitGame} hideReturnInInnerBar />;
   } else if (currentTheme === "immersion_low" || currentTheme === "immersion_ultra") {
-    activeMenuBar = <ImmersionLowMenuBar {...menuBarProps} onReturnToLandingPage={onExitGame} />;
+    activeMenuBar = <ImmersionLowMenuBar {...menuBarProps} onReturnToLandingPage={onExitGame} hideReturnInInnerBar />;
   } else {
-    activeMenuBar = <MenuBar {...menuBarProps} />;
+    activeMenuBar = <MenuBar {...menuBarProps} onReturnToLandingPage={onExitGame} />;
   }
 
   const ThemeContainer = 
@@ -1978,7 +2027,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
     currentTheme === "immersion_ultra" ? ThemeImmersionUltra :
     ThemeDark;
 
-  const showHeader = currentTheme === "dark" || currentTheme === "light" || currentTheme === "quilted";
+  const showHeader = !offlineDistro && (currentTheme === "dark" || currentTheme === "light" || currentTheme === "quilted");
 
   // Dedicated Mobile Portrait Phone layout: Exclusive for mobile phones held vertically
   if (isMobilePortraitPhone) {
@@ -2352,7 +2401,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
         />
       )}
 
-      <div className="w-full h-full min-h-screen flex flex-col p-2 sm:p-4 md:p-6">
+      <div className={offlineDistro ? "w-full h-screen min-h-screen flex flex-col p-0 overflow-hidden" : "w-full h-full min-h-screen flex flex-col p-2 sm:p-4 md:p-6"}>
         {showHeader && (
           <header className="mb-3 flex flex-col md:flex-row items-center justify-between border-b border-green-800/60 pb-2 gap-2">
             <h1>
@@ -2367,7 +2416,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
           </header>
         )}
 
-        <main className="flex-grow max-w-6xl mx-auto w-full flex flex-col gap-3">
+        <main className={offlineDistro ? "flex-grow w-full max-w-none flex flex-col gap-1 px-1 py-1 min-h-0" : "flex-grow max-w-6xl mx-auto w-full flex flex-col gap-3"}>
           <style dangerouslySetInnerHTML={{__html: `
             @media (orientation: portrait) {
               #Game_Canvas_Container {
@@ -2379,7 +2428,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
             }
           `}} />
 
-          {activeMenuBar}
+          {(!offlineDistro || offlineMenuBarVisible) && activeMenuBar}
 
           {currentTheme !== "storybook" && (
             <CraftedHUD {...hudProps} />
@@ -2391,7 +2440,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
             <CraftedHUD {...hudProps} />
           )}
 
-          {statusFeedComponent}
+          {!offlineDistro && statusFeedComponent}
         </main>
       </div>
     </ThemeContainer>

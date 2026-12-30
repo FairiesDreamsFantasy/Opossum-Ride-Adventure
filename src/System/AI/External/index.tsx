@@ -30,6 +30,7 @@ import {
   GeminiYouTubeModal
 } from "./Gemini";
 import type { GcsStorageClass } from "./Gemini/GCP/Types";
+import { isOfflineDistroMode, isOnlineConnectivityAvailable } from "../../Utilities/offlineDistro";
 
 export interface ExternalAIModalProps {
   onClose: () => void;
@@ -86,6 +87,20 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
 
   // Check if gameplay is currently active
   const [isGameActive, setIsGameActive] = useState(false);
+  const [isOnline, setIsOnline] = useState<boolean>(() => isOnlineConnectivityAvailable());
+  const offlineDistro = isOfflineDistroMode();
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
 
   // Load existing config if available
   useEffect(() => {
@@ -288,6 +303,14 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
       setNotice({ type: "error", text: "No API key entered for connection testing." });
       return;
     }
+    if (!isOnlineConnectivityAvailable()) {
+      setStatus("Idle");
+      setNotice({
+        type: "info",
+        text: "Offline detected: connect to the internet to verify your Gemini API key. All local worlds and arenas remain 100% playable offline."
+      });
+      return;
+    }
 
     setIsTesting(true);
     setNotice({ type: "info", text: `Verifying genuine Gemini API connectivity (${keyShape.maskedPreview})...` });
@@ -401,6 +424,22 @@ export const ExternalAIModal: React.FC<ExternalAIModalProps> = ({ onClose }) => 
           <p>
             Use this interface to insert or edit AI from your provider. Entering an API key enables on-demand level generation, unpredictable opponent reactions, module context fetching, and simulated 3-D rendering modes.
           </p>
+
+          {offlineDistro && (
+            <div
+              role="status"
+              aria-live="polite"
+              className={`p-3 rounded border text-xs font-mono ${
+                isOnline
+                  ? "bg-emerald-950/60 border-emerald-600 text-emerald-200"
+                  : "bg-amber-950/60 border-amber-600 text-amber-200"
+              }`}
+            >
+              {isOnline
+                ? "Offline Distro · Internet Detected: Optional Insert AI is ready via direct HTTPS connection."
+                : "Offline Distro · Currently Disconnected: Connect to the internet to use optional Insert AI. All 4 local worlds and 107 arenas work 100% offline."}
+            </div>
+          )}
 
           {/* API KEY INPUT */}
           <div className="space-y-3 bg-black/40 p-4 rounded border border-green-900">

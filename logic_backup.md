@@ -1124,3 +1124,22 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 
 
 
+
+
+---
+
+## 83. Multi-Platform Offline Distro Architecture, Native FreeDOS Core, Individualized GitHub Workflows & 8-Test Suite (`v0.1.3`)
+
+- **Controlled Reverse-Osmosis Offline Mode (`src/System/Utilities/offlineDistro.ts`)**:
+  - Activates automatically when `VITE_OFFLINE_DISTRO=true` or opened over `file://`, leaving the online web build 100% unchanged.
+  - Bypasses interstitial ads (`src/App.tsx`), omits external `<nav>`, search form, GitHub link, and footer links on `Landing_Page/index.tsx`, short-circuits remote updater pings (`Updater/{Ping,Handshake}`), fixes relative `./Assets/Web_Assembly/index.wasm` and `./vite.svg`, and keeps optional `"Insert AI"` functional via direct HTTPS REST fallback (`ProxyClient.ts`, `Gemini/General/index.tsx`, `ExternalAIModal`) whenever connected to the internet.
+- **Offline Play Area & Accessibility Parity (`Play_Area/index.tsx`, `Menu_Bar/`, `DOM/index.tsx`)**:
+  - No game-name `<header>` banner; full-screen canvas layout; `StatusFeed` and Feed toggle omitted; **Visual HUD ON by default**; **Menu Bar hidden by default** and toggled strictly via **`Alt+Shift+F`** with far-left Return to Landing Page on every theme.
+  - Preserves pure-graphics `"Take Screenshot"` and adds **`"Take Screenshot with Visual HUD Info"`** (`DOMEngine.takeScreenshotWithVisualHUD`) with immediate offscreen canvas memory release.
+  - Preserves `Shift-Z-Z` internal TTS toggle and `Ctrl` speech-stop while keeping `Insert+S` 100% untouched for Orca; adds `Ctrl+W` clean desktop/DOS exit.
+- **Classic `file://`-Safe Bundler, FreeDOS C Core & 8-Test Verification Suite**:
+  - `vite.offline.config.ts` emits a zero-CORS classic deferred IIFE bundle (`dist-offline/`) with zero root-absolute URLs.
+  - `scripts/export-dos-data.ts` exports canonical Riders, Opossums, and Arenas to `dos/src/ora_data.h` consumed by `dos/src/ora_main.c` (`ORA.EXE` / `Opossum_Ride_Adventure.exe` / 16-bit floppy target).
+  - `scripts/verify-offline-8-tests.ts` enforces all 8 scientific tests (offline bundle syntax & zero-`file://`-CORS, Play Area `Alt+Shift+F`/HUD/no-feed, dual screenshots, Orca/`Shift-Z-Z` separation, 7-pass RAM/CPU anti-spike soak + strictly zero-Snap policy, FreeDOS/EverDrive/`Ctrl+W`, online `"Insert AI"` fallback, and 8th-test Copyleft Enforcement across all DRM-Free media).
+- **Individualized `Stable`-Branch GitHub Actions Workflows (`.github/workflows/distro-*.yml`)**:
+  - `distro-offline-web.yml`, `distro-linux-appimage-deb.yml` (`x86_64` + Raspberry Pi `arm64`, strictly zero Snap), `distro-debian-and-mint-iso.yml` (Debian Live & Linux Mint MATE/LMDE ISOs), `distro-freedos-iso.yml` (DJGPP `ORA.EXE` + LFN + 1.44 MB floppy + ISO), and `distro-everdrive.yml` (leaving cPanel `build-and-deploy.yml` and `typecheck-and-build.yml` intact).

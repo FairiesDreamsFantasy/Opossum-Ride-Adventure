@@ -1,0 +1,112 @@
+name: Distro — Offline HTML/JS/CSS Archive (Zero Ads, Optional Insert AI)
+
+on:
+  push:
+    branches:
+      - Stable
+  pull_request:
+    branches:
+      - Stable
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-offline-html-zip:
+    name: Build & Verify Offline HTML/JS/CSS Distro (8-Test Gate)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Strict TypeScript Type-Check
+        run: npx tsc --noEmit
+
+      - name: Export Canonical FreeDOS/Cartridge C Data Header
+        run: npm run export:dos-data
+
+      - name: Build Classic file://-Safe Offline HTML/JS/CSS Bundle
+        env:
+          VITE_OFFLINE_DISTRO: "true"
+          VITE_DISTRO_TARGET: "offline-html"
+        run: npm run build:offline
+
+      - name: Run Non-Negotiable 8-Test Scientific Verification Suite
+        run: npm run test:offline-8
+
+      - name: Assemble Offline Distro Folder (Linux Mint MATE Launcher + GPLv3 Docs)
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d '[:space:]' < VERSION.txt 2>/dev/null || echo '0.1.3')"
+          STAGE="release-offline-html/Opossum_Ride_Adventure_Offline_v${VERSION}"
+          mkdir -p "${STAGE}"
+          cp -r dist-offline/* "${STAGE}/"
+
+          cat > "${STAGE}/PLAY_LINUX.sh" << 'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+          export ACCESSIBILITY_ENABLED=1
+          export GTK_MODULES=gail:atk-bridge
+          BROWSER=""
+          for candidate in chromium chromium-browser google-chrome firefox; do
+            if command -v "$candidate" >/dev/null 2>&1; then
+              BROWSER="$candidate"
+              break
+            fi
+          done
+          if [ -z "$BROWSER" ]; then
+            echo "No supported browser (chromium/firefox) found in PATH." >&2
+            exit 1
+          fi
+          if [[ "$BROWSER" == *chrom* ]]; then
+            exec "$BROWSER" \
+              --app="file://${DIR}/index.html" \
+              --force-renderer-accessibility \
+              --enable-speech-dispatcher \
+              --js-flags="--max-old-space-size=512" \
+              --start-maximized
+          else
+            exec "$BROWSER" "file://${DIR}/index.html"
+          fi
+          EOF
+          chmod +x "${STAGE}/PLAY_LINUX.sh"
+
+          cat > "${STAGE}/README_OFFLINE.txt" << EOF
+          Opossum Ride Adventure — Official DRM-Free Offline HTML/JS/CSS Edition (v${VERSION})
+          License: GNU General Public License v3.0 or later (GPL-3.0-or-later)
+
+          Quick Start:
+            - Double-click index.html in Chromium, Firefox, or any modern browser (works directly via file://).
+            - On Linux Mint (MATE Edition) / Debian: run ./PLAY_LINUX.sh for full-screen native app mode with Orca & Speech Dispatcher support.
+
+          Controls & Accessibility:
+            - Alt+Shift+F : Toggle the Play Area Menu Bar (hidden by default; Return to Landing Page is at far left)
+            - Shift-Z-Z   : Toggle internal game TTS ON/OFF
+            - Ctrl        : Immediately stop active game speech
+            - Insert+S    : Reserved 100% for Orca / OS screen reader (never intercepted by the game)
+            - Ctrl+W      : Cleanly exit back to your desktop
+            - Insert AI   : Optional on Landing Page or Toolbox whenever connected to the internet
+          EOF
+
+          mkdir -p release-artifacts
+          (cd release-offline-html && zip -r "../release-artifacts/Opossum_Ride_Adventure_Offline_HTML_v${VERSION}.zip" "Opossum_Ride_Adventure_Offline_v${VERSION}")
+          (cd release-artifacts && sha256sum "Opossum_Ride_Adventure_Offline_HTML_v${VERSION}.zip" > SHA256SUMS.txt)
+          cat release-artifacts/SHA256SUMS.txt
+
+      - name: Upload Verified Offline HTML/JS/CSS Distro Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: opossum-offline-html-zip
+          path: release-artifacts/*
+          if-no-files-found: error

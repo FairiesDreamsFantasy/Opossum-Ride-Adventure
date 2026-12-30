@@ -31,6 +31,8 @@ import {
   CopyleftEnforcementNotice,
   OpossumSwitchDegradedGame
 } from "./System/Security/Copyleft_Enforcement";
+import { isOfflineDistroMode, triggerCleanOsExit } from "./System/Utilities/offlineDistro";
+import { stopSpeaking } from "./System/Sound/TTS";
 
 interface AppErrorBoundaryProps {
   children: React.ReactNode;
@@ -145,9 +147,17 @@ export const App: React.FC = () => {
   const [is3D, setIs3D] = useState<boolean>(true);
   const [wireframe, setWireframe] = useState<boolean>(false);
 
+  const offlineDistro = isOfflineDistroMode();
+
   // Screen Reader Accessibility: Global Control (Ctrl) key stop command
+  // + Clean Ctrl+W return to Linux desktop / FreeDOS prompt on offline distros
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if (offlineDistro && e.ctrlKey && !e.altKey && !e.metaKey && (e.key === "w" || e.key === "W")) {
+        e.preventDefault();
+        triggerCleanOsExit(stopSpeaking);
+        return;
+      }
       if (e.key === "Control" || e.ctrlKey) {
         if (typeof window !== "undefined" && "speechSynthesis" in window) {
           window.speechSynthesis.cancel();
@@ -159,7 +169,7 @@ export const App: React.FC = () => {
     return () => {
       window.removeEventListener("keydown", handleGlobalKeyDown);
     };
-  }, []);
+  }, [offlineDistro]);
 
   // PlayArea.startLevel() owns level transitions (both AI-generated and local World 1-4 levels).
 
@@ -237,18 +247,21 @@ export const App: React.FC = () => {
             selectedRider={isPiratedCart ? georgeRider : selectedRider}
             onSelectOpossum={(opossum) => {
               setSelectedOpossum(opossum);
-              setGameState(GameState.INTERSTITIAL);
+              setGameState(offlineDistro ? GameState.PLAYING : GameState.INTERSTITIAL);
             }}
             onBack={() => setGameState(isPiratedCart ? GameState.LANDING : GameState.RIDER_SELECTION)}
           />
         );
 
       case GameState.INTERSTITIAL:
-        return (
-          <InterstitialAd
-            onAdComplete={() => setGameState(GameState.PLAYING)}
-          />
-        );
+        if (!offlineDistro) {
+          return (
+            <InterstitialAd
+              onAdComplete={() => setGameState(GameState.PLAYING)}
+            />
+          );
+        }
+        // Offline distros never mount interstitial ads; fall straight through to PlayArea
 
       case GameState.PLAYING:
       default:

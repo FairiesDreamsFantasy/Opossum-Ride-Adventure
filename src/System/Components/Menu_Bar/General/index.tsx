@@ -106,4 +106,14 @@ export interface MenuBarComponentProps {
   onSetCustomTrack?: (trackId: string | null, enableMusic?: boolean) => void;
   piratedScreenshotUnlocked?: boolean;
   onLoadSavedArena?: (arena: any) => void;
+  onReturnToLandingPage?: () => void;
+  hideReturnInInnerBar?: boolean;
+  visualHudInfo?: {
+    riderLine: string;
+    opossumLine: string;
+    postureLine: string;
+    placeLine: string;
+    surfaceLine: string;
+    soundtrackLine: string;
+  };
 }

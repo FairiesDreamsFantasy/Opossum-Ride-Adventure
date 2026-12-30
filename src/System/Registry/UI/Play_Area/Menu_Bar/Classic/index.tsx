@@ -4,6 +4,7 @@
  */
 
 import React from "react";
+import { isOfflineDistroMode } from "../../../../../Utilities/offlineDistro";
 import { 
   ChevronDown, 
   ChevronUp, 
@@ -344,22 +345,24 @@ export const ClassicMenuBar: React.FC<ClassicMenuBarProps> = ({
         >
           MESH: {wireframe ? "WIREFRAME" : "SOLID"}
         </button>
-        <button
-          onClick={() => {
-            setShowFeed((p: boolean) => {
-              const next = !p;
-              speakWords(next ? "Live feed log visible" : "Live feed log hidden");
-              return next;
-            });
-          }}
-          className={`cursor-pointer border text-[10px] font-mono px-3 py-1.5 rounded uppercase transition font-bold ${
-            showFeed
-              ? "bg-green-900 text-white border-green-500"
-              : "bg-green-950/80 border-green-900 text-green-400 hover:text-white"
-          }`}
-        >
-          FEED: {showFeed ? "ON" : "OFF"}
-        </button>
+        {!isOfflineDistroMode() && (
+          <button
+            onClick={() => {
+              setShowFeed((p: boolean) => {
+                const next = !p;
+                speakWords(next ? "Live feed log visible" : "Live feed log hidden");
+                return next;
+              });
+            }}
+            className={`cursor-pointer border text-[10px] font-mono px-3 py-1.5 rounded uppercase transition font-bold ${
+              showFeed
+                ? "bg-green-900 text-white border-green-500"
+                : "bg-green-950/80 border-green-900 text-green-400 hover:text-white"
+            }`}
+          >
+            FEED: {showFeed ? "ON" : "OFF"}
+          </button>
+        )}
         <button
           onClick={() => {
             setShowVisualHUD((p: boolean) => {
