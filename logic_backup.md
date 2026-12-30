@@ -1171,5 +1171,16 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 - **Zero-Noise Ultra-Scientific Offline Full-Viewport UI (`Play_Area/index.tsx`, `HUD/index.tsx`, `HUD/Visual/index.tsx`, `Theme/Storybook/index.tsx`)**:
   - Compact `tabular-nums` top HUD bar at the very top, non-pulsing `pointer-events-none` Visual HUD overlays, borderless full-width edge-to-edge `#Game_Canvas_Container`, full-viewport offline `ThemeStorybook`, and zero redundant wording below `<canvas>`.
 
+---
+
+## 86. Native Compiled C/C++17 Linux Host Executable for `.deb`, `.AppImage`, Live ISOs & Offline ZIP (`v0.1.3`)
+
+- **Native C/C++17 Core (`linux/src/ora_linux_launcher.cpp`, `ora_hardware_guard.h`, `ora_speech_bridge.h`, `linux/Makefile`, `linux/AGENTS.md`)**:
+  - Directly links `public/Assets/C/index.c` (64-bit RK4 suspension, AABB collision, DSP vocal chatter sweep, formant Q-factor, A* heuristic & AI tactic decision) and `dos/src/ora_data.h` (`8` riders, `24` opossums, `107` arenas) into a portable ELF binary with `-static-libstdc++ -static-libgcc` for both `x86_64` and Raspberry Pi `arm64`.
+  - Reads `/proc/meminfo` & CPU core count to compute a strict anti-spike V8 heap ceiling (`[256, 512]` MB, capped at 25% available RAM), dynamically loads `libspeechd.so.2` via `dlopen()` to prime `en-gb-x-rp` `FEMALE1` on `espeak-ng`, validates `LICENSE` + offline payload files before launch, runs `--verify` 64-bit C self-tests in CI, and uses safe POSIX `fork()`/`execvp()`/`waitpid()` with zero `system()` calls and zero deprecated Chromium flags.
+- **Distro Integration (`.github/workflows/distro-{linux-appimage-deb,debian-and-mint-iso,offline-web}.yml`)**:
+  - Replaces bash launchers with the compiled native ELF binary as `/usr/bin/opossum-ride-adventure` (`.deb`, `amd64` + `arm64`), `AppDir/AppRun` (`.AppImage`, `x86_64` + `arm64`), and `bin/opossum-ride-adventure` inside Debian Live, Linux Mint MATE/LMDE Live ISOs, and `Opossum_Ride_Adventure.zip`.
+
+
 
 

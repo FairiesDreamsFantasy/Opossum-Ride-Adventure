@@ -10,4 +10,7 @@ Good_Code_Memory_Box/
 .watermark
 __pycache__/
 *.pyc
+linux/build/
+dos/build/
+
 
