@@ -18,6 +18,8 @@ function offlineClassicHtmlPlugin(): Plugin {
     name: "opossum-offline-classic-html",
     enforce: "post",
     transformIndexHtml(html) {
+      const targetLiteral = JSON.stringify(process.env.VITE_DISTRO_TARGET || "offline-html");
+      const bootstrapTag = `<script>window.__OPOSSUM_OFFLINE_DISTRO__=true;window.__OPOSSUM_DISTRO_TARGET__=${targetLiteral};</script>`;
       return html
         // Convert ES module scripts into classic deferred scripts so file:// works with zero CORS blocks
         .replace(/<script\s+type="module"\s+crossorigin\s+src="([^"]+)"><\/script>/gi, '<script defer src="$1"></script>')
@@ -27,7 +29,9 @@ function offlineClassicHtmlPlugin(): Plugin {
         // Remove modulepreload hints that are unused in classic IIFE mode
         .replace(/<link\s+rel="modulepreload"[^>]*>\s*/gi, "")
         // Ensure favicon uses relative ./ path
-        .replace(/href="\/vite\.svg"/gi, 'href="./vite.svg"');
+        .replace(/href="\/vite\.svg"/gi, 'href="./vite.svg"')
+        // Guarantee offline distro runtime flags before the deferred game bundle executes
+        .replace(/<head>/i, `<head>\n    ${bootstrapTag}`);
     },
     closeBundle() {
       const outDir = path.resolve("dist-offline");

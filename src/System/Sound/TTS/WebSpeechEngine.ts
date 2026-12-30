@@ -19,6 +19,191 @@ import {
   isCloudChannelBusy
 } from "./CloudAudioPipeline";
 
+export interface SpeakWordsOptions {
+  /** Bypasses short spacing/duplicate cooldowns for critical announcements such as Level 0 Welcome. */
+  priority?: boolean;
+}
+
+/**
+ * Strong reference set preventing Chromium / Linux speech-dispatcher GC from
+ * collecting an active SpeechSynthesisUtterance mid-sentence.
+ */
+const activeUtteranceRefs = new Set<SpeechSynthesisUtterance>();
+let cachedVoices: SpeechSynthesisVoice[] = [];
+let voiceListenerRegistered = false;
+
+const FEMALE_VOICE_HINT_RE =
+  /\b(female|woman|serena|martha|kate|stephanie|amy|libby|sonia|emma|hazel|susan|fiona|victoria|samantha|karen|moira|aria|jenny|zira|sara|mia|maisie|bella|chloe)\b|\+f[1-5]\b/i;
+
+const MALE_VOICE_HINT_RE =
+  /(?<!fe)\b(male|man|daniel|george|arthur|oliver|ryan|brian|david|mark|alex|fred|thomas|graham|alan|jamie|peter)\b|\+m[1-5]\b/i;
+
+const RP_BRITISH_HINT_RE =
+  /\b(rp|received pronunciation|great britain|united kingdom|uk english|british|england|gb)\b|en[-_]gb[-_]x[-_]rp/i;
+
+/**
+ * Deterministic scoring selector prioritizing English Received Pronunciation (en-GB)
+ * Female voices as the default game screen-reader voice across Linux speech-dispatcher,
+ * Chrome OS, Chromium, Firefox, macOS, and Windows.
+ */
+export function selectPreferredEnglishRPFemaleVoice(
+  voices?: readonly SpeechSynthesisVoice[]
+): SpeechSynthesisVoice | null {
+  const list =
+    voices ??
+    (typeof window !== "undefined" && window.speechSynthesis
+      ? window.speechSynthesis.getVoices()
+      : []);
+
+  if (!list || list.length === 0) return null;
+
+  let bestVoice: SpeechSynthesisVoice | null = null;
+  let bestScore = -Infinity;
+
+  for (const voice of list) {
+    const lang = (voice.lang || "").toLowerCase().replace(/_/g, "-");
+    const descriptor = `${voice.name || ""} ${voice.voiceURI || ""}`;
+    let score = 0;
+
+    if (lang === "en-gb" || lang.startsWith("en-gb-") || lang === "en-uk") {
+      score += 120;
+    } else if (lang.startsWith("en")) {
+      score += 25;
+    } else {
+      score -= 1000;
+    }
+
+    if (RP_BRITISH_HINT_RE.test(descriptor)) {
+      score += 45;
+    }
+
+    if (FEMALE_VOICE_HINT_RE.test(descriptor)) {
+      score += 70;
+    } else if (MALE_VOICE_HINT_RE.test(descriptor)) {
+      score -= 55;
+    }
+
+    if (voice.localService) {
+      score += 12;
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestVoice = voice;
+    }
+  }
+
+  return bestScore > -500 ? bestVoice : list[0];
+}
+
+/**
+ * Splits long announcements (such as the full Level 0 Welcome narration) into
+ * clean sentence-bounded chunks so Linux speech-dispatcher / Chromium never
+ * truncates or drops long utterances.
+ */
+export function splitSpeechIntoChunks(text: string, maxChunkLength = 210): string[] {
+  const normalized = text.replace(/\s+/g, " ").trim();
+  if (!normalized) return [];
+  if (normalized.length <= maxChunkLength) return [normalized];
+
+  const sentences = normalized.match(/[^.!?]+(?:[.!?]+|$)/g) || [normalized];
+  const chunks: string[] = [];
+  let buffer = "";
+
+  for (const rawSentence of sentences) {
+    const sentence = rawSentence.trim();
+    if (!sentence) continue;
+
+    if (!buffer) {
+      if (sentence.length <= maxChunkLength) {
+        buffer = sentence;
+      } else {
+        // Hard-wrap an unusually long clause on word boundaries
+        const words = sentence.split(" ");
+        let part = "";
+        for (const w of words) {
+          if (part && part.length + 1 + w.length > maxChunkLength) {
+            chunks.push(part);
+            part = w;
+          } else {
+            part = part ? `${part} ${w}` : w;
+          }
+        }
+        if (part) buffer = part;
+      }
+      continue;
+    }
+
+    if (buffer.length + 1 + sentence.length <= maxChunkLength) {
+      buffer = `${buffer} ${sentence}`;
+    } else {
+      chunks.push(buffer);
+      buffer = sentence;
+    }
+  }
+
+  if (buffer) {
+    chunks.push(buffer);
+  }
+  return chunks;
+}
+
+function primeSpeechVoices(): void {
+  if (typeof window === "undefined" || !window.speechSynthesis) return;
+  try {
+    const initial = window.speechSynthesis.getVoices();
+    if (initial && initial.length > 0) {
+      cachedVoices = initial;
+    }
+    if (!voiceListenerRegistered) {
+      voiceListenerRegistered = true;
+      window.speechSynthesis.addEventListener?.("voiceschanged", () => {
+        try {
+          const updated = window.speechSynthesis.getVoices();
+          if (updated && updated.length > 0) {
+            cachedVoices = updated;
+          }
+        } catch {
+          // Ignore voice list read errors
+        }
+      });
+    }
+  } catch {
+    // Ignore early browser speechSynthesis init errors
+  }
+}
+
+function waitForVoicesReady(timeoutMs = 280): Promise<SpeechSynthesisVoice[]> {
+  if (typeof window === "undefined" || !window.speechSynthesis) {
+    return Promise.resolve([]);
+  }
+  const current = window.speechSynthesis.getVoices();
+  if (current && current.length > 0) {
+    cachedVoices = current;
+    return Promise.resolve(current);
+  }
+  if (cachedVoices.length > 0) {
+    return Promise.resolve(cachedVoices);
+  }
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      window.speechSynthesis.removeEventListener?.("voiceschanged", onVoicesChanged);
+      const latest = window.speechSynthesis.getVoices();
+      if (latest && latest.length > 0) {
+        cachedVoices = latest;
+      }
+      resolve(cachedVoices);
+    };
+    const onVoicesChanged = () => finish();
+    window.speechSynthesis.addEventListener?.("voiceschanged", onVoicesChanged);
+    setTimeout(finish, timeoutMs);
+  });
+}
+
 export function drainNextQueuedSpeech(): void {
   if (!ttsRuntimeState.speechEnabled || ttsRuntimeState.pendingNonInterruptQueue.length === 0) return;
   const nextWords = ttsRuntimeState.pendingNonInterruptQueue.shift();
@@ -31,20 +216,73 @@ export function speakWithWebSpeech(words: string, seqId: number): void {
   if (!ttsRuntimeState.speechEnabled || seqId !== ttsRuntimeState.speechSequenceId) return;
   if (typeof window === "undefined" || !window.speechSynthesis) return;
 
-  const utterance = new SpeechSynthesisUtterance(words);
-  utterance.rate = 1.1;
-  utterance.pitch = 0.95;
-  utterance.onend = () => {
-    if (seqId === ttsRuntimeState.speechSequenceId) {
-      drainNextQueuedSpeech();
+  const dispatchChunks = (voices: SpeechSynthesisVoice[]) => {
+    if (!ttsRuntimeState.speechEnabled || seqId !== ttsRuntimeState.speechSequenceId) return;
+
+    const preferredVoice = selectPreferredEnglishRPFemaleVoice(voices);
+    const descriptor = preferredVoice ? `${preferredVoice.name} ${preferredVoice.voiceURI}` : "";
+    const isExplicitFemale = FEMALE_VOICE_HINT_RE.test(descriptor);
+    const chunks = splitSpeechIntoChunks(words, 210);
+    if (chunks.length === 0) return;
+
+    try {
+      // Unpause Chromium / Linux speech-dispatcher if the queue stalled
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+    } catch {
+      // Continue speaking cleanly
     }
+
+    const speakChunkAt = (index: number) => {
+      if (!ttsRuntimeState.speechEnabled || seqId !== ttsRuntimeState.speechSequenceId) return;
+      if (index >= chunks.length) {
+        drainNextQueuedSpeech();
+        return;
+      }
+
+      const utterance = new SpeechSynthesisUtterance(chunks[index]);
+      utterance.lang = preferredVoice?.lang || "en-GB";
+      if (preferredVoice) {
+        utterance.voice = preferredVoice;
+      }
+      utterance.rate = 1.04;
+      // Gently lift pitch on neutral system voices (e.g. generic espeak-ng en-gb) so female timbre remains clear
+      utterance.pitch = isExplicitFemale ? 1.02 : 1.14;
+      utterance.volume = 1.0;
+
+      activeUtteranceRefs.add(utterance);
+
+      const advance = () => {
+        activeUtteranceRefs.delete(utterance);
+        if (seqId === ttsRuntimeState.speechSequenceId) {
+          speakChunkAt(index + 1);
+        }
+      };
+
+      utterance.onend = advance;
+      utterance.onerror = advance;
+
+      try {
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
+        window.speechSynthesis.speak(utterance);
+      } catch {
+        activeUtteranceRefs.delete(utterance);
+      }
+    };
+
+    speakChunkAt(0);
   };
-  utterance.onerror = () => {
-    if (seqId === ttsRuntimeState.speechSequenceId) {
-      drainNextQueuedSpeech();
-    }
-  };
-  window.speechSynthesis.speak(utterance);
+
+  const immediateVoices = window.speechSynthesis.getVoices();
+  if (immediateVoices && immediateVoices.length > 0) {
+    cachedVoices = immediateVoices;
+    dispatchChunks(immediateVoices);
+  } else {
+    void waitForVoicesReady(280).then(dispatchChunks);
+  }
 }
 
 export function dispatchSingleChannelSpeech(words: string, delayForCancel: boolean): void {
@@ -58,6 +296,19 @@ export function dispatchSingleChannelSpeech(words: string, delayForCancel: boole
 
     try {
       const { GeminiSystem } = await import("../../AI/External/Gemini");
+      const hasCloudTtsReady =
+        typeof GeminiSystem?.isReady === "function" &&
+        GeminiSystem.isReady() &&
+        (typeof navigator === "undefined" || navigator.onLine !== false);
+
+      if (!hasCloudTtsReady) {
+        if (ttsRuntimeState.activeTtsAbortController === controller) {
+          ttsRuntimeState.activeTtsAbortController = null;
+        }
+        speakWithWebSpeech(words, seqId);
+        return;
+      }
+
       const cloudAudio = await GeminiSystem.generateSpeech(words, controller.signal);
 
       if (ttsRuntimeState.activeTtsAbortController === controller) {
@@ -120,9 +371,9 @@ export function dispatchSingleChannelSpeech(words: string, delayForCancel: boole
 }
 
 /**
- * Trigger text-to-speech announcement safely using single-channel Cloud TTS + Web Speech API fallback.
+ * Trigger text-to-speech announcement safely using single-channel Cloud TTS + English RP Female Web Speech API fallback.
  */
-export function speakWords(words: string, interrupt = true): void {
+export function speakWords(words: string, interrupt = true, options?: SpeakWordsOptions): void {
   if (!ttsRuntimeState.speechEnabled) return;
   if (!words || !words.trim()) return;
   if (typeof window === "undefined" || !window.speechSynthesis) {
@@ -130,6 +381,7 @@ export function speakWords(words: string, interrupt = true): void {
     return;
   }
 
+  const isPriority = options?.priority === true;
   const now = Date.now();
 
   // Safeguard: Periodically prune the recent utterances cache to prevent memory leaks
@@ -141,10 +393,9 @@ export function speakWords(words: string, interrupt = true): void {
     }
   }
 
-  // Safeguard 1: Ignore identical messages repeated within 3.0 seconds
-  // (prevents collision feedback loops from crashing browser's audio threads)
+  // Safeguard 1: Ignore identical messages repeated within 3.0 seconds (bypassed for priority welcome)
   const lastTimeForText = ttsRuntimeState.recentUtterances[words] || 0;
-  if (now - lastTimeForText < RECENT_UTTERANCE_TTL_MS) {
+  if (!isPriority && now - lastTimeForText < RECENT_UTTERANCE_TTL_MS) {
     return;
   }
 
@@ -153,16 +404,14 @@ export function speakWords(words: string, interrupt = true): void {
     Boolean(window.speechSynthesis.speaking || (window.speechSynthesis as any).pending);
 
   // When non-interrupting speech arrives while a channel is active, queue single latest message
-  // rather than spawning overlapping Cloud TTS requests or competing Audio objects.
   if (!interrupt && (cloudBusy || isWebSpeechBusy)) {
     ttsRuntimeState.recentUtterances[words] = now;
     ttsRuntimeState.pendingNonInterruptQueue = [words];
     return;
   }
 
-  // Safeguard 2: Enforce a master global voice spacing limit of 300ms
-  // (prevents speech overlaps, rapid cancels, or heavy sound thrashing which crash local screen readers)
-  if (now - ttsRuntimeState.lastSpokenTime < GLOBAL_VOICE_SPACING_MS) {
+  // Safeguard 2: Enforce a master global voice spacing limit of 300ms (bypassed for priority welcome/navigation)
+  if (!isPriority && now - ttsRuntimeState.lastSpokenTime < GLOBAL_VOICE_SPACING_MS) {
     return;
   }
 
@@ -174,8 +423,9 @@ export function speakWords(words: string, interrupt = true): void {
     let didCancel = false;
     if (interrupt) {
       cancelPendingSpeechPipeline(true);
+      activeUtteranceRefs.clear();
       if (isWebSpeechBusy) {
-        if (now - ttsRuntimeState.lastCancelTime > CANCEL_THRASH_GUARD_MS) {
+        if (isPriority || now - ttsRuntimeState.lastCancelTime > CANCEL_THRASH_GUARD_MS) {
           window.speechSynthesis.cancel();
           ttsRuntimeState.lastCancelTime = now;
           didCancel = true;
@@ -202,6 +452,7 @@ export function setSpeechEnabled(enabled: boolean): void {
 
 export function stopSpeaking(): void {
   cancelPendingSpeechPipeline(true);
+  activeUtteranceRefs.clear();
   if (typeof window !== "undefined" && window.speechSynthesis) {
     window.speechSynthesis.cancel();
   }
@@ -217,4 +468,5 @@ export function registerSpeechInterruptShortcut(): void {
   });
 }
 
+primeSpeechVoices();
 registerSpeechInterruptShortcut();

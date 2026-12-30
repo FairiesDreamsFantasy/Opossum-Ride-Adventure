@@ -8,15 +8,22 @@ import { MenuBarComponentProps } from "../../../General";
 import { CraftedMenuBar as BaseMenuBar } from "../../index";
 import { MenuBarImmersionLowGeneral } from "./General";
 
+import { isOfflineDistroMode } from "../../../../../Utilities/offlineDistro";
+
 export interface ImmersionLowMenuBarProps extends MenuBarComponentProps {
   onReturnToLandingPage?: () => void;
   onOpenThemeModal?: () => void;
 }
 
 export const ImmersionLowMenuBar: React.FC<ImmersionLowMenuBarProps> = (props) => {
-  const [visible, setVisible] = useState<boolean>(false);
+  const offlineDistro = isOfflineDistroMode();
+  const [visible, setVisible] = useState<boolean>(() => offlineDistro);
 
   useEffect(() => {
+    if (offlineDistro) {
+      setVisible(true);
+      return;
+    }
     const handleKeyDown = (e: KeyboardEvent) => {
       // Toggle menu bar on Alt+Shift+F
       if (e.altKey && e.shiftKey && (e.key === "F" || e.key === "f")) {
@@ -35,9 +42,9 @@ export const ImmersionLowMenuBar: React.FC<ImmersionLowMenuBarProps> = (props) =
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [visible, props.speakWords]);
+  }, [offlineDistro, visible, props.speakWords]);
 
-  if (!visible) return null;
+  if (!offlineDistro && !visible) return null;
 
   return (
     <div id="Immersion_Low_Menu_Bar" className="fixed top-0 left-0 w-full bg-black/85 border-b border-cyan-500/50 shadow-2xl backdrop-blur-md z-50 animate-fade-in p-2">

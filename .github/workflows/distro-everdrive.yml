@@ -57,7 +57,7 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="$(tr -d '[:space:]' < VERSION.txt 2>/dev/null || echo '0.1.3')"
-          STAGE="everdrive-stage/Opossum_Ride_Adventure_EverDrive_v${VERSION}"
+          STAGE="everdrive-stage/Opossum_Ride_Adventure_EverDrive"
           mkdir -p "${STAGE}/c_core" "${STAGE}/web_offline"
 
           cp dos/src/ora_main.c dos/src/ora_data.h dos/Makefile "${STAGE}/c_core/"
@@ -97,7 +97,7 @@ jobs:
           node -e "JSON.parse(require('fs').readFileSync('${STAGE}/EVERDRIVE_MANIFEST.json', 'utf8')); console.log('EVERDRIVE_MANIFEST.json valid JSON');"
 
           mkdir -p release-artifacts
-          (cd everdrive-stage && zip -r "../release-artifacts/Opossum_Ride_Adventure_EverDrive_v${VERSION}.zip" "Opossum_Ride_Adventure_EverDrive_v${VERSION}")
+          (cd everdrive-stage && zip -r "../release-artifacts/Opossum_Ride_Adventure_EverDrive.zip" "Opossum_Ride_Adventure_EverDrive")
           (cd release-artifacts && sha256sum * > SHA256SUMS_EVERDRIVE.txt)
           cat release-artifacts/SHA256SUMS_EVERDRIVE.txt
 

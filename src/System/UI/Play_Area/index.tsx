@@ -229,26 +229,66 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
   const [piratedScreenshotUnlocked, setPiratedScreenshotUnlocked] = useState<boolean>(() => !isPiratedSwitchCartridge());
   const piratedScreenshotUnlockedRef = useRef<boolean>(!isPiratedSwitchCartridge());
 
-  // Offline Distro Menu Bar Toggle: Hidden by default, toggled strictly via Alt+Shift+F
+  const lastMenuFocusIdRef = useRef<string>("Offline_Return_To_Landing_Button");
+
+  const focusGameCanvas = React.useCallback(() => {
+    const focusNow = () => {
+      const canvasEl = canvasRef.current;
+      if (canvasEl && typeof canvasEl.focus === "function") {
+        canvasEl.focus({ preventScroll: true });
+      }
+    };
+    focusNow();
+    requestAnimationFrame(() => {
+      focusNow();
+    });
+  }, []);
+
+  const closeOfflineMenuBarAndFocusCanvas = React.useCallback(() => {
+    const activeEl = typeof document !== "undefined" ? (document.activeElement as HTMLElement | null) : null;
+    if (activeEl?.id && activeEl.closest("#Menu_Bar")) {
+      lastMenuFocusIdRef.current = activeEl.id;
+    }
+    setActiveMenu(null);
+    setActiveSubMenu(null);
+    setOfflineMenuBarVisible(false);
+    speakWords("Menu bar hidden. Focus returned to canvas", true, { priority: true });
+    requestAnimationFrame(() => {
+      focusGameCanvas();
+    });
+  }, [focusGameCanvas]);
+
+  // Offline Distro Menu Bar Toggle: Hidden by default, toggled strictly via Alt+Shift+F with deterministic DOM focus retention
   useEffect(() => {
     if (!offlineDistro) return;
     const handleAltShiftF = (e: KeyboardEvent) => {
       if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && (e.key === "F" || e.key === "f")) {
         e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
         setOfflineMenuBarVisible((prev) => {
           const next = !prev;
-          speakWords(next ? "Menu bar opened" : "Menu bar hidden");
           if (next) {
+            speakWords("Menu bar opened", true, { priority: true });
             requestAnimationFrame(() => {
+              const savedBtn = lastMenuFocusIdRef.current
+                ? document.getElementById(lastMenuFocusIdRef.current)
+                : null;
               const returnBtn = document.getElementById("Offline_Return_To_Landing_Button");
               const menuBarEl = document.getElementById("Menu_Bar");
-              (returnBtn || menuBarEl)?.focus();
+              const firstBtn = menuBarEl?.querySelector("button") as HTMLElement | null;
+              (savedBtn || returnBtn || firstBtn || menuBarEl)?.focus({ preventScroll: true });
             });
           } else {
+            const activeEl = typeof document !== "undefined" ? (document.activeElement as HTMLElement | null) : null;
+            if (activeEl?.id && activeEl.closest("#Menu_Bar")) {
+              lastMenuFocusIdRef.current = activeEl.id;
+            }
             setActiveMenu(null);
             setActiveSubMenu(null);
+            speakWords("Menu bar hidden. Focus returned to canvas", true, { priority: true });
             requestAnimationFrame(() => {
-              canvasRef.current?.focus();
+              focusGameCanvas();
             });
           }
           return next;
@@ -257,7 +297,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
     };
     window.addEventListener("keydown", handleAltShiftF, { capture: true });
     return () => window.removeEventListener("keydown", handleAltShiftF, { capture: true });
-  }, [offlineDistro]);
+  }, [offlineDistro, focusGameCanvas]);
 
   // Modern Level 0 Manor Foyer Positioning states
   const [foyerX, setFoyerX] = useState<number>(1000);
@@ -924,7 +964,9 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
         }
 
         speakWords(
-          `Entering World 2, Level 0: ${levelObj.name}. You stand at the west edge facing east across a 4000 by 3000 foot stone courtyard. A flower garden lies to the north, a covered tile tea garden lies to the south, and double carved stone doors ahead lead east into the Temple Foyer.`
+          `Entering World 2, Level 0: ${levelObj.name}. You stand at the west edge facing east across a 4000 by 3000 foot stone courtyard. A flower garden lies to the north, a covered tile tea garden lies to the south, and double carved stone doors ahead lead east into the Temple Foyer.`,
+          true,
+          { priority: true }
         );
         setStatusMessage(`Entering World 2 Stage 0: ${levelObj.name}`);
       } else {
@@ -951,7 +993,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
           formatHeight: MeasurementEngine.formatHeight
         });
 
-        speakWords(welcomeMessage);
+        speakWords(welcomeMessage, true, { priority: true });
         setStatusMessage(`Entering Stage 0: ${levelObj.name}`);
       }
     } else {
@@ -997,14 +1039,11 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
     }
   };
 
-  // Launch initial level on start representing Level 0 spawning
+  // Launch initial level on start representing Level 0 spawning & lock native screen-reader focus onto the canvas
   useEffect(() => {
     startLevel(0);
-    // As a game start; the DOM must focus a native screen-reader focus via a local computer (without arbitrary announcements) to the canvas element.
-    if (canvasRef.current) {
-      canvasRef.current.focus();
-    }
-  }, []);
+    focusGameCanvas();
+  }, [focusGameCanvas]);
 
   // Capture-phase ANY-key (with explicit priority for 'a'/'A') screenshot unlock on pirated cartridges
   useEffect(() => {
@@ -1875,6 +1914,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
         soundSystemRef.current.musicEnabled = shouldEnableMusic;
       }
     },
+    onCloseOfflineMenuBar: offlineDistro ? closeOfflineMenuBarAndFocusCanvas : undefined,
     visualHudInfo: (() => {
       const resolvedHudPlace = PlaceResolver.resolvePlace(currentLevel.placeId, currentLevel.name);
       const resolvedHudSurface = currentLevel.surfaceType || resolvedHudPlace.surfaceType;
@@ -1905,20 +1945,21 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
     <div
       id="Game_Canvas_Container"
       style={{
-        borderWidth: offlineDistro ? "4px" : (currentTheme === "garden" || currentTheme === "storybook" ? "16px" : "12px"),
+        borderWidth: offlineDistro ? "2px" : (currentTheme === "garden" || currentTheme === "storybook" ? "16px" : "12px"),
         borderColor: currentTheme === "garden" ? "#065f46" : (currentTheme === "storybook" ? "#be185d" : "LightGray"),
         backgroundColor: "#000000",
         textAlign: "center",
         display: "block",
-        borderRadius: offlineDistro ? "4px" : (currentTheme === "garden" ? "16px" : (currentTheme === "storybook" ? "12px" : "6px"))
+        borderRadius: offlineDistro ? "0px" : (currentTheme === "garden" ? "16px" : (currentTheme === "storybook" ? "12px" : "6px"))
       }}
       className={
         offlineDistro
-          ? "relative overflow-hidden w-full flex-1 min-h-[260px] shadow-2xl"
+          ? "relative overflow-hidden w-full flex-1 min-h-0 shadow-2xl"
           : "relative overflow-hidden w-full h-[380px] md:h-[420px] shadow-2xl"
       }
     >
       <canvas
+        id="Game_Canvas"
         ref={canvasRef}
         tabIndex={0}
         autoFocus
@@ -1933,8 +1974,10 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
           height: "100%",
           filter: isAiGenerating ? "blur(4px) grayscale(50%)" : "none"
         }}
-        aria-label="Opossum Ride Adventure Game View"
-        role="img"
+        className="outline-none focus:ring-2 focus:ring-green-500/70"
+        aria-label="Opossum Ride Adventure Play Area Canvas. Use keyboard controls to ride, Shift-Z-Z to toggle speech, Alt+Shift+F for menu bar."
+        aria-roledescription="interactive game canvas"
+        role="application"
       />
 
       {currentArena && !isAiGenerating && currentLevel.id > 0 && currentLevel.placeId?.startsWith("ai_gen_") && (() => {
@@ -2396,12 +2439,17 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
         <ThemeSwitcherModal
           currentTheme={currentTheme}
           onSetTheme={(t) => setCurrentTheme(t)}
-          onClose={() => setShowThemeModal(false)}
+          onClose={() => {
+            setShowThemeModal(false);
+            if (offlineDistro && !offlineMenuBarVisible) {
+              focusGameCanvas();
+            }
+          }}
           speakWords={speakWords}
         />
       )}
 
-      <div className={offlineDistro ? "w-full h-screen min-h-screen flex flex-col p-0 overflow-hidden" : "w-full h-full min-h-screen flex flex-col p-2 sm:p-4 md:p-6"}>
+      <div className={offlineDistro ? "w-full h-screen min-h-screen flex flex-col p-0 m-0 overflow-hidden" : "w-full h-full min-h-screen flex flex-col p-2 sm:p-4 md:p-6"}>
         {showHeader && (
           <header className="mb-3 flex flex-col md:flex-row items-center justify-between border-b border-green-800/60 pb-2 gap-2">
             <h1>
@@ -2416,27 +2464,35 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
           </header>
         )}
 
-        <main className={offlineDistro ? "flex-grow w-full max-w-none flex flex-col gap-1 px-1 py-1 min-h-0" : "flex-grow max-w-6xl mx-auto w-full flex flex-col gap-3"}>
-          <style dangerouslySetInnerHTML={{__html: `
-            @media (orientation: portrait) {
-              #Game_Canvas_Container {
-                width: 100vw !important;
-                height: 47.6vw !important;
-                transform: none !important;
-                margin: 0 auto !important;
+        <main className={offlineDistro ? "flex-1 w-full max-w-none flex flex-col gap-0 p-0 m-0 min-h-0 overflow-hidden" : "flex-grow max-w-6xl mx-auto w-full flex flex-col gap-3"}>
+          {!offlineDistro && (
+            <style dangerouslySetInnerHTML={{__html: `
+              @media (orientation: portrait) {
+                #Game_Canvas_Container {
+                  width: 100vw !important;
+                  height: 47.6vw !important;
+                  transform: none !important;
+                  margin: 0 auto !important;
+                }
               }
-            }
-          `}} />
+            `}} />
+          )}
 
-          {(!offlineDistro || offlineMenuBarVisible) && activeMenuBar}
+          {(!offlineDistro || offlineMenuBarVisible) && (
+            <div className={offlineDistro ? "w-full shrink-0 z-40" : "w-full"}>
+              {activeMenuBar}
+            </div>
+          )}
 
-          {currentTheme !== "storybook" && (
-            <CraftedHUD {...hudProps} />
+          {(offlineDistro || currentTheme !== "storybook") && (
+            <div className={offlineDistro ? "w-full shrink-0 z-30" : "w-full"}>
+              <CraftedHUD {...hudProps} />
+            </div>
           )}
 
           {commonCanvas}
 
-          {currentTheme === "storybook" && (
+          {!offlineDistro && currentTheme === "storybook" && (
             <CraftedHUD {...hudProps} />
           )}
 

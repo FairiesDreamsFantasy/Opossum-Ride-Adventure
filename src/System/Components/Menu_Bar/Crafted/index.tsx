@@ -118,6 +118,7 @@ export const CraftedMenuBar: React.FC<MenuBarComponentProps> = ({
   piratedScreenshotUnlocked = true,
   onLoadSavedArena,
   onReturnToLandingPage,
+  onCloseOfflineMenuBar,
   hideReturnInInnerBar = false,
   visualHudInfo
 }) => {
@@ -174,8 +175,9 @@ export const CraftedMenuBar: React.FC<MenuBarComponentProps> = ({
 
   const dropdownContainerRef = useRef<HTMLDivElement | null>(null);
 
-  // Global Alt-Shift-F shortcut listener to focus the Menu Bar
+  // Global Alt-Shift-F shortcut listener to focus the Menu Bar (online mode only; offline mode toggle + focus retention is owned by PlayArea)
   useEffect(() => {
+    if (offlineDistro) return;
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if (e.altKey && e.shiftKey && (e.key === "F" || e.key === "f")) {
         e.preventDefault();
@@ -185,10 +187,15 @@ export const CraftedMenuBar: React.FC<MenuBarComponentProps> = ({
     };
     window.addEventListener("keydown", handleGlobalKeyDown);
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-  }, [focusedHeaderIdx, speakWords]);
+  }, [offlineDistro, focusedHeaderIdx, speakWords]);
 
   // Key navigation for Menu Bar header buttons & ESC key handling
   const handleMenuBarKeyDown = (e: React.KeyboardEvent) => {
+    // Allow Alt+Shift+F to reach PlayArea's capture toggle handler cleanly without interference
+    if (e.altKey && e.shiftKey && (e.key === "F" || e.key === "f")) {
+      return;
+    }
+
     // ALWAYS stop propagation of key events inside the menu bar so game steering is not triggered
     e.stopPropagation();
     if (e.nativeEvent) {
@@ -202,8 +209,10 @@ export const CraftedMenuBar: React.FC<MenuBarComponentProps> = ({
         setActiveSubMenu(null);
         headerBtnsRef.current[focusedHeaderIdx]?.focus();
         speakWords("Menu closed");
+      } else if (offlineDistro && onCloseOfflineMenuBar) {
+        onCloseOfflineMenuBar();
       } else {
-        canvasRef.current?.focus();
+        canvasRef.current?.focus({ preventScroll: true });
         speakWords("Focus returned to canvas");
       }
       return;
