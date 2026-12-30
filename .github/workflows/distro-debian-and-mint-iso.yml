@@ -37,11 +37,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: 'npm'
 
-      - name: Install Dependencies & Run Strict TypeCheck
+      - name: Install Dependencies (Lockfile-Safe) & Run Strict TypeCheck
         run: |
-          npm ci
+          if [ -f package-lock.json ]; then
+            npm ci || npm install
+          else
+            npm install
+          fi
           npx tsc --noEmit
           npm run export:dos-data
 
@@ -54,10 +57,10 @@ jobs:
       - name: Run Non-Negotiable 8-Test Scientific Verification Suite
         run: npm run test:offline-8
 
-      - name: Install ISO & Live-Build Tooling
+      - name: Install Verified ISO Tooling
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xorriso isolinux syslinux-common live-build squashfs-tools
+          sudo apt-get install -y --no-install-recommends xorriso isolinux syslinux-common squashfs-tools dosfstools mtools desktop-file-utils
 
       - name: Stage Individualized Live Disc Tree (Auto-Launch + Manual + Orca + Ctrl+W Return)
         run: |
@@ -94,6 +97,7 @@ jobs:
           exit 1
           EOF
           chmod 0755 "${ISO_ROOT}/autorun.sh"
+          bash -n "${ISO_ROOT}/autorun.sh"
 
           cat > "${ISO_ROOT}/Opossum_Ride_Adventure.desktop" << 'EOF'
           [Desktop Entry]
@@ -139,6 +143,7 @@ jobs:
             "${ISO_ROOT}"
 
           # Verify ISO-9660 directory tree and non-empty payload
+          test -s "${ISO_OUT}"
           xorriso -indev "${ISO_OUT}" -find / -maxdepth 3
           (cd release-artifacts && sha256sum "$(basename "${ISO_OUT}")" > "SHA256SUMS_${{ matrix.edition_id }}.txt")
           cat "release-artifacts/SHA256SUMS_${{ matrix.edition_id }}.txt"

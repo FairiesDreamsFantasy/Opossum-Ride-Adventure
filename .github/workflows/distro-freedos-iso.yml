@@ -24,11 +24,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: 'npm'
 
-      - name: Install Dependencies & Export Canonical C Data Header
+      - name: Install Dependencies (Lockfile-Safe) & Export Canonical C Data Header
         run: |
-          npm ci
+          if [ -f package-lock.json ]; then
+            npm ci || npm install
+          else
+            npm install
+          fi
           npx tsc --noEmit
           npm run export:dos-data
 
@@ -40,25 +43,36 @@ jobs:
           npm run build:offline
           npm run test:offline-8
 
-      - name: Compile & Self-Test Native C FreeDOS Engine (Host CI Verification)
-        run: |
-          make -C dos host-test
-
-      - name: Install DJGPP Cross-Compiler & ISO/Floppy Tooling
+      - name: Install DJGPP Build Dependencies & ISO/Floppy Tooling
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gcc xorriso mtools dosfstools curl xz-utils
-          # Install prebuilt DJGPP cross-compiler (i586-pc-msdosdjgpp-gcc) for authentic 32-bit DPMI ORA.EXE
+          sudo apt-get install -y --no-install-recommends gcc make bzip2 zip file xorriso mtools dosfstools curl xz-utils
+
+      - name: Compile & Self-Test Native C FreeDOS Engine (Host CI Verification)
+        run: make -C dos host-test
+
+      - name: Install DJGPP Cross-Compiler Toolchain
+        run: |
+          set -euo pipefail
           curl -fSL "https://github.com/andrewwutw/build-djgpp/releases/download/v3.4/djgpp-linux64-gcc1220.tar.bz2" -o djgpp.tar.bz2
           sudo mkdir -p /opt/djgpp
           sudo tar -xjf djgpp.tar.bz2 -C /opt/djgpp --strip-components=1
+          ls -la /opt/djgpp/bin
           echo "/opt/djgpp/bin" >> "$GITHUB_PATH"
 
       - name: Cross-Compile Authentic 32-Bit DPMI FreeDOS Executables (ORA.EXE + LFN)
         run: |
           set -euo pipefail
-          make -C dos djgpp
+          DJGPP_CC="$(find /opt/djgpp/bin -maxdepth 1 \( -type f -o -type l \) -name '*msdosdjgpp-gcc' | head -n 1)"
+          if [ -z "${DJGPP_CC}" ]; then
+            echo "ERROR: DJGPP cross-compiler binary not found in /opt/djgpp/bin" >&2
+            exit 1
+          fi
+          echo "Using DJGPP cross-compiler: ${DJGPP_CC}"
+          make -C dos djgpp CC_DJGPP="${DJGPP_CC}"
           file dos/build/freedos/ORA.EXE
+          test -s dos/build/freedos/ORA.EXE
+          test -s dos/build/freedos/Opossum_Ride_Adventure.exe
           ls -lh dos/build/freedos/ORA.EXE dos/build/freedos/Opossum_Ride_Adventure.exe
 
       - name: Assemble FreeDOS Live Disc Tree, 1.44 MB Floppy Image & FDNPKG Archive
@@ -66,7 +80,7 @@ jobs:
           set -euo pipefail
           VERSION="$(tr -d '[:space:]' < VERSION.txt 2>/dev/null || echo '0.1.3')"
           DOS_STAGE="freedos-stage"
-          mkdir -p "${DOS_STAGE}/OPOSSUM" "${DOS_STAGE}/APPINFO"
+          mkdir -p "${DOS_STAGE}/OPOSSUM" "${DOS_STAGE}/APPINFO" "${DOS_STAGE}/BOOT"
 
           cp dos/build/freedos/ORA.EXE "${DOS_STAGE}/OPOSSUM/ORA.EXE"
           cp dos/build/freedos/Opossum_Ride_Adventure.exe "${DOS_STAGE}/OPOSSUM/Opossum_Ride_Adventure.exe"
@@ -109,18 +123,24 @@ jobs:
           mcopy -i "${FLOPPY_IMG}" "${DOS_STAGE}/OPOSSUM/LICENSE.TXT" ::/LICENSE.TXT
           mdir -i "${FLOPPY_IMG}" ::/OPOSSUM
 
-          # 2. Build FDNPKG-Compatible ZIP Package
-          (cd "${DOS_STAGE}" && zip -r "../release-artifacts/OPOSSUM_FREEDOS_v${VERSION}.zip" .)
+          # Embed 1.44 MB floppy image for El Torito floppy-emulation disc image
+          cp "${FLOPPY_IMG}" "${DOS_STAGE}/BOOT/ORA1440.IMG"
 
-          # 3. Build FreeDOS Live CD/DVD/BD ISO-9660 Image (with Joliet LFN + 8.3 fallback)
+          # 2. Build FDNPKG-Compatible ZIP Package
+          (cd "${DOS_STAGE}" && zip -r "../release-artifacts/OPOSSUM_FREEDOS_v${VERSION}.zip" OPOSSUM APPINFO FDAUTO.BAT)
+
+          # 3. Build FreeDOS Live CD/DVD/BD ISO-9660 Image (El Torito floppy emulation + Joliet LFN + 8.3 fallback)
           ISO_OUT="release-artifacts/Opossum_Ride_Adventure_FreeDOS_v${VERSION}.iso"
           xorriso -as mkisofs \
             -iso-level 3 \
             -volid "ORA_FREEDOS" \
             -joliet -rock \
+            -b BOOT/ORA1440.IMG \
+            -c BOOT/BOOT.CAT \
             -output "${ISO_OUT}" \
             "${DOS_STAGE}"
 
+          test -s "${ISO_OUT}"
           xorriso -indev "${ISO_OUT}" -find / -maxdepth 3
           (cd release-artifacts && sha256sum * > SHA256SUMS_FREEDOS.txt)
           cat release-artifacts/SHA256SUMS_FREEDOS.txt
