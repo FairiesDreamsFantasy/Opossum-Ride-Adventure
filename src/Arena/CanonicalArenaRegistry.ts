@@ -110,7 +110,7 @@ const BUILTIN_CANONICAL_ARENAS: readonly CanonicalArenaDescriptor[] = [
     aliases: ["desert", "erg", "salt_pan", "mesa", "wadi", "dunes", "badlands", "arroyo"],
     acoustics: { volumeM3: 68000, surfaceAreaM2: 9400, meanAbsorptionAlpha: 0.22, recommendedWetness: 0.46, earlyDelayMs: [34.0, 62.5, 95.0, 142.0] },
     physics: { kineticFrictionMu: 0.58, staticFrictionMu: 0.69, windResistanceFactor: 0.32 },
-    wildlife: { allowMooseAndMonkeys: true, allowFeralPigs: true, baseFeralPigDensity: 0.35 }
+    wildlife: { allowMooseAndMonkeys: false, allowFeralPigs: true, baseFeralPigDensity: 0.35 }
   },
   {
     id: "farm",

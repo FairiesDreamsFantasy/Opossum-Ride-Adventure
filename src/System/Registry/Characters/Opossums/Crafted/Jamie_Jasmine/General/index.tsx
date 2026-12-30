@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { JAMIE_JASMINE_GENERAL } from "../../../../../../../Characters/Opossums/Jamie_Jasmine/General";
+import { JAMIE_JASMINE_GENERAL } from "../../../../../../../Characters/Opossums/Jamie_Jasmine";
 
 export const JamieJasmineRegistryGeneral = {
   ...JAMIE_JASMINE_GENERAL,

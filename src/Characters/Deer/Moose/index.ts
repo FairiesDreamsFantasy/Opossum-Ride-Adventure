@@ -6,8 +6,8 @@
 import { MooseGeneral } from "./General";
 import JosephMoose, { JosephCharacterDescription, drawJoseph2D, drawJoseph3D, drawJosephPolygons, drawJosephPixelations } from "./Joseph";
 import BalthazarMoose, { BalthazarCharacterDescription, drawBalthazar2D, drawBalthazarPixelations } from "./Balthazar";
-import { drawBalthazar3D } from "./Balthazar/Animations/3-D";
-import { drawBalthazarPolygons } from "./Balthazar/Animations/Polygons";
+import { drawBalthazar3D } from "./Balthazar";
+import { drawBalthazarPolygons } from "./Balthazar";
 import TristanMoose, {
   TristanCharacterDescription,
   TristanMooseGeneral,
@@ -140,7 +140,7 @@ export const MooseCharacterModel = {
   drawPolygons: drawMoosePolygons,
   Omarosa: {
     draw3D: (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) => {
-      drawMoose3D(ctx, x, y, w, h, true, "#381a08");
+      drawMoose3D(ctx, x, y, w, h, false, "#381a08");
     }
   },
   Ethan: {
@@ -155,7 +155,7 @@ export const MooseCharacterModel = {
   },
   Payton: {
     draw3D: (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) => {
-      drawMoose3D(ctx, x, y, w, h, false, "#633c1c");
+      drawMoose3D(ctx, x, y, w, h, true, "#633c1c");
     }
   },
   Susanna: {

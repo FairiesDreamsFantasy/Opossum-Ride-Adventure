@@ -1,10 +1,114 @@
 /**
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Flattened Scientific Rider Module: George_Blake
  */
 
-export * from "./General";
+// --- Source: Animations/2-D/index.tsx ---
+export const GEORGE_REGISTRY_2D = {
+  view: "2-D",
+  characterId: "george",
+  crownComponent: "RedRastafariCrown",
+  attireComponent: "GoldHoneycombOnesie",
+  footwearComponent: "VegetationGreenShoes"
+};
 
+// --- Source: Animations/3-D/index.tsx ---
+export const GEORGE_REGISTRY_3D = {
+  view: "3-D",
+  characterId: "george",
+  perspectiveMode: "affine_transformed_mesh",
+  riderSeatElevation: 0.95,
+  renderFunction: "renderGeorge3D"
+};
+
+// --- Source: Animations/Color_Palette/Pattern_Palette/index.tsx ---
+export const GEORGE_REGISTRY_PATTERN_PALETTE = {
+  patternType: "beehive_hexagonal",
+  hexagonWidthInches: 2.5,
+  borderWidthInches: 0.005,
+  borderColor: "#000000",
+  cellFill: "#FACC15",
+  baseFill: "#E5A93C",
+  tessellationAngleDeg: 60
+};
+
+// --- Source: Animations/Color_Palette/Texture_Palette/index.tsx ---
+export const GEORGE_REGISTRY_TEXTURE_PALETTE = {
+  onesieFabric: { material: "cotton_twill", roughness: 0.35 },
+  vegetationShoes: { material: "rubber_foliage", roughness: 0.7 },
+  crown: { material: "structured_felt", finish: "velvet" }
+};
+
+// --- Source: Animations/Color_Palette/index.tsx ---
+export const GEORGE_REGISTRY_COLORS = {
+  skin: "#C68A4C", // Honey light-brown
+  hair: "#111111", // Black dreadlocks
+  onesieBase: "#E5A93C", // Gold onesie
+  hexagonFill: "#FACC15", // Yellow beehive hexagons
+  hexagonBorder: "#000000", // 0.005" black borders
+  shoes: "#16A34A", // Green shoes resembling vegetation
+  crown: "#DC2626", // Red crown honoring Rastafari tricolor
+  crownTrim: "#B91C1C"
+};
+
+// --- Source: Animations/Geometry/index.tsx ---
+export const GEORGE_REGISTRY_GEOMETRY = {
+  heightFeet: "4'4\"",
+  heightInches: 52,
+  ridingOffset: { y: 0.95, z: -0.05 },
+  legSpan: 0.55,
+  armReach: 0.52
+};
+
+// --- Source: Animations/Pixelations/index.tsx ---
+export const GEORGE_REGISTRY_PIXELATIONS = {
+  view: "Pixelations",
+  characterId: "george",
+  gridDimensions: { cols: 4, rows: 6 },
+  pixelWidth: 3,
+  pixelHeight: 3,
+  paletteMapping: {
+    crown: "0-3",
+    skin: "4-7",
+    onesie: "8-17",
+    shoes: "18-23"
+  }
+};
+
+// --- Source: Animations/Polygons/index.tsx ---
+export const GEORGE_REGISTRY_POLYGONS = {
+  view: "Polygons",
+  characterId: "george",
+  meshResolution: "low_poly_wireframe",
+  crownPoints: 7,
+  headPoints: 5,
+  torsoPoints: 4,
+  shoesPoints: 8
+};
+
+// --- Source: General/index.tsx ---
+export const GeorgeRiderGeneralRegistry = {
+  isBabylonFree: true,
+  faith: "Rastafari",
+  category: "primary"
+};
+
+// --- Source: POV/index.tsx ---
+export const GEORGE_REGISTRY_POV = {
+  view: "POV",
+  characterId: "george",
+  cameraHeightOffset: 50,
+  eyeLevelOffset: 2.8,
+  fieldOfView: 95,
+  renderComponent: "GeorgePOV",
+  handsSkinColor: "#C68A4C",
+  sleevesColor: "#E5A93C",
+  sleevePattern: "beehive_hexagons_yellow"
+};
+
+// --- Source: index.tsx ---
 export const GeorgeBlakeRiderRegistry = {
   id: "george",
   name: "George Blake",

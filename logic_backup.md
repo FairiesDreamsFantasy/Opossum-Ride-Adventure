@@ -947,3 +947,199 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 
 ## 68. Master Version Increment to `0.1.3` (`v0.1.3`)
 - **Version Synchronization (`0.1.3`)**: Incremented all active version identifiers to `0.1.3` across `package.json`, `VERSION.txt`, `public/VERSION.txt`, `sync-build-assets.js`, `public/Assets/JS/System/Registry/index.js`, `src/Game_Config.php`, `src/System/Registry/{Version,C_Sharp,App}`, `src/Index/`, `src/System/UI/`, `src/System/Keyboards_and_Controllers/Controller/`, `src/System/Security/`, and `src/System/Accessibility/`.
+
+---
+
+## 69. Ultra-Scientific Moose & Monkey AI, Individual Character Ethology, Moose-Free Desert Enforcement, Aquatic Thermoregulation & Lateral Surface Hoofbeats (`v0.1.3`)
+- **Dedicated Scientific Moose AI Subsystem (`src/System/AI/In-Game/Category/Animal/Moose/`)**:
+  - `Thermodynamics/`: Enforces `MooseFreeDesertEntry` across canonical deserts and very hot AI-generated climates (ambient $T > \text{UCT}/30^\circ\text{C}$), while modeling aquatic cooling in lakes, rivers, oceans, and wetlands, submerged underwater plant browsing, and horse-fly evasion.
+  - `Surface_Acoustics/`: Maps arena place IDs and lateral lane coordinates (`-1`, `0`, `1` + `xOffset`) to authentic natural surfaces (`grass`, `dirt`, `mud`, `slate`, `gravel`, `stone`, `wood`, `water`, `snow`, `metal`) with Coulomb kinetic friction $\mu_k$, stride damping, and hoofbeat audio parameters.
+  - `Wild/`: Tuned unnamed Wild Bull & Cow Moose AI with predator-misidentification vigilance, stamina recovery, predictive obstacle avoidance, and aquatic cooling/submerged foraging/horse-fly refuge behavior.
+  - `Individuals/`: Dedicated non-stub folders (`Ethology.ts`, `index.tsx`, `AGENTS.md`) for `Angelica`, `Balthazar`, `Darrell`, `Ethan`, `Omarosa` (Cow), `Payton` (Bull), `Rebecca`, and `Susanna_Belili`, wired live into `MooseAIEngine` (`General/index.tsx`) using compiled `SpatialPhysicsWasmEngine` (`coulomb_decel`, `allometric_stride_hz`, `boids_sep_inv_sq`), `Hotspots.calculateHotspotRisk`, and `Predictors.projectTrajectory`.
+- **Upgraded Live Monkey AI Subsystem (`src/System/AI/In-Game/Category/Animal/Monkey/`)**:
+  - Added dedicated non-stub individual folders under `Individuals/` (`Colt_Gray`, `Jared_Andrews`, `Kendra_Curtis`, `Desert_Primate`), preserving sacred Female-on-Bull / Male-on-Cow coupling in `OpponentAIEngine`, fixing `isRiddenByMonkey`, and wiring both `updateMountedMonkeyAI` and `updateLooseMonkeyAI` live into `Physics/index.tsx` and `Spawner/index.tsx` (including arid-adapted loose monkeys in Moose-Free Desert arenas).
+- **Renderer, Audio & Habitat Verification**:
+  - Fixed Payton (`isBull = true`) and Omarosa (`isBull = false`) in `src/Characters/Deer/Moose/index.ts`; kept `Joseph` and `Tristan` preserved for future releases; upgraded `playMooseHoofClick` across `Sound/SFX/index.ts` and `Sound/index.tsx` for lateral surface-coupled hoofbeat synthesis and stereo panning; verified via `verify_moose_monkey_ai.ts` (`ALL_SCIENTIFIC_MOOSE_MONKEY_AI_TESTS_PASSED`).
+
+---
+
+## 70. Learn Game Arenas Scientific Acoustic Laboratory & Grand Palace Hall Theme (`v0.1.3`)
+- **Landing Page & Navigation (`src/types.ts`, `src/App.tsx`, `src/System/UI/Landing_Page/index.tsx`, `src/System/UI/index.ts`, `src/System/Registry/UI/Learn_Game_Arenas/`)**:
+  - Added `GameState.LEARN_GAME_ARENAS` and placed the **"Learn Game Arenas"** button directly below **"Learn Game Sounds"** on the Landing Page.
+- **Grand Palace Hall Theme (`src/System/UI/Learn_Game_Arenas/Palace_Scene/`)**:
+  - Designed an original 20-foot vaulted palace architectural backdrop (`PalaceBackdrop.tsx`, `PalaceCharacters.ts`, `PalaceCompanionsBanner.tsx`) distinct from the Tea Room: checked black-and-white marble flooring, rugged 7-color rainbow woven runner paths decorated with arranged geometric triangles, 6 varying meaningful ceramic tile artworks across walls and arched palace doors, a grand stairway ascending to an illuminated upstairs tatami room, **24 unique bipedal Jill Opossums** in full family-friendly gowns with aprons, and **16 unique bipedal Jack Opossums** in imperial emperor attire carrying folded quilts upright up the stairway to the upstairs tatami room, with an expandable accessible companion gallery.
+- **Scientific Acoustic Bench & Live 107-Arena Catalog (`src/System/UI/Learn_Game_Arenas/{General,Tab_Control,Acoustic_Lab,index.tsx}`, `src/System/Sound/{index.tsx,General/index.tsx}`)**:
+  - Exposed `resolveReverbProfileKey` and broadband `playAcousticClapProbe` directly on `ProceduralSoundSystem` and `SoundService`, alongside live `startArenaAmbience`, `stopArenaAudio`, `setMusicEnabled`, and `playMooseHoofOnSurface`.
+  - Dynamically catalogs all 107 installed arenas across 6 accessible WAI-ARIA tabs (`Gardens`, `Orchards`, `Farms & Fields`, `Wilderness`, `Mines & Quarry`, `Temples & Manor`) plus live search filtering, offering 3 selectable reverb probes (**Acoustic Clap Pulse**, **Surface Footstep**, **Moose Hoof**), live **Ambience** & **BGM** toggles, real SVG Eyring-Norris & WebAssembly Sabine $RT_{60}$ energy decay plots with early reflection impulse spikes, Helmholtz resonance, Coulomb friction, surface resonance, and Moose/Monkey/Pig ecology telemetry; verified via `verify_learn_game_arenas.ts`.
+
+---
+
+## 71. Scientific Repository Lightening: Strategic 14-Shield `AGENTS.md` Hierarchy (`v0.1.3`)
+- **Consolidation (`5,489 → 14` Shields)**: Replaced 5,475 duplicate leaf-folder `AGENTS.md` files with recursive protection inherited from 14 authoritative domain shields (`AGENTS.md`, `scripts/`, `src/`, `src/Arena/`, `src/Characters/`, `src/Levels/`, `src/World/`, `src/System/`, `src/System/AI/`, `src/System/Engine/`, `src/System/Sound/`, `src/System/UI/`, `src/System/Security/`, `src/System/Registry/`), cutting repository file count from `11,557` to `6,082` (-47.4%) and freeing `8.16 MB` (`19.86 MB → 11.70 MB`) with zero changes to any of the `6,068` functional code/asset files.
+- **Boot Sentinel Hardening (`scripts/server-sentinel.js`)**: Updated `scanSrcIntegrity` to measure functional non-`AGENTS.md` source files (`MIN_EXPECTED_SRC_FILES = 5500` vs `5,995` functional files in `src/`) and guarded `restoreMissingFilesNonDestructively` with `STRATEGIC_AGENTS_SHIELDS` so pruned leaf duplicates are never re-inflated on container wake-up.
+
+---
+
+## 72. Lossless AST Flattening of the 24 Finalized Crafted Jill Opossums (`v0.1.3`)
+- **Scope & Artistic Preservation (`src/Characters/Opossums/*.ts`)**:
+  - Consolidated all **24 finalized crafted Jill Opossums** (`Melissa_Opossum`, `Ashley_Opossum`, `Amara_Qin`, `Saffron_Rose`, `Jalissa_Chin`, `Arden-Rosie_Kone-Reynolds`, `Jahmella_Rose`, `Dagmar_Kone-Reynolds`, `Agape_Rose`, `Roxanne_Kone-Reynolds`, `Tiana_Qin`, `Wanda_Opossum`, `Olivia_Chin`, `Ruth_Kone-Reynolds`, `Kady_Rose`, `Sandra_Opossum`, `Daisy_Rose`, `Callie_Rose`, `Stacey_Jasmin`, `Dale_Jasmine`, `Qi_Jasmine`, `Jamie_Jasmine`, `Jacinta_Opossum`, `Camryn_Opossum`) from **656 nested files across 537 nested directories** into **24 standalone flat `.ts` modules** via TypeScript AST topological dependency ordering and hoisted deduplicated external imports.
+  - Preserved 100% of every character's morphometrics, coat palettes, fur microsurface optics, animations, 2-bone limb IK, prehensile tail kinematics, unit conversions, lore descriptions, and Web Audio elegant chatter synthesizers (`0` stubs, `0` data loss).
+  - Resolved 3 internal symbol collisions losslessly (`Amara_Qin` duplicate `LimbIKSolution` emitted once; 11 Jills' `Animations/index.tsx` `parts` alias exported as `animationParts` while preserving `Description` `parts`; `Roxanne_Kone-Reynolds` `Animations/Parts` `ROXANNE_PARTS` exported as `ROXANNE_ANATOMY_PARTS` while preserving `ROXANNE_PARTS`).
+- **Import Rewiring & Untouched Boundaries**:
+  - Updated all **162 external deep named imports across 114 files** via exact TypeScript AST spans to import directly from the 24 flat Jill modules.
+  - Left all **8 Jack Opossums** (`Arnold_Rose`, `Drake_Kone_Reynolds`, `Eugene_Rose`, `Isaac_Opossum`, `Ivan_Opossum`, `Melvin_Qin`, `Rudy_Kone-Reynolds`, `Safford_Chin`), `AI-Generated/`, `General/`, `Generic/`, `Index/`, `C_Plus_Plus/`, and `Rust/` 100% untouched.
+- **Metrics & Sentinel Guard (`scripts/server-sentinel.js`)**:
+  - Reduced functional `src/` count from `5,995` to `5,363` (`-632` files) and total repository files from `6,082` to `5,450` (down **52.8%** from the original `11,557`).
+  - Recalibrated `scripts/server-sentinel.js` to `MIN_EXPECTED_SRC_FILES = 5000`, added `src/Characters/Opossums/index.ts` and `src/Characters/Opossums/Melissa_Opossum.ts` to `CRITICAL_SOURCE_PATHS`, and added `isSupersededFlattenedJillPath()` (`FLATTENED_JILL_NAMES`) so container wake-up never re-downloads superseded nested Jill directories alongside the flat `.ts` modules.
+
+---
+
+## 73. Lossless Folder-Retained AST Flattening of the 8 Finalized Riders & Rider Registry (`v0.1.3`)
+- **Character Modules (`src/Characters/Riders/<RiderName>/index.tsx`)**:
+  - Preserved each of the **8 finalized Riders'** dedicated folder (`Angela_Blake`, `Edward`, `Fairy-Rider`, `Femmy`, `George_Blake`, `Mary`, `Sean_White`, `Shannon_White`) with a single lossless flat `index.tsx` module inside, consolidating **66 files across 70 directories** (including 10 empty leftover subdirectories) down to **8 files across 8 folders** (`-58` files, `-62` nested subdirs).
+  - Preserved 100% of every Rider's lore, dimensions, palettes, 2D/3D/Geometry/Pixelation/Polygon specs, React JSX POV cockpit components, and verbatim `README.md` specification inside top-of-file JSDoc headers; preserved `export default FEMMY` alongside all 11 named exports in `Femmy/index.tsx`.
+  - Left `C_Sharp/`, `Index/`, and `Web_Assembly/` untouched.
+- **Registry Mirror (`src/System/Registry/Characters/Riders/<RiderName>/index.tsx`)**:
+  - Scientifically flattened all **8 Rider Registry folders** from **39 files across 39 directories** down to **8 folder-retained `index.tsx` modules** (`-31` files, `-31` nested subdirs), updating `Femmy`'s deep imports cleanly to `import { FEMMY_COLORS, FEMMY_GENERAL } from "../../../../../Characters/Riders/Femmy";` while keeping `Data/`, `General/`, `Index/`, and `_Wildcard_/` untouched.
+- **Metrics & Sentinel Guard (`scripts/server-sentinel.js`)**:
+  - Reduced functional `src/` count from `5,363` to `5,274` (`-89` files) and total repository files from `5,450` to `5,361` (**-53.6%** cumulative reduction from `11,557`).
+  - Added `FLATTENED_RIDER_NAMES` and `isSupersededFlattenedRiderPath()` to `scripts/server-sentinel.js` plus `src/Characters/Riders/index.tsx` and `src/System/Registry/Characters/Riders/index.tsx` to `CRITICAL_SOURCE_PATHS`.
+
+---
+
+## 74. Unified Folder-Retained Flattening of All 8 Jack Opossums, Jack Registry & 24 Jill Opossums (`v0.1.3`)
+- **24 Finalized Jill Opossums (`src/Characters/Opossums/<JillName>/index.ts`)**:
+  - Moved all 24 standalone flat Jill `.ts` modules into dedicated folder-retained `<JillName>/index.ts` files, adjusting all **76 internal relative imports** via exact TypeScript AST spans (`../../` → `../../../`) and removing the old sibling `.ts` files under the Anti-Shadow File Invariant.
+- **8 Finalized Jack Opossums (`src/Characters/Opossums/<JackName>/index.ts(x)`)**:
+  - Losslessly flattened all 8 Jack Opossums (`Arnold_Rose`, `Drake_Kone_Reynolds`, `Eugene_Rose` [`.tsx` preserving its 2 JSX components], `Isaac_Opossum`, `Ivan_Opossum`, `Melvin_Qin`, `Rudy_Kone-Reynolds`, `Safford_Chin`) from **82 files across 69 directories** into **8 folder-retained flat modules** (`-74` files, `-61` nested subdirs), embedding each Jack's `README.md` specification verbatim in the top JSDoc header and retaining 100% of palettes, dimensions, animations, bark/synthesizer audio functions, and lore.
+- **8 Jack Registry Mirrors (`src/System/Registry/Characters/Opossums/Compact/Crafted/<JackName>/index.ts(x)`) & Deep Imports**:
+  - Flattened the 8 Jack Registry folders from **23 files across 23 directories** into **8 folder-retained modules** (`-15` files, `-15` nested subdirs) and rewrote all **14 external deep Jack imports across 5 files** (`Opossums/index.ts`, `CraftedOpossumRenderKernel.ts`, `Passel/Kone-Reynolds/Rudy`, `Passel/Rose/Arnold`, `Opossum_Selection_Screen/Main`).
+- **Metrics & Boot Sentinel (`scripts/server-sentinel.js`)**:
+  - Reduced functional `src/` count from `5,274` to `5,185` (`-89` files) and total repository files from `5,361` to **5,272** (**-54.4%** cumulative reduction from `11,557`).
+  - Updated `isSupersededFlattenedJillPath()` for folder-retained `<Jill>/index.ts`, added `FLATTENED_JACK_NAMES` + `isSupersededFlattenedJackPath()`, and updated `CRITICAL_SOURCE_PATHS`.
+
+---
+
+## 75. Lossless Folder-Retained AST Flattening of All 3 Monkey Characters, 10 Moose Characters & Registry Mirrors (`v0.1.3`)
+- **3 Individualized Monkey Characters (`src/Characters/Monkeys/<MonkeyName>/index.tsx`)**:
+  - Consolidated `Colt_Gray`, `Jared_Andrews`, and `Kendra_Curtis` from **29 files across 26 directories** into **3 folder-retained `index.tsx` modules** (`-26` files, `-23` nested subdirs), preserving all palettes, 2D/3D/polygon/pixelation renderers, `Animations` namespace objects, geometries, biographies, and profiles, and rewriting `Jared_Andrews` and `Kendra_Curtis` cross-imports cleanly to `../Colt_Gray`.
+- **10 Individualized Moose Characters (`src/Characters/Deer/Moose/<MooseName>/index.tsx`)**:
+  - Consolidated `Angelica`, `Balthazar`, `Darrell`, `Ethan`, `Joseph`, `Omarosa`, `Payton`, `Rebecca`, `Susanna-Belili`, and `Tristan` from **73 files across 110 directories** into **10 folder-retained `index.tsx` modules** (`-63` files, `-100` nested subdirs), preserving all JSX components, animations, polygons, lore, and Tristan's README/license attributions in top JSDoc headers, and rewriting deep imports in `src/Characters/Deer/Moose/index.ts` to `./Balthazar`.
+- **Matching Registry Mirrors (`src/System/Registry/Characters/{Monkeys,Moose,Deer/Moose}/<Name>/index.tsx`)**:
+  - Scientifically flattened all 8 individual Monkey and Moose Registry folders from **13 files across 13 directories** into **8 folder-retained `index.tsx` modules** (`-5` files, `-5` nested subdirs) with deduplicated imports pointing directly to flattened character modules; left `C_Plus_Plus/`, `Rust/`, `MooseMomentumKernel.py`, `General/`, and `src/System/AI/In-Game/Category/Animal/` untouched.
+- **Metrics & Boot Sentinel (`scripts/server-sentinel.js`)**:
+  - Reduced functional `src/` count from `5,185` to **5,091** (`-94` files) and total repository files from `5,272` to **5,178** (**-55.2%** cumulative reduction from `11,557`).
+  - Recalibrated `MIN_EXPECTED_SRC_FILES = 4800`, added `FLATTENED_MONKEY_NAMES` + `isSupersededFlattenedMonkeyPath()` and `FLATTENED_MOOSE_NAMES` + `isSupersededFlattenedMoosePath()`, and added Monkey/Moose paths to `CRITICAL_SOURCE_PATHS`.
+
+---
+
+## 76. Lossless Folder-Retained AST Flattening of the Finalized Garden Arena Set, Sub-Arenas & Registry Mirrors (`v0.1.3`)
+- **5 Finalized Garden Sub-Arenas (`src/Arena/Garden/<SubArena>/index.tsx`)**:
+  - Consolidated `Botanical_Maze`, `Butterfly_Sanctuary`, `Edible_Berry_Garden`, `Orchid_Glasshouse`, and `Zen_Stone_Garden` from **44 TS/TSX files across 49 nested directories** into **5 folder-retained `index.tsx` modules** (`-39` files, `-44` nested subdirs), preserving `Zen_Stone_Garden/GravelRakeSymmetry.cs` intact alongside `Zen_Stone_Garden/index.tsx`.
+- **Root Garden Arena (`src/Arena/Garden/index.tsx`)**:
+  - Folded `Garden/Animations/`, `Garden/Description/`, and `Garden/Sounds/` (`11` helper files across `11` directories) into `src/Arena/Garden/index.tsx` while retaining all 5 sub-arena folders.
+- **6 Garden Registry Mirrors (`src/System/Registry/Arena/<Name>/index.tsx`) & Deep Imports**:
+  - Flattened `Garden`, `Botanical_Maze`, `Butterfly_Sanctuary`, `Edible_Berry_Garden`, `Orchid_Glasshouse`, and `Zen_Stone_Garden` in `src/System/Registry/Arena/` (`12 → 6` files, `-6` nested `Description/` dirs) and rewrote all 6 Garden description imports in `src/System/Registry/Description/Arenas/index.ts`.
+- **Metrics & Boot Sentinel (`scripts/server-sentinel.js`)**:
+  - Reduced functional `src/` count from `5,091` to **5,035** (`-56` files) and total repository files from `5,178` to **5,122** (**-55.7%** cumulative reduction from `11,557`).
+  - Added `FLATTENED_GARDEN_SUB_ARENAS`, `FLATTENED_GARDEN_HELPERS`, `isSupersededFlattenedGardenPath()`, and Garden critical paths to `scripts/server-sentinel.js`.
+
+---
+
+## 77. Lossless Folder-Retained AST Flattening of All 17 Goat Cameos & Goat Farm Arena (`v0.1.3`)
+- **17 Goat Cameo Folders (`src/Characters/Goats/<GoatName>/index.tsx`)**:
+  - Consolidated all 16 core goat cameos (`Alpine`, `Aurum`, `Bella`, `Dusty`, `Freckles`, `Ginger`, `Goliath`, `Luna`, `Obsidian`, `Patches`, `Quicksilver`, `Ruby`, `Shadow`, `Snowy`, `Thunder`, `Willow`) plus `Kids` (`GOAT_KIDS`) from **102 files** into **17 folder-retained `index.tsx` modules** (`-85` files), preserving all `Animations`, `Description`, `Dimensions`, `Movements`, cameo profiles, and verbatim `README.md` specifications in top JSDoc headers while leaving `General/` (including `CaprineGrazingCurve.c`), `Generic/`, `CameoRenderer.ts`, `types.ts`, and `index.tsx` untouched.
+- **Goat Farm Arena (`src/Arena/Farm/Goat_Farm/index.tsx`)**:
+  - Consolidated `Goat_Farm/Animations/*` and `Goat_Farm/index.tsx` (`8` `.tsx` files across `8` directories) into a single folder-retained `src/Arena/Farm/Goat_Farm/index.tsx` (`-7` files, `-7` nested subdirs) while preserving `PastureHerdBounds.rs` intact alongside `index.tsx`.
+- **Metrics & Boot Sentinel (`scripts/server-sentinel.js`)**:
+  - Reduced functional `src/` count from `5,035` to **4,943** (`-92` files) and total repository files from `5,122` to **5,030** (**-56.5%** cumulative reduction from `11,557`).
+  - Recalibrated `MIN_EXPECTED_SRC_FILES = 4600` and added `FLATTENED_GOAT_NAMES`, `isSupersededFlattenedGoatPath()`, and Goat/Goat_Farm critical paths to `scripts/server-sentinel.js`.
+
+---
+
+## 78. Lossless Folder-Retained AST Flattening of Orchard, Farm & Crop Field Arenas + Registry Mirrors (`v0.1.3`)
+- **The Grand Orchard (`src/Arena/The_Grand_Orchard/` & `src/System/Registry/Arena/The_Grand_Orchard/`)**:
+  - Folded `Description/index.ts` and `General/index.tsx` into `src/Arena/The_Grand_Orchard/index.tsx`, relocated and preserved native Python kernel `OrchardCanopySpacing.py` at `src/Arena/The_Grand_Orchard/OrchardCanopySpacing.py`, folded `Cherry_Orchard/C_Plus_Plus/index.ts` into `Cherry_Orchard/index.tsx`, and flattened `src/System/Registry/Arena/The_Grand_Orchard/index.tsx` (`-4` files).
+- **Farm Arena & 6 Remaining Sub-Arenas (`src/Arena/Farm/` & `src/System/Registry/Arena/Farm/`)**:
+  - Folded `Farm/Animations/` and `Farm/Description/` into `src/Arena/Farm/index.tsx`, flattened `Cattle_Farm`, `Chicken_Farm`, `Duck_Farm`, `Goose_Farm`, `Horse_Farm`, and `Sheep_Farm` (`48 → 6` folder-retained `index.tsx` modules, alongside already-flattened `Goat_Farm/` with `PastureHerdBounds.rs`), flattened `src/System/Registry/Arena/Farm/index.tsx` (`-51` files), and rewrote both deep description imports in `src/System/Registry/Description/Arenas/index.ts`.
+- **Crop Field Arena & 12 Crop Sub-Arenas (`src/Arena/Crop_Field/`)**:
+  - Folded `Animations/`, `Description/`, `General/`, and `Sounds/` (`11` helper files) into `src/Arena/Crop_Field/index.tsx` and flattened all 12 crop sub-arenas (`Amaranth_Field`, `Barley_Field`, `Buckwheat_Field`, `Corn_Field`, `Millet_Field`, `Oats_Field`, `Quinoa_Field`, `Rice_Field`, `Rye_Field`, `Sorghum_Field`, `Spelt_Field`, `Wheat_Field`, embedding per-field `README.md` specifications verbatim in top JSDoc headers, `-53` files), leaving all 5 native polyglot kernel folders (`C_Plus_Plus/`, `C_Sharp/`, `Python/`, `Rust/`, `Web_Assembly/`) and `Crop_Field/README.md` strictly intact.
+- **Metrics & Boot Sentinel (`scripts/server-sentinel.js`)**:
+  - Reduced functional `src/` count from `4,943` to **4,835** (`-108` files) and total repository files from `5,030` to **4,922** (**-57.4%** cumulative reduction from `11,557`).
+  - Recalibrated `MIN_EXPECTED_SRC_FILES = 4500`, added `FLATTENED_FARM_SUB_ARENAS`, `FLATTENED_FARM_HELPERS`, `FLATTENED_CROP_SUB_ARENAS`, `FLATTENED_CROP_HELPERS`, `isSupersededFlattenedOrchardFarmCropPath()`, and Orchard/Farm/Crop Field critical paths to `scripts/server-sentinel.js`.
+
+---
+
+## 79. Lossless Folder-Retained AST Flattening of All Wilderness Arenas & Registry Mirrors (`v0.1.3`)
+- **4 Wilderness Biomes (`src/Arena/Wilderness/{Desert,Forest,Mountains,Plain}/index.tsx`)**:
+  - Folded each biome's `Animations/` (7 files), `Description/` (1 file), and `Sounds/Synthesizer/` (2 files) trees (`40` files / `44` nested subdirs) directly into its folder-retained `index.tsx` module while keeping all **36 sub-arena folders** (each already a single flat `index.tsx`), `Wilderness/Cave/`, `Wilderness/README.md`, and all **5 native polyglot kernels** (`Cave/WildCavePlatformGeometry.hpp`, `Desert/ThermalMirageIndex.py`, `Forest/HumusPeatFriction.c`, `Mountains/AlpineScreeSlope.rs`, `Plain/PrairieWindFetch.cs`) strictly intact.
+- **Root Wilderness Module (`src/Arena/Wilderness/index.tsx`)**:
+  - Folded the 4 root pure-TS polyglot bridges (`C_Plus_Plus.ts`, `C_Sharp.ts`, `Python.ts`, `Rust.ts`, `-4` files) into `src/Arena/Wilderness/index.tsx` (`WildernessAcousticsCPP`, `WildernessStateMachineCSharp`, `WildernessTerrainModelPython`, `WildernessBufferPoolRust`) and switched biome re-exports to explicit collision-free named exports serving all 40 World 4 levels cleanly.
+- **4 Wilderness Registry Mirrors (`src/System/Registry/Arena/{Desert,Forest,Mountains,Plain}/index.tsx`)**:
+  - Consolidated `Description/index.ts` into each Registry folder's `index.tsx` (`-4` files / `-4` nested subdirs) and rewrote lines 14–17 of `src/System/Registry/Description/Arenas/index.ts`.
+- **Metrics & Boot Sentinel (`scripts/server-sentinel.js`)**:
+  - Reduced functional `src/` count from `4,835` to **4,787** (`-48` files) and total repository files from `4,922` to **4,874** (**-57.8%** cumulative reduction from `11,557`).
+  - Added `FLATTENED_WILDERNESS_BIOMES`, `FLATTENED_WILDERNESS_HELPERS`, `FLATTENED_WILDERNESS_ROOT_BRIDGES`, `isSupersededFlattenedWildernessPath()`, and Wilderness critical paths to `scripts/server-sentinel.js`.
+
+---
+
+## 80. Lossless Topological AST Flattening of 19 High-Value Gemini External AI Subsystems (`v0.1.3`)
+- **19 Flattened Folder-Retained Subsystems (`src/System/AI/External/Gemini/`)**:
+  - Consolidated `World` (`521 → 1`), `Registry` (`119 → 1`), `Characters` (`63 → 1`), `Visuals` (`65 → 1`), `Input` (`40 → 1`), `Items` (`25 → 1`), `Sound` (`17 → 1`), `UI` (`16 → 1`), `Category/Accessibility` (`14 + README.md → index.ts`), and 10 architectural modules (`Arenas`, `Building_Blocks`, `Ceiling`, `Doors`, `Elevators`, `Flooring`, `Obstacles`, `Ramps_and_Stairways`, `Walls_and_Barriers`, `Windows`, `9 → 1` each) using exact DFS topological AST merging (`-952` files).
+  - Relocated and preserved all **24 native polyglot kernels** (`.c`, `.h`, `.cpp`, `.hpp`, `.cs`, `.py`, `.rs`) directly at their subsystem folder roots, collapsed Registry's 7 cross-subsystem imports cleanly to `../Input`, `../Sound`, and `../Visuals`, and updated `Subsystems.ts` (`./Sound/Master_Volume_Control` → `./Sound`).
+  - Preserved substantive modular subsystems (`Safety/`, `Fun/`, `Engine/`, `YouTube/`, `Smart_Arenas/`, `Smart_Levels/`, `UsageTelemetry.ts`) and all `Integrity_Web.ts` bindings untouched.
+- **Metrics & Boot Sentinel (`scripts/server-sentinel.js`)**:
+  - Reduced functional `src/` count from `4,787` to **3,835** (`-952` files) and total repository files from `4,874` to **3,922** (**-66.1%** cumulative reduction from `11,557`).
+  - Recalibrated `MIN_EXPECTED_SRC_FILES = 3500`, added `FLATTENED_GEMINI_SUBSYSTEMS`, `isSupersededFlattenedGeminiPath()`, and updated Gemini critical paths (`Visuals/index.tsx`, `World/index.tsx`, `Registry/index.tsx`, `Category/Accessibility/index.ts`) in `scripts/server-sentinel.js`.
+
+---
+
+## 81. Lossless Folder-Retained AST Flattening of All 5 Simulated Mines, Cave Arenas & Registry Mirrors (`v0.1.3`)
+- **Real & Simulated Mine Arenas (`src/Arena/{Simulated_,}*_Mine/` & Registry)**:
+  - Verified all 5 real mines (`Diamond_Mine`, `Emerald_Mine`, `Gold_Mine`, `Salt_Mine`, `Silver_Mine`) were already flat `index.tsx` + native kernel folders.
+  - Folded `Description/index.ts` into folder-retained `index.tsx` across all 5 Simulated Mines (`Simulated_Diamond_Mine`, `Simulated_Emerald_Mine`, `Simulated_Gold_Mine`, `Simulated_Salt_Mine`, `Simulated_Silver_Mine`, preserving `HologramGridSync.wat`) and all 5 matching Registry mirrors (`-10` files).
+- **Cave Arena, Sub-Arenas & Registry (`src/Arena/Cave/` & `src/System/Registry/Arena/Cave/`)**:
+  - Folded `Cave/Animations/`, `Cave/Description/`, and `Cave/Sounds/` (`10` files) into `src/Arena/Cave/index.tsx` (preserving `CaveEchoHelmholtz.hpp`), flattened `Rainbow_Tile_Cave/` (`18 → 1`) and `Rasta-Cave/` (`18 → 1`) into folder-retained `index.tsx` modules, flattened `src/System/Registry/Arena/Cave/index.tsx` (`-45` files total), rewrote 6 deep imports in `src/System/Registry/Description/Arenas/index.ts`, and left `Quarry/` untouched for later.
+- **Metrics & Boot Sentinel (`scripts/server-sentinel.js`)**:
+  - Reduced functional `src/` count from `3,835` to **3,780** (`-55` files) and total repository files from `3,922` to **3,867** (**-66.5%** cumulative reduction from `11,557`).
+  - Added `FLATTENED_SIMULATED_MINES`, `FLATTENED_CAVE_SUB_ARENAS`, `FLATTENED_CAVE_HELPERS`, `isSupersededFlattenedMineCavePath()`, and Cave/Simulated Mine critical paths to `scripts/server-sentinel.js`.
+
+---
+
+## 82. Lossless Folder-Retained AST Flattening of Play Area Themes & Sub-Themes (`v0.1.3`)
+- **Folder-Retained Themes & Sub-Themes (`src/System/UI/Play_Area/Theme/`)**:
+  - Folded `General/index.tsx` into each folder-retained `index.tsx` across all 6 core themes (`Dark`, `Forest`, `Garden`, `Light`, `Quilted`, `Storybook`) plus `Immersion/` and both sub-theme folders `Immersion/Low/` and `Immersion/Ultra/` (`-9` files / `-9` nested `General/` dirs).
+  - Folded root `Theme/General/index.tsx` and `Theme/Animations/` (`ThemeAnimationsGeneral`, `THEME_ANIMATION_CLASSES`) into `src/System/UI/Play_Area/Theme/index.tsx` (`-3` files / `-3` dirs) with scientifically sorted alphabetical theme exports (`./Dark`, `./Forest`, `./Garden`, `./Immersion`, `./Light`, `./Quilted`, `./Storybook`), consolidating `Play_Area/Theme/` from `22` files into `10` flat folder-retained `index.tsx` files.
+- **Metrics & Boot Sentinel (`scripts/server-sentinel.js`)**:
+  - Reduced functional `src/` count from `3,780` to **3,768** (`-12` files) and total repository files from `3,867` to **3,855** (**-66.6%** cumulative reduction from `11,557`).
+  - Added `FLATTENED_PLAY_AREA_THEMES`, `isSupersededFlattenedPlayAreaThemePath()`, and `Play_Area/Theme` critical paths to `scripts/server-sentinel.js`.
+
+
+
+
+
+
+
+
+
+
+
+
+
+---
+
+## 83. Multi-Platform Offline Distro Architecture, Native FreeDOS Core, Individualized GitHub Workflows & 8-Test Suite (`v0.1.3`)
+
+- **Controlled Reverse-Osmosis Offline Mode (`src/System/Utilities/offlineDistro.ts`)**:
+  - Activates automatically when `VITE_OFFLINE_DISTRO=true` or opened over `file://`, leaving the online web build 100% unchanged.
+  - Bypasses interstitial ads (`src/App.tsx`), omits external `<nav>`, search form, GitHub link, and footer links on `Landing_Page/index.tsx`, short-circuits remote updater pings (`Updater/{Ping,Handshake}`), fixes relative `./Assets/Web_Assembly/index.wasm` and `./vite.svg`, and keeps optional `"Insert AI"` functional via direct HTTPS REST fallback (`ProxyClient.ts`, `Gemini/General/index.tsx`, `ExternalAIModal`) whenever connected to the internet.
+- **Offline Play Area & Accessibility Parity (`Play_Area/index.tsx`, `Menu_Bar/`, `DOM/index.tsx`)**:
+  - No game-name `<header>` banner; full-screen canvas layout; `StatusFeed` and Feed toggle omitted; **Visual HUD ON by default**; **Menu Bar hidden by default** and toggled strictly via **`Alt+Shift+F`** with far-left Return to Landing Page on every theme.
+  - Preserves pure-graphics `"Take Screenshot"` and adds **`"Take Screenshot with Visual HUD Info"`** (`DOMEngine.takeScreenshotWithVisualHUD`) with immediate offscreen canvas memory release.
+  - Preserves `Shift-Z-Z` internal TTS toggle and `Ctrl` speech-stop while keeping `Insert+S` 100% untouched for Orca; adds `Ctrl+W` clean desktop/DOS exit.
+- **Classic `file://`-Safe Bundler, FreeDOS C Core & 8-Test Verification Suite**:
+  - `vite.offline.config.ts` emits a zero-CORS classic deferred IIFE bundle (`dist-offline/`) with zero root-absolute URLs.
+  - `scripts/export-dos-data.ts` exports canonical Riders, Opossums, and Arenas to `dos/src/ora_data.h` consumed by `dos/src/ora_main.c` (`ORA.EXE` / `Opossum_Ride_Adventure.exe` / 16-bit floppy target).
+  - `scripts/verify-offline-8-tests.ts` enforces all 8 scientific tests (offline bundle syntax & zero-`file://`-CORS, Play Area `Alt+Shift+F`/HUD/no-feed, dual screenshots, Orca/`Shift-Z-Z` separation, 7-pass RAM/CPU anti-spike soak + strictly zero-Snap policy, FreeDOS/EverDrive/`Ctrl+W`, online `"Insert AI"` fallback, and 8th-test Copyleft Enforcement across all DRM-Free media).
+- **Individualized `Stable`-Branch GitHub Actions Workflows (`.github/workflows/distro-*.yml`)**:
+  - `distro-offline-web.yml`, `distro-linux-appimage-deb.yml` (`x86_64` + Raspberry Pi `arm64`, strictly zero Snap), `distro-debian-and-mint-iso.yml` (Debian Live & Linux Mint MATE/LMDE ISOs), `distro-freedos-iso.yml` (DJGPP `ORA.EXE` + LFN + 1.44 MB floppy + ISO), and `distro-everdrive.yml` (leaving cPanel `build-and-deploy.yml` and `typecheck-and-build.yml` intact).

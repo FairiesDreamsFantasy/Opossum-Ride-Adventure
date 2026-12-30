@@ -25,27 +25,27 @@ import { DaisyRoseOpossum } from "./Daisy_Rose";
 import { CallieRoseOpossum } from "./Callie_Rose";
 import { StaceyJasminOpossum } from "./Stacey_Jasmin";
 import { ArnoldRoseOpossum } from "./Arnold_Rose";
-import { description as melissaDesc } from "./Melissa_Opossum/Description";
-import { description as ashleyDesc } from "./Ashley_Opossum/Description";
-import { description as amaraDesc } from "./Amara_Qin/Description";
-import { description as saffronDesc } from "./Saffron_Rose/Description";
-import { description as jalissaDesc } from "./Jalissa_Chin/Description";
-import { description as ardenDesc } from "./Arden-Rosie_Kone-Reynolds/Description";
-import { description as jahmellaDesc } from "./Jahmella_Rose/Description";
-import { description as dagmarDesc } from "./Dagmar_Kone-Reynolds/Description";
-import { description as agapeDesc } from "./Agape_Rose/Description";
-import { description as roxanneDesc } from "./Roxanne_Kone-Reynolds/Description";
-import { description as tianaDesc } from "./Tiana_Qin/Description";
-import { WANDA_OPOSSUM_DESCRIPTION as wandaDesc } from "./Wanda_Opossum/Description";
-import { OLIVIA_CHIN_DESCRIPTION as oliviaDesc } from "./Olivia_Chin/Description";
-import { RUTH_KONE_REYNOLDS_DESCRIPTION as ruthDesc } from "./Ruth_Kone-Reynolds/Description";
-import { KADY_ROSE_DESCRIPTION as kadyDesc } from "./Kady_Rose/Description";
-import { SANDRA_OPOSSUM_DESCRIPTION as sandraDesc } from "./Sandra_Opossum/Description";
-import { EUGENE_ROSE_DESCRIPTION as eugeneDesc } from "./Eugene_Rose/Description";
-import { DAISY_ROSE_DESCRIPTION as daisyDesc } from "./Daisy_Rose/Description";
-import { CALLIE_ROSE_DESCRIPTION as callieDesc } from "./Callie_Rose/Description";
-import { STACEY_JASMIN_DESCRIPTION as staceyDesc } from "./Stacey_Jasmin/Description";
-import { ARNOLD_ROSE_DESCRIPTION as arnoldDesc } from "./Arnold_Rose/Description";
+import { description as melissaDesc } from "./Melissa_Opossum";
+import { description as ashleyDesc } from "./Ashley_Opossum";
+import { description as amaraDesc } from "./Amara_Qin";
+import { description as saffronDesc } from "./Saffron_Rose";
+import { description as jalissaDesc } from "./Jalissa_Chin";
+import { description as ardenDesc } from "./Arden-Rosie_Kone-Reynolds";
+import { description as jahmellaDesc } from "./Jahmella_Rose";
+import { description as dagmarDesc } from "./Dagmar_Kone-Reynolds";
+import { description as agapeDesc } from "./Agape_Rose";
+import { description as roxanneDesc } from "./Roxanne_Kone-Reynolds";
+import { description as tianaDesc } from "./Tiana_Qin";
+import { WANDA_OPOSSUM_DESCRIPTION as wandaDesc } from "./Wanda_Opossum";
+import { OLIVIA_CHIN_DESCRIPTION as oliviaDesc } from "./Olivia_Chin";
+import { RUTH_KONE_REYNOLDS_DESCRIPTION as ruthDesc } from "./Ruth_Kone-Reynolds";
+import { KADY_ROSE_DESCRIPTION as kadyDesc } from "./Kady_Rose";
+import { SANDRA_OPOSSUM_DESCRIPTION as sandraDesc } from "./Sandra_Opossum";
+import { EUGENE_ROSE_DESCRIPTION as eugeneDesc } from "./Eugene_Rose";
+import { DAISY_ROSE_DESCRIPTION as daisyDesc } from "./Daisy_Rose";
+import { CALLIE_ROSE_DESCRIPTION as callieDesc } from "./Callie_Rose";
+import { STACEY_JASMIN_DESCRIPTION as staceyDesc } from "./Stacey_Jasmin";
+import { ARNOLD_ROSE_DESCRIPTION as arnoldDesc } from "./Arnold_Rose";
 import {
   IvanOpossum,
   drawIvan2D,
@@ -58,18 +58,18 @@ import {
   drawIsaac3D,
   drawIsaacPolygons
 } from "./Isaac_Opossum";
-import { IVAN_OPOSSUM_DESCRIPTION as ivanDesc } from "./Ivan_Opossum/Description";
-import { ISAAC_OPOSSUM_DESCRIPTION as isaacDesc } from "./Isaac_Opossum/Description";
+import { IVAN_OPOSSUM_DESCRIPTION as ivanDesc } from "./Ivan_Opossum";
+import { ISAAC_OPOSSUM_DESCRIPTION as isaacDesc } from "./Isaac_Opossum";
 import { DaleJasmineOpossum } from "./Dale_Jasmine";
 import { QiJasmineOpossum } from "./Qi_Jasmine";
 import { JamieJasmineOpossum } from "./Jamie_Jasmine";
 import { JacintaOpossum } from "./Jacinta_Opossum";
 import { CamrynOpossum } from "./Camryn_Opossum";
-import { description as daleDesc } from "./Dale_Jasmine/Description";
-import { description as qiDesc } from "./Qi_Jasmine/Description";
-import { description as jamieDesc } from "./Jamie_Jasmine/Description";
-import { description as jacintaDesc } from "./Jacinta_Opossum/Description";
-import { description as camrynDesc } from "./Camryn_Opossum/Description";
+import { description as daleDesc } from "./Dale_Jasmine";
+import { description as qiDesc } from "./Qi_Jasmine";
+import { description as jamieDesc } from "./Jamie_Jasmine";
+import { description as jacintaDesc } from "./Jacinta_Opossum";
+import { description as camrynDesc } from "./Camryn_Opossum";
 
 export { 
   MelissaOpossum, 

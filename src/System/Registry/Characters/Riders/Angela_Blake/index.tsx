@@ -1,10 +1,116 @@
 /**
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Flattened Scientific Rider Module: Angela_Blake
  */
 
-export * from "./General";
+// --- Source: Animations/2-D/index.tsx ---
+export const ANGELA_REGISTRY_2D = {
+  view: "2-D",
+  characterId: "angela",
+  headwearComponent: "GoldTiaraRedGem",
+  dressComponent: "CinderellaFlowingGown",
+  apronComponent: "ModestPinkApron"
+};
 
+// --- Source: Animations/3-D/index.tsx ---
+export const ANGELA_REGISTRY_3D = {
+  view: "3-D",
+  characterId: "angela",
+  perspectiveMode: "affine_transformed_mesh",
+  riderSeatElevation: 1.35,
+  renderFunction: "renderAngela3D"
+};
+
+// --- Source: Animations/Color_Palette/Pattern_Palette/index.tsx ---
+export const ANGELA_REGISTRY_PATTERN_PALETTE = {
+  dressStyle: "cinderella_flowing_gown",
+  apronStyle: "modest_front_apron",
+  skirtPleatInterval: 0.12,
+  tiaraGemGeometry: "faceted_rhombus_diamond",
+  modestyStandard: "strictly_babylon_free"
+};
+
+// --- Source: Animations/Color_Palette/Texture_Palette/index.tsx ---
+export const ANGELA_REGISTRY_TEXTURE_PALETTE = {
+  gown: { material: "silk_cotton", finish: "matte_sheen" },
+  apron: { material: "linen_canvas", finish: "woven" },
+  tiara: { material: "yellow_gold", finish: "mirror_luster" },
+  gem: { material: "ruby", refraction: 1.76 }
+};
+
+// --- Source: Animations/Color_Palette/index.tsx ---
+export const ANGELA_REGISTRY_COLORS = {
+  skin: "#F5C7A9", // Peach with a tan undertone
+  hair: "#B91C1C", // Red hair
+  dress: "#F8FAFC", // Cinderella-style white gown
+  dressShadow: "#E2E8F0",
+  apron: "#F472B6", // Modest pink apron
+  onesieBase: "#FFFFFF",
+  shoes: "#FFFFFF", // Flat white boots
+  tiara: "#FBBF24", // Gold tiara
+  gem: "#EF4444" // Diamond red gem
+};
+
+// --- Source: Animations/Geometry/index.tsx ---
+export const ANGELA_REGISTRY_GEOMETRY = {
+  heightFeet: "6'8\"",
+  heightInches: 80,
+  ridingOffset: { y: 1.35, z: -0.12 },
+  legSpan: 0.95,
+  armReach: 0.82
+};
+
+// --- Source: Animations/Pixelations/index.tsx ---
+export const ANGELA_REGISTRY_PIXELATIONS = {
+  view: "Pixelations",
+  characterId: "angela",
+  gridDimensions: { cols: 4, rows: 6 },
+  pixelWidth: 3,
+  pixelHeight: 3,
+  paletteMapping: {
+    gem: "0-1",
+    tiara: "2-3",
+    skin: "4-7",
+    hair: "8-11",
+    apron: "12-17",
+    dress: "18-23"
+  }
+};
+
+// --- Source: Animations/Polygons/index.tsx ---
+export const ANGELA_REGISTRY_POLYGONS = {
+  view: "Polygons",
+  characterId: "angela",
+  meshResolution: "low_poly_wireframe",
+  tiaraPoints: 5,
+  gemPoints: 4,
+  headPoints: 5,
+  dressPoints: 6
+};
+
+// --- Source: General/index.tsx ---
+export const AngelaRiderGeneralRegistry = {
+  isBabylonFree: true,
+  faith: "Rastafarian",
+  category: "primary"
+};
+
+// --- Source: POV/index.tsx ---
+export const ANGELA_REGISTRY_POV = {
+  view: "POV",
+  characterId: "angela",
+  cameraHeightOffset: 78,
+  eyeLevelOffset: 4.2,
+  fieldOfView: 95,
+  renderComponent: "AngelaPOV",
+  handsSkinColor: "#F5C7A9",
+  sleevesColor: "#F8FAFC",
+  sleeveTrimColor: "#F472B6"
+};
+
+// --- Source: index.tsx ---
 export const AngelaBlakeRiderRegistry = {
   id: "angela",
   name: "Angela Blake",

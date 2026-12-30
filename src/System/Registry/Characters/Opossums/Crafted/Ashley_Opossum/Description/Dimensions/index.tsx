@@ -3,6 +3,6 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { ASHLEY_OPOSSUM_DIMENSIONS } from "../../../../../../../../Characters/Opossums/Ashley_Opossum/Description/Dimensions";
+import { ASHLEY_OPOSSUM_DIMENSIONS } from "../../../../../../../../Characters/Opossums/Ashley_Opossum";
 export const AshleyOpossumRegistryDimensions = ASHLEY_OPOSSUM_DIMENSIONS;
 export default AshleyOpossumRegistryDimensions;

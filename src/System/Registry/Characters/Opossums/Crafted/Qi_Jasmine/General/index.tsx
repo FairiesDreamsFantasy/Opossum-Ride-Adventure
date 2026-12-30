@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { QI_JASMINE_GENERAL } from "../../../../../../../Characters/Opossums/Qi_Jasmine/General";
+import { QI_JASMINE_GENERAL } from "../../../../../../../Characters/Opossums/Qi_Jasmine";
 
 export const QiJasmineRegistryGeneral = {
   ...QI_JASMINE_GENERAL,

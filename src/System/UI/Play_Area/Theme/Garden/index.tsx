@@ -1,11 +1,20 @@
 /**
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Flattened Scientific Play Area Theme Module: Garden
  */
 
 import React from "react";
-import { ThemeGardenGeneral } from "./General";
 
+// --- Source: General/index.tsx ---
+export const ThemeGardenGeneral = {
+  version: "1.0.0",
+  type: "Garden Theme Play Area Component",
+  status: "ACTIVE"
+};
+
+// --- Source: index.tsx ---
 export interface ThemeGardenProps {
   children: React.ReactNode;
 }
@@ -20,5 +29,3 @@ export const ThemeGarden: React.FC<ThemeGardenProps> = ({ children }) => {
     </div>
   );
 };
-
-export { ThemeGardenGeneral };

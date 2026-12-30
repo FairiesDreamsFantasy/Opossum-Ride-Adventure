@@ -6,7 +6,11 @@
 import { GameLevel, TickItem, Opponent, ObstacleItem, AnimalItem } from "../../../types";
 import { INITIAL_PLACES } from "../../../Arena";
 import { PlaceResolver } from "../Resolver";
-import { isMooseAndMonkeysAllowedInPlace } from "../../AI/In-Game/Moose_and_Monkeys_Not_Included_In_the_Garden";
+import {
+  isMooseAndMonkeysAllowedInPlace,
+  isMonkeyAllowedInPlace
+} from "../../AI/In-Game/Moose_and_Monkeys_Not_Included_In_the_Garden";
+import { evaluateMooseHabitatThermodynamics } from "../../AI/In-Game/Category/Animal/Moose/Thermodynamics";
 import { GeminiSystem } from "../../AI/External/Gemini";
 import { PseudorandomGenerator, PseudorandomFunctions } from "../../AI/In-Game/Category/Psudorandom_Functions";
 import { OpponentAIEngine, MOOSE_BABYLON_NAMES, MONKEY_BABYLON_NAMES } from "../../AI/In-Game/Category/Opponents";
@@ -336,23 +340,50 @@ export const Spawner = {
       }
     }
 
-    // 4. Loose unmounted Monkeys roaming Crop Fields, Vegetable Fields & Outdoor Wilderness trails
-    if ((isCropField || isVegetableField || (isWilderness && !id.startsWith("wilderness_cave_"))) && levelObj.targetDistance > 120) {
+    // 4. Loose unmounted Monkeys (Crop/Vegetable Fields, Orchards, Farms, Outdoor Wilderness, AND Desert/Arid arenas!)
+    const thermalAssessment = evaluateMooseHabitatThermodynamics(id, levelObj.name);
+    const isDesertPrimateZone = thermalAssessment.allowDesertMonkeys;
+    const isOrchardOrFarm = id.includes("orchard") || id.includes("grove") || (id.includes("farm") && id !== "goat_farm");
+    const allowLooseMonkeysHere =
+      isMonkeyAllowedInPlace(id, levelObj.name) &&
+      (isDesertPrimateZone || isCropField || isVegetableField || isOrchardOrFarm || (isWilderness && !id.startsWith("wilderness_cave_")));
+
+    if (allowLooseMonkeysHere && levelObj.targetDistance > 120) {
       const monkeyRng = new PseudorandomGenerator(levelObj.id * 3571 + 91);
-      const monkeySpacing = 135;
-      const monkeyCount = Math.floor((levelObj.targetDistance - 120) / monkeySpacing);
+      const monkeySpacing = isDesertPrimateZone ? 115 : 135;
+      const monkeyCount = Math.max(isDesertPrimateZone ? 3 : 1, Math.floor((levelObj.targetDistance - 120) / monkeySpacing));
       const lanes = [-1, 0, 1];
+      const namedLooseRoster = ["Colt Gray", "Jared Andrews", "Kendra Curtis"];
+
       for (let i = 0; i < monkeyCount; i++) {
         const laneChoice = lanes[Math.floor(monkeyRng.range(0, 3)) % 3];
         const isFemale = i % 2 === 0;
+        const spawnZ = 75 + i * monkeySpacing + Math.round(monkeyRng.range(0, 45));
+
+        let monkeyName: string | undefined;
+        let initialState: string;
+        if (isDesertPrimateZone) {
+          monkeyName = isFemale ? "Desert Forager" : "Desert Sentinel";
+          initialState = isFemale ? "roaming_female" : "roaming_male";
+        } else if (i < namedLooseRoster.length) {
+          monkeyName = namedLooseRoster[i];
+          initialState = monkeyName === "Kendra Curtis" ? "roaming_female" : "roaming_male";
+        } else {
+          initialState = isFemale ? "roaming_female" : "roaming_male";
+        }
+
         spawnedAnimals.push({
           id: currentAnimalId++,
           species: "monkey",
-          z: 75 + i * monkeySpacing + Math.round(monkeyRng.range(0, 45)),
+          name: monkeyName,
+          z: spawnZ,
           lane: laneChoice,
           xOffset: (i % 3 === 0 ? 0 : (isFemale ? -0.45 : 0.45)),
           heightOffset: 0,
-          state: isFemale ? "roaming_female" : "roaming_male",
+          state: initialState,
+          stateElapsedMs: 0,
+          patrolOriginZ: spawnZ,
+          patrolDirection: i % 2 === 0 ? 1 : -1,
           nextVocalTime: 1.5 + (i % 4) * 1.4
         });
       }

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { ARNOLD_ROSE_GENERAL } from "../../../../../../../Characters/Opossums/Arnold_Rose/General";
+import { ARNOLD_ROSE_GENERAL } from "../../../../../../../Characters/Opossums/Arnold_Rose";
 
 export const ARNOLD_ROSE_PASSEL_RECORD = {
   ...ARNOLD_ROSE_GENERAL,

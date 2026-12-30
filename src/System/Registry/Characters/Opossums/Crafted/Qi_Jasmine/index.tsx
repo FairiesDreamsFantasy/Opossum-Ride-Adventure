@@ -6,7 +6,7 @@
 import { QiJasmineRegistryGeneral } from "./General";
 import { QiJasmineRegistryDescription } from "./Description";
 import { QiJasmineRegistryDimensions } from "./Description/Dimensions";
-import { QI_JASMINE_UNITS } from "../../../../../../Characters/Opossums/Qi_Jasmine/Units";
+import { QI_JASMINE_UNITS } from "../../../../../../Characters/Opossums/Qi_Jasmine";
 
 export const QiJasmineRegistry = {
   id: "qi_jasmine",

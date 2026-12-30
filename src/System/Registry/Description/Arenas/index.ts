@@ -3,25 +3,25 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { GARDEN_ARENA_DESCRIPTION } from "../../../../Arena/Garden/Description";
-import { ZEN_STONE_GARDEN_DESCRIPTION } from "../../../../Arena/Garden/Zen_Stone_Garden/Description";
-import { BOTANICAL_MAZE_DESCRIPTION } from "../../../../Arena/Garden/Botanical_Maze/Description";
-import { BUTTERFLY_SANCTUARY_DESCRIPTION } from "../../../../Arena/Garden/Butterfly_Sanctuary/Description";
-import { ORCHID_GLASSHOUSE_DESCRIPTION } from "../../../../Arena/Garden/Orchid_Glasshouse/Description";
-import { EDIBLE_BERRY_GARDEN_DESCRIPTION } from "../../../../Arena/Garden/Edible_Berry_Garden/Description";
-import { THE_GRAND_ORCHARD_DESCRIPTION } from "../../../../Arena/The_Grand_Orchard/Description";
-import { CAVE_ARENA_DESCRIPTION } from "../../../../Arena/Cave/Description";
-import { DESERT_ARENA_DESCRIPTION } from "../../../../Arena/Wilderness/Desert/Description";
-import { FOREST_ARENA_DESCRIPTION } from "../../../../Arena/Wilderness/Forest/Description";
-import { MOUNTAINS_ARENA_DESCRIPTION } from "../../../../Arena/Wilderness/Mountains/Description";
-import { PLAIN_ARENA_DESCRIPTION } from "../../../../Arena/Wilderness/Plain/Description";
+import { GARDEN_ARENA_DESCRIPTION } from "../../../../Arena/Garden";
+import { ZEN_STONE_GARDEN_DESCRIPTION } from "../../../../Arena/Garden/Zen_Stone_Garden";
+import { BOTANICAL_MAZE_DESCRIPTION } from "../../../../Arena/Garden/Botanical_Maze";
+import { BUTTERFLY_SANCTUARY_DESCRIPTION } from "../../../../Arena/Garden/Butterfly_Sanctuary";
+import { ORCHID_GLASSHOUSE_DESCRIPTION } from "../../../../Arena/Garden/Orchid_Glasshouse";
+import { EDIBLE_BERRY_GARDEN_DESCRIPTION } from "../../../../Arena/Garden/Edible_Berry_Garden";
+import { THE_GRAND_ORCHARD_DESCRIPTION } from "../../../../Arena/The_Grand_Orchard";
+import { CAVE_ARENA_DESCRIPTION } from "../../../../Arena/Cave";
+import { DESERT_ARENA_DESCRIPTION } from "../../../../Arena/Wilderness/Desert";
+import { FOREST_ARENA_DESCRIPTION } from "../../../../Arena/Wilderness/Forest";
+import { MOUNTAINS_ARENA_DESCRIPTION } from "../../../../Arena/Wilderness/Mountains";
+import { PLAIN_ARENA_DESCRIPTION } from "../../../../Arena/Wilderness/Plain";
 import { QUARRY_ARENA_DESCRIPTION } from "../../../../Arena/Quarry/Description";
-import { FARM_ARENA_DESCRIPTION } from "../../../../Arena/Farm/Description";
-import { SIMULATED_GOLD_MINE_DESCRIPTION } from "../../../../Arena/Simulated_Gold_Mine/Description";
-import { SIMULATED_SILVER_MINE_DESCRIPTION } from "../../../../Arena/Simulated_Silver_Mine/Description";
-import { SIMULATED_EMERALD_MINE_DESCRIPTION } from "../../../../Arena/Simulated_Emerald_Mine/Description";
-import { SIMULATED_DIAMOND_MINE_DESCRIPTION } from "../../../../Arena/Simulated_Diamond_Mine/Description";
-import { SIMULATED_SALT_MINE_DESCRIPTION } from "../../../../Arena/Simulated_Salt_Mine/Description";
+import { FARM_ARENA_DESCRIPTION } from "../../../../Arena/Farm";
+import { SIMULATED_GOLD_MINE_DESCRIPTION } from "../../../../Arena/Simulated_Gold_Mine";
+import { SIMULATED_SILVER_MINE_DESCRIPTION } from "../../../../Arena/Simulated_Silver_Mine";
+import { SIMULATED_EMERALD_MINE_DESCRIPTION } from "../../../../Arena/Simulated_Emerald_Mine";
+import { SIMULATED_DIAMOND_MINE_DESCRIPTION } from "../../../../Arena/Simulated_Diamond_Mine";
+import { SIMULATED_SALT_MINE_DESCRIPTION } from "../../../../Arena/Simulated_Salt_Mine";
 import { FloorFoyerDescription } from "../../../../World/1/Levels/Level_0/Manor/1st_Floor/Floor_Foyer/Description";
 
 export const ARENA_DESCRIPTIONS_REGISTRY = {

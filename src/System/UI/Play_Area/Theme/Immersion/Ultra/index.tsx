@@ -1,11 +1,20 @@
 /**
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Flattened Scientific Play Area Immersion Sub-Theme Module: Ultra
  */
 
 import React from "react";
-import { ThemeImmersionUltraGeneral } from "./General";
 
+// --- Source: General/index.tsx ---
+export const ThemeImmersionUltraGeneral = {
+  version: "1.0.0",
+  type: "Immersion Ultra Subtheme Component",
+  status: "ACTIVE"
+};
+
+// --- Source: index.tsx ---
 export interface ThemeImmersionUltraProps {
   children: React.ReactNode;
 }
@@ -17,5 +26,3 @@ export const ThemeImmersionUltra: React.FC<ThemeImmersionUltraProps> = ({ childr
     </div>
   );
 };
-
-export { ThemeImmersionUltraGeneral };

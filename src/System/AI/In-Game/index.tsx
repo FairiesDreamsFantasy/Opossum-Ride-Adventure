@@ -21,6 +21,7 @@ export * from "./Category/Accessibility";
 export * from "./Category/Utilities";
 export * from "./Category/Visuals";
 export * from "./Moose_and_Monkeys_Not_Included_In_the_Garden";
+export * from "./Moose-Free_Desert";
 export * from "./General";
 export * from "./Engine";
 export * from "./Drift_Guard";

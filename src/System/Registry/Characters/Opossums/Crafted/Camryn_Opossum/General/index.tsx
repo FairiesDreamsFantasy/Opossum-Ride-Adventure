@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { CAMRYN_OPOSSUM_GENERAL } from "../../../../../../../Characters/Opossums/Camryn_Opossum/General";
+import { CAMRYN_OPOSSUM_GENERAL } from "../../../../../../../Characters/Opossums/Camryn_Opossum";
 
 export const CamrynOpossumRegistryGeneral = {
   ...CAMRYN_OPOSSUM_GENERAL,

@@ -20,6 +20,9 @@ import { isCropFieldPlaceId } from "../../../AI/In-Game/Category/Accessibility/N
 import { isVegetableFieldPlaceId } from "../../../AI/In-Game/Category/Accessibility/Narration/Arena/Vegetable_Field";
 import { FeralPigAIController } from "../../../AI/In-Game/Category/Animal/Feral_Pig";
 import { GoatHerdAIEngine } from "../../../AI/In-Game/Category/Animal/Goat";
+import { MooseAIEngine } from "../../../AI/In-Game/Category/Animal/Moose";
+import { MonkeyAIController } from "../../../AI/In-Game/Category/Animal/Monkey";
+import { isMooseAllowedInPlace } from "../../../AI/In-Game/Moose_and_Monkeys_Not_Included_In_the_Garden";
 import { OpossumsAttributesDesign } from "../../../Registry/Characters/Opossums/Attributes/Design";
 import { FlowersStarsDiamondsRainbowStoneDoorAI } from "../../../AI/In-Game/Category/Building_Blocks";
 import {
@@ -948,66 +951,58 @@ export function updateStandardPhysics(
     soundSystemRef.current.playFootstep(stepSurface, opSex, isAI);
   }
 
-  // Move opponents
+  // Move opponents using the unified Scientific Moose & Mounted Monkey AI Engines
   localOpponents.forEach((opp) => {
-    MooseCharacterModel.General.updateMovement(
-      opp, 
-      delta, 
-      stateRef, 
-      currentLevel, 
-      selectedOpossum.id
+    const mooseTick = MooseAIEngine.updateOpponentMooseAI(
+      opp,
+      localOpponents,
+      localObstacles,
+      stateRef.current.playerZ,
+      stateRef.current.playerLane,
+      stateRef.current.visualLaneX,
+      stateRef.current.speed,
+      selectedOpossum.id,
+      currentLevel.placeId,
+      currentLevel.id,
+      delta,
+      currentLevel.name
     );
 
-    MonkeyCharacterModel.General.updateMovement(opp, delta);
+    const mountedMonkeyTick = MonkeyAIController.updateMountedMonkeyAI(
+      opp,
+      stateRef.current.playerZ,
+      currentLevel.placeId,
+      delta,
+      currentLevel.name
+    );
 
-    // High-fidelity named moose click hoofbeats and named monkey vocalizations
-    const oppDistance = Math.abs(opp.z - stateRef.current.playerZ);
-    if (oppDistance < 120) { // audibly near the player
-      if (opp.lastHoofstepZ === undefined) {
-        opp.lastHoofstepZ = opp.z;
-      }
-      const deltaHoofZ = Math.abs(opp.z - opp.lastHoofstepZ);
-      
-      // Resolve hard coding errors: Add individualized rhythm jitter and gait state variations
-      const seed = getDeterministicSeed(opp.mooseName || opp.mooseType);
-      const uniqueOffset = (seed % 10) / 40; // 0.0 to 0.25 variance based on identity
-      let stateBaseStride = RHYTHM_PROFILES.moose.trot;
-      if (opp.isCharging || opp.mooseState === "charging" || opp.mooseState === "charging_wildly" || opp.mooseState === "ramming") {
-        stateBaseStride = RHYTHM_PROFILES.moose.charge;
-      } else if (opp.mooseState === "trampling") {
-        stateBaseStride = 1.8;
-      } else if (opp.mooseState === "idle") {
-        stateBaseStride = RHYTHM_PROFILES.moose.idle;
-      }
-      const baseStride = stateBaseStride + uniqueOffset;
-      const jitterStride = baseStride + (opp.hoofStrideVariance || 0);
-      
-      if (deltaHoofZ >= jitterStride) {
-        opp.lastHoofstepZ = opp.z;
-        // Refresh variance per stride for organic, non-repetitive pacing
-        opp.hoofStrideVariance = Math.random() * 0.5 - 0.25; 
-        soundSystemRef.current?.playMooseHoofClick(opp.mooseName, opp.mooseType, oppDistance);
-      }
+    const oppDistance = mooseTick.distanceToPlayer;
 
-      // Occasionally trigger customized screeches and snorts using delta-time based timers
-      if (!opp.nextVocalTime) opp.nextVocalTime = 0;
-      opp.nextVocalTime -= delta;
-      
-      if (opp.nextVocalTime <= 0) {
-        // Set next vocal time between 1.5 and 4.5 seconds
-        opp.nextVocalTime = 1.5 + Math.random() * 3.0;
-        
-        const vocalChoice = Math.random() > 0.5 ? "monkey" : "moose";
-        if (vocalChoice === "monkey") {
-          soundSystemRef.current?.playMonkeyVocalForOpponent(opp, oppDistance);
-        } else {
-          soundSystemRef.current?.playMooseVocalForOpponent(opp, oppDistance);
-        }
-      }
+    // Lateral surface-coupled cloven hoofbeats + stereo spatial placement
+    if (mooseTick.shouldEmitHoofstep) {
+      soundSystemRef.current?.playMooseHoofClick(
+        opp.mooseName || opp.mooseType,
+        opp.mooseType,
+        oppDistance,
+        mooseTick.surfaceAcoustics,
+        mooseTick.lateralOffsetMeters
+      );
     }
 
-    // [MACHNE LEARNING VARIANT] 
-    // Check collision with non-organic obstacles (rock or fence) or garden plants
+    // Aquatic thermoregulation / submerged macrophyte foraging / horse-fly refuge narration
+    if (mooseTick.narrativeHint && canSpeakAnimalNarrative()) {
+      speakAnimalNarrative(mooseTick.narrativeHint);
+    }
+
+    // Ethology-driven vocalizations for both Moose and Mounted Monkey rider
+    if (mooseTick.shouldEmitVocal) {
+      soundSystemRef.current?.playMooseVocalForOpponent(opp, oppDistance);
+    }
+    if (mountedMonkeyTick.shouldEmitVocal && mountedMonkeyTick.vocalKind !== "none") {
+      soundSystemRef.current?.playMonkeyModularVocal(mountedMonkeyTick.vocalKind, mountedMonkeyTick.pitchScale);
+    }
+
+    // Obstacle collision physics (rock, fence, triangular stone fence, garden plants)
     MooseCharacterModel.General.updateCollisions(
       opp,
       localObstacles,
@@ -1016,48 +1011,52 @@ export function updateStandardPhysics(
       speakWords
     );
 
-    // [UNPREDICTABLE MOOSE CHARGE & MACHINE LEARNING REFINEMENTS]
+    // [UNPREDICTABLE MOOSE CHARGE & EXTERNAL SCIENTIFIC REFINEMENTS]
     if (opp.isAngelica) return; // Angelica doesn't charge
 
-    const isMooseFreePlace = currentLevel.placeId === "floor_foyer" || currentLevel.placeId === "stone_corridor" || currentLevel.placeId === "stone_room" || currentLevel.placeId === "generic";
-    // Check for endless hotspots in specific arenas
+    const isValidMoosePlace = isMooseAllowedInPlace(currentLevel.placeId, currentLevel.name);
     const pidLower = currentLevel.placeId.toLowerCase();
-    const hasEndlessHotspots = pidLower === "cave" || pidLower.startsWith("wilderness_cave_") || pidLower.startsWith("plain") || pidLower.startsWith("forest") || pidLower.startsWith("mountains");
-    
+    const hasEndlessHotspots =
+      isValidMoosePlace &&
+      (pidLower === "cave" ||
+        pidLower.startsWith("wilderness_cave_") ||
+        pidLower.includes("mine") ||
+        pidLower.startsWith("plain") ||
+        pidLower.startsWith("forest") ||
+        pidLower.startsWith("mountains") ||
+        pidLower.includes("orchard") ||
+        pidLower.includes("farm"));
+
     const randomThreshold = hasEndlessHotspots ? delta * 0.12 : delta * 0.04;
-    
-    if (!isMooseFreePlace && oppDistance < 90 && !opp.hasCharged && canSpeakAnimalNarrative() && Math.random() < randomThreshold) {
-      opp.hasCharged = true; // Trigger once per opponent encounter
+
+    if (isValidMoosePlace && oppDistance < 90 && !opp.hasCharged && canSpeakAnimalNarrative() && Math.random() < randomThreshold) {
+      opp.hasCharged = true; // Trigger special narrative event once per opponent encounter
       const nameStr = opp.mooseName || (opp.mooseType === "Bull" ? "Wild Bull Moose" : "Wild Cow Moose");
-      const isCave = pidLower === "cave" || pidLower.startsWith("wilderness_cave_");
-      const isForest = pidLower.startsWith("forest");
-      const isPlain = pidLower.startsWith("plain");
-      const isMountain = pidLower.startsWith("mountains");
-      
+      const isCave = pidLower === "cave" || pidLower.startsWith("wilderness_cave_") || pidLower.includes("mine");
+      const isForest = pidLower.startsWith("forest") || pidLower.includes("orchard") || pidLower.includes("grove");
+      const isPlain = pidLower.startsWith("plain") || pidLower.includes("field") || pidLower.includes("farm");
+      const isMountain = pidLower.startsWith("mountains") || pidLower.includes("quarry");
+
       // Scientific factor: misidentification due to opossum size
       const opossumScaleFactor = " Due to the large scale of this crafted opossum, the moose misidentifies it as a wolf or wild dog enemy! ";
 
-      // Resolution: Local Scientific Random vs External Scientific AI
       let reactionRoll = Math.floor(Math.random() * 6);
-      
+
       if (GeminiSystem.isReady()) {
-        // Trigger External AI reaction asynchronously
         GeminiSystem.resolveScientificReaction({
           mooseName: nameStr,
           monkeyName: opp.monkeyName || "Wild Monkey",
           environment: currentLevel.placeId,
           isOpossumEvent: false
         }).then((resolvedIndex) => {
-          // Re-apply the reaction to the opponent if the game is still running
           setOpponents(localOpponents.map(o => {
             if (o.id === opp.id) {
-              // Apply the AI's scientific decision
               applyScientificReaction(o, resolvedIndex, nameStr, isForest, isCave, isPlain, isMountain, currentLevel.id, opossumScaleFactor, speakWords, soundSystemRef);
             }
             return o;
           }));
         });
-        return; // Wait for AI response
+        return;
       }
 
       applyScientificReaction(opp, reactionRoll, nameStr, isForest, isCave, isPlain, isMountain, currentLevel.id, opossumScaleFactor, speakWords, soundSystemRef);
@@ -1350,17 +1349,42 @@ export function updateStandardPhysics(
     }
 
     if (animal.species === "monkey") {
-      const distance = Math.abs(animal.z - stateRef.current.playerZ);
+      const looseMonkeyTick = MonkeyAIController.updateLooseMonkeyAI(
+        animal,
+        localAnimals,
+        stateRef.current.playerZ,
+        stateRef.current.playerLane,
+        stateRef.current.playerY,
+        currentLevel.placeId,
+        currentLevel.targetDistance,
+        delta,
+        currentLevel.name
+      );
+
+      if (looseMonkeyTick.shouldEmitVocal && looseMonkeyTick.vocalKind !== "none") {
+        soundSystemRef.current?.playMonkeyModularVocal(looseMonkeyTick.vocalKind, looseMonkeyTick.pitchScale);
+      }
+
+      const distance = looseMonkeyTick.distanceToPlayer;
       const isSameLane = animal.lane === stateRef.current.playerLane;
       if (distance < 2.2 && isSameLane && stateRef.current.playerY <= 0.8 && !(animal as any).recentlyDodged) {
         (animal as any).recentlyDodged = true;
-        const isFemale = animal.state === "roaming_female";
+        const isFemale = animal.state === "roaming_female" || (animal.name || "").toLowerCase().includes("kendra") || (animal.name || "").toLowerCase().includes("forager");
         soundSystemRef.current?.playMonkeyModularVocal(isFemale ? "coo" : "screech", isFemale ? 1.15 : 0.92);
         stateRef.current.speed = Math.max(2, stateRef.current.speed - 2);
         if (canSpeakAnimalNarrative()) {
           const isFieldPath = isCropFieldPlaceId(currentLevel.placeId) || isVegetableFieldPlaceId(currentLevel.placeId);
-          speakAnimalNarrative(`Opossum darted past a loose ${isFemale ? "female" : "male"} monkey ${isFieldPath ? "on the slate path" : "along the wilderness trail"}.`);
+          const isDesert = looseMonkeyTick.biome === "desert_arid";
+          const monkeyLabel = animal.name ? `${animal.name}` : `a loose ${isFemale ? "female" : "male"} monkey`;
+          const terrainLabel = isDesert
+            ? "across the desert dunes"
+            : isFieldPath
+              ? "on the slate path"
+              : "along the trail";
+          speakAnimalNarrative(`Opossum darted past ${monkeyLabel} ${terrainLabel}.`);
         }
+      } else if (distance > 12 && (animal as any).recentlyDodged) {
+        (animal as any).recentlyDodged = false;
       }
     }
 

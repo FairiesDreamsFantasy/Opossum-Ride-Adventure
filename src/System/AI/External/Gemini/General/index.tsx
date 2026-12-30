@@ -46,10 +46,13 @@ export class GeminiTokenBucketRateLimiter {
   }
 }
 
+import { isOfflineDistroMode, isOnlineConnectivityAvailable } from "../../../../Utilities/offlineDistro";
+
 export const GeminiRateLimiterInstance = new GeminiTokenBucketRateLimiter(15, 3);
 
 /**
- * Executes a Gemini proxy request with scientific exponential backoff and rate limit guarding.
+ * Executes a Gemini proxy request (or direct HTTPS REST call in offline/static builds)
+ * with scientific exponential backoff and rate limit guarding.
  */
 export async function executeScientificGeminiRequest(
   apiKey: string,
@@ -58,20 +61,55 @@ export async function executeScientificGeminiRequest(
   systemInstruction?: string,
   maxRetries: number = 3
 ): Promise<any> {
+  if (!isOnlineConnectivityAvailable()) {
+    throw new Error("Offline mode: connect to the internet to use optional Insert AI features.");
+  }
+
   if (!GeminiRateLimiterInstance.tryConsume(1)) {
     throw new Error("Quota Spike Prevention: Rate limit exceeded. Please wait before sending another Gemini request.");
   }
 
   let attempt = 0;
   let delayMs = 1000;
+  const useDirectRest =
+    isOfflineDistroMode() ||
+    (typeof window !== "undefined" && window.location?.protocol === "file:");
 
   while (attempt < maxRetries) {
     try {
-      const response = await fetch("/api/gemini/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ apiKey, model, contents, systemInstruction })
-      });
+      let response: Response;
+      if (useDirectRest) {
+        const normalizedContents =
+          typeof contents === "string"
+            ? [{ role: "user", parts: [{ text: contents }] }]
+            : Array.isArray(contents)
+            ? contents
+            : [contents];
+        const restBody: Record<string, any> = { contents: normalizedContents };
+        if (systemInstruction) {
+          restBody.systemInstruction = { parts: [{ text: systemInstruction }] };
+        }
+        response = await fetch(
+          `https://generativelanguage.googleapis.com/v1/models/${encodeURIComponent(model)}:generateContent`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": apiKey
+            },
+            body: JSON.stringify(restBody)
+          }
+        );
+      } else {
+        response = await fetch("/api/gemini/generate", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-gemini-api-key": apiKey
+          },
+          body: JSON.stringify({ apiKey, model, contents, systemInstruction })
+        });
+      }
 
       if (response.status === 429) {
         // Rate limited by API, apply exponential backoff
@@ -84,7 +122,7 @@ export async function executeScientificGeminiRequest(
 
       if (!response.ok) {
         const errJson = await response.json().catch(() => ({ error: response.statusText }));
-        throw new Error(errJson.error || `Gemini proxy error status ${response.status}`);
+        throw new Error(errJson?.error?.message || errJson?.error || `Gemini API error status ${response.status}`);
       }
 
       return await response.json();

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { JACINTA_OPOSSUM_GENERAL } from "../../../../../../../Characters/Opossums/Jacinta_Opossum/General";
+import { JACINTA_OPOSSUM_GENERAL } from "../../../../../../../Characters/Opossums/Jacinta_Opossum";
 
 export const JacintaOpossumRegistryGeneral = {
   ...JACINTA_OPOSSUM_GENERAL,

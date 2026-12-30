@@ -6,7 +6,7 @@
 import { JahmellaRoseRegistryGeneral } from "./General";
 import { JahmellaRoseRegistryDescription } from "./Description";
 import { JahmellaRoseRegistryDimensions } from "./Description/Dimensions";
-import { JAHMELLA_ROSE_UNITS } from "../../../../../../Characters/Opossums/Jahmella_Rose/Units";
+import { JAHMELLA_ROSE_UNITS } from "../../../../../../Characters/Opossums/Jahmella_Rose";
 
 export const JahmellaRoseRegistry = {
   id: "jahmella_rose",

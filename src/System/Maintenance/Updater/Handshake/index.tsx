@@ -6,6 +6,7 @@
 import { HandshakeGeneralConfig, HandshakePayload } from "./General";
 import { GeneralMaintenanceConfig } from "../../General";
 import { UpdateHandshakeResult } from "../General";
+import { isOfflineDistroMode } from "../../../Utilities/offlineDistro";
 
 export * from "./General";
 
@@ -30,7 +31,12 @@ export class UpdaterHandshakeController {
     const currentVersion = GeneralMaintenanceConfig.version;
 
     try {
-      if (typeof window === "undefined" || !window.fetch) {
+      if (
+        typeof window === "undefined" ||
+        !window.fetch ||
+        isOfflineDistroMode() ||
+        window.location?.protocol === "file:"
+      ) {
         return {
           updateAvailable: false,
           currentVersion,

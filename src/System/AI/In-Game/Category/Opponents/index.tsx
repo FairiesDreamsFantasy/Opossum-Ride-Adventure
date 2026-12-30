@@ -4,8 +4,8 @@
  */
 
 import { GameLevel, Opponent } from "../../../../../types";
-import { PlaceResolver } from "../../../../Engine/Resolver";
-import { isMooseAndMonkeysAllowedInPlace } from "../../Moose_and_Monkeys_Not_Included_In_the_Garden";
+import { isMooseAllowedInPlace } from "../../Moose_and_Monkeys_Not_Included_In_the_Garden";
+import { resolveIndividualMooseAI } from "../Animal/Moose/Individuals";
 import { PseudorandomGenerator } from "../Psudorandom_Functions";
 import { resolveMooseAndMonkeyBehavior } from "../Behaviors/Moose_Gone_Wild";
 import { GeminiSystem } from "../../../External/Gemini";
@@ -14,15 +14,28 @@ import {
   PIRATED_SWITCH_CARTRIDGE_CONFIG
 } from "../../../../Security/Copyleft_Enforcement";
 
+export const MALE_MONKEY_RIDERS = [
+  "Colt Gray", "Jared Andrews", "Judas", "Demas", "Gehazi", "Ananias",
+  "SimonMagus", "Balaam", "Achan", "Caiaphas", "Felix",
+  "Pilate", "Absalom", "Esau", "Nabal"
+] as const;
+
+export const FEMALE_MONKEY_RIDERS = [
+  "Kendra Curtis", "Sapphira", "Delilah", "Jezebel", "Athaliah",
+  "Herodias", "Drusilla", "Bernice", "Salome", "Vashti"
+] as const;
+
 export const MONKEY_BABYLON_NAMES = [
-  "Colt", "Judas", "Demas", "Gehazi", "Ananias", "Sapphira", 
-  "SimonMagus", "Balaam", "Achan", "Caiaphas", "Felix", 
+  "Colt Gray", "Jared Andrews", "Kendra Curtis", "Judas", "Demas", "Gehazi", "Ananias", "Sapphira",
+  "SimonMagus", "Balaam", "Achan", "Caiaphas", "Felix",
   "Pilate", "Absalom", "Esau", "Nabal", "Delilah"
 ];
 
+// Active arena moose roster (Joseph and Tristan remain preserved for future releases)
 export const MOOSE_BABYLON_NAMES = [
-  "Rebecca", "Darrell", "Payton", "Omarosa", "Ethan", "Susanna-Belili", "Angelica", "Inquisition", "Simony", "Indulgence", "Tribute", "Mammon", 
-  "Sanhedrin", "Gomorrah", "Sodom", "Talent", "BabylonianGold", 
+  "Rebecca", "Darrell", "Payton", "Omarosa", "Ethan", "Susanna-Belili", "Balthazar", "Angelica",
+  "Inquisition", "Simony", "Indulgence", "Tribute", "Mammon",
+  "Sanhedrin", "Gomorrah", "Sodom", "Talent", "BabylonianGold",
   "PharaohHoof", "Beelzebub", "HerodTax", "GoldenCalf", "ThirtySilvers"
 ];
 
@@ -39,7 +52,7 @@ export const KNOWN_MOOSE_TAXONOMY: Record<string, MooseTaxonomyProfile> = {
     name: "Ethan",
     type: "Bull",
     isKnownCharacter: true,
-    baseSpeed: 6.5,
+    baseSpeed: 6.6,
     restrictedArenas: []
   },
   "Darrell": {
@@ -56,6 +69,13 @@ export const KNOWN_MOOSE_TAXONOMY: Record<string, MooseTaxonomyProfile> = {
     baseSpeed: 6.8,
     restrictedArenas: []
   },
+  "Balthazar": {
+    name: "Balthazar",
+    type: "Bull",
+    isKnownCharacter: true,
+    baseSpeed: 7.4,
+    restrictedArenas: ["garden"]
+  },
   "Omarosa": {
     name: "Omarosa",
     type: "Cow",
@@ -67,14 +87,14 @@ export const KNOWN_MOOSE_TAXONOMY: Record<string, MooseTaxonomyProfile> = {
     name: "Rebecca",
     type: "Cow",
     isKnownCharacter: true,
-    baseSpeed: 5.8,
+    baseSpeed: 5.9,
     restrictedArenas: []
   },
   "Susanna-Belili": {
     name: "Susanna-Belili",
     type: "Cow",
     isKnownCharacter: true,
-    baseSpeed: 6.0,
+    baseSpeed: 6.1,
     restrictedArenas: []
   },
   "Angelica": {
@@ -88,11 +108,12 @@ export const KNOWN_MOOSE_TAXONOMY: Record<string, MooseTaxonomyProfile> = {
 
 export class OpponentAIEngine {
   /**
-   * Evaluates whether an arena is eligible for opponent spawning.
+   * Evaluates whether an arena is thermodynamically and ecologically eligible for moose spawning.
+   * Always excludes peaceful sanctuaries, manor interiors, deserts, and hot AI-generated climates.
    */
-  static isArenaEligible(placeId: string, levelId: number): boolean {
+  static isArenaEligible(placeId: string, levelId: number, levelName?: string): boolean {
     if (levelId <= 0) return false;
-    return isMooseAndMonkeysAllowedInPlace(placeId);
+    return isMooseAllowedInPlace(placeId, levelName);
   }
 
   /**
@@ -101,7 +122,7 @@ export class OpponentAIEngine {
   static resolveMooseIdentity(
     index: number,
     levelPlaceId: string,
-    rng: PseudorandomGenerator
+    _rng: PseudorandomGenerator
   ): {
     mooseName: string;
     mooseType: "Bull" | "Cow";
@@ -112,13 +133,13 @@ export class OpponentAIEngine {
     const rawName = MOOSE_BABYLON_NAMES[index % MOOSE_BABYLON_NAMES.length];
     const knownProfile = KNOWN_MOOSE_TAXONOMY[rawName];
 
-    // Wild moose designation: ~33% of non-primary characters
+    // Wild unnamed moose designation: ~33% of non-primary entries (ensuring active wild moose encounters)
     const isWild = (index % 3 === 2 && (!knownProfile || !knownProfile.isKnownCharacter));
     const isAiGenActive = GeminiSystem.isReady();
     const isAiGeneratedMoose = isAiGenActive && isWild && (index % 2 === 0);
 
     // Biological gender assignment:
-    // Bulls: Ethan, Darrell, Payton, or calculated by deterministic parity
+    // Bulls: Ethan, Darrell, Payton, Balthazar; Cows: Omarosa, Rebecca, Susanna-Belili, Angelica
     let mooseType: "Bull" | "Cow" = "Cow";
     if (knownProfile) {
       mooseType = knownProfile.type;
@@ -162,27 +183,29 @@ export class OpponentAIEngine {
   /**
    * Returns the narrative subject description for TTS and status feeds.
    */
-  static getNarrativeSubject(opp: { 
-    mooseName?: string; 
-    mooseType: "Bull" | "Cow"; 
-    monkeyName?: string; 
-    monkeyGender?: "Male" | "Female"; 
-    isWildMoose?: boolean; 
+  static getNarrativeSubject(opp: {
+    mooseName?: string;
+    mooseType: "Bull" | "Cow";
+    monkeyName?: string;
+    monkeyGender?: "Male" | "Female";
+    isWildMoose?: boolean;
   }): string {
     const isWild = opp.isWildMoose || !opp.mooseName || opp.mooseName.trim() === "";
     const hasRider = !!(opp.monkeyName && opp.monkeyName.trim() !== "");
-    
+
     if (hasRider) {
       const genderStr = (opp.monkeyGender || (opp.mooseType === "Bull" ? "Female" : "Male")).toLowerCase();
       return `${genderStr} monkey ${opp.monkeyName} riding ${opp.mooseType} Moose ${opp.mooseName}`;
     }
-    
+
     return isWild ? `a wild ${opp.mooseType} Moose` : `the ${opp.mooseType} Moose ${opp.mooseName}`;
   }
 
   /**
-   * Resolves the rider identity and behavioral attributes adhering to sacred coupling rules:
-   * (Female monkeys ride Bull moose, Male monkeys ride Cow moose).
+   * Resolves the rider identity and behavioral attributes adhering strictly to sacred coupling rules:
+   * - Female monkeys (Kendra Curtis, Sapphira, Delilah, etc.) ride Bull moose (Payton, Ethan, Darrell, Balthazar)
+   * - Male monkeys (Colt Gray, Jared Andrews, Judas, Demas, etc.) ride Cow moose (Omarosa, Rebecca, Susanna-Belili)
+   * - Wild unnamed moose & Amara Qin's companion Angelica carry no monkey rider.
    */
   static resolveMonkeyRider(
     index: number,
@@ -194,15 +217,18 @@ export class OpponentAIEngine {
     monkeyName: string;
     monkeyGender: "Male" | "Female";
   } {
-    // Sacred biological coupling:
-    // Female monkeys mount Bull moose, Male monkeys mount Cow moose
     const monkeyGender: "Male" | "Female" = mooseType === "Bull" ? "Female" : "Male";
-
-    // Companion or wild exceptions: Amara riding alongside companion Angelica carries no monkey rider
     const isCompanionAngelica = isAngelica && selectedOpossumId === "amara_qin";
-    const monkeyName = (isWildMoose || isCompanionAngelica) 
-      ? "" 
-      : MONKEY_BABYLON_NAMES[index % MONKEY_BABYLON_NAMES.length];
+
+    if (isWildMoose || isCompanionAngelica) {
+      return {
+        monkeyName: "",
+        monkeyGender
+      };
+    }
+
+    const pool = monkeyGender === "Female" ? FEMALE_MONKEY_RIDERS : MALE_MONKEY_RIDERS;
+    const monkeyName = pool[index % pool.length];
 
     return {
       monkeyName,
@@ -211,11 +237,12 @@ export class OpponentAIEngine {
   }
 
   /**
-   * Generates a fully populated, mathematically sound opponent array for a given level.
+   * Generates a fully populated, scientifically sound opponent array for a given level.
+   * Returns an empty array in Deserts, very hot AI-generated climates, peaceful sanctuaries, and manor interiors.
    */
   static generateOpponents(levelObj: GameLevel, levelId: number, selectedOpossumId: string): Opponent[] {
     const spawnedOpponents: Opponent[] = [];
-    if (!this.isArenaEligible(levelObj.placeId, levelId)) {
+    if (!this.isArenaEligible(levelObj.placeId, levelId, levelObj.name)) {
       return spawnedOpponents;
     }
 
@@ -225,21 +252,36 @@ export class OpponentAIEngine {
       ? Math.ceil(baseOppCount * PIRATED_SWITCH_CARTRIDGE_CONFIG.mooseOpponentBoostMultiplier)
       : baseOppCount;
 
+    let bullRiderCounter = 0;
+    let cowRiderCounter = 0;
+
     for (let i = 0; i < oppCount; i++) {
       const mooseInfo = this.resolveMooseIdentity(i, levelObj.placeId, rng);
+      const riderSlotIndex = mooseInfo.mooseType === "Bull" ? bullRiderCounter : cowRiderCounter;
       const riderInfo = this.resolveMonkeyRider(
-        i,
+        riderSlotIndex,
         mooseInfo.mooseType,
         mooseInfo.isWildMoose,
         mooseInfo.isAngelica,
         selectedOpossumId
       );
+      if (riderInfo.monkeyName && riderInfo.monkeyName.trim() !== "") {
+        if (mooseInfo.mooseType === "Bull") bullRiderCounter++;
+        else cowRiderCounter++;
+      }
 
       const isBull = mooseInfo.mooseType === "Bull";
       const isAlreadyCharging = mooseInfo.isWildMoose && (rng.next() < 0.45);
       const isCompanionCleaning = mooseInfo.isAngelica && selectedOpossumId === "amara_qin";
+      const hasMonkeyRider = Boolean(riderInfo.monkeyName && riderInfo.monkeyName.trim() !== "");
 
-      // Ethological behavior resolution from the scientific state machine
+      const individualProfile = resolveIndividualMooseAI(
+        mooseInfo.mooseName,
+        mooseInfo.mooseType,
+        mooseInfo.isWildMoose
+      );
+
+      // Ethological initial state resolution
       const behaviorState = resolveMooseAndMonkeyBehavior(
         rng.next(),
         isBull,
@@ -247,14 +289,14 @@ export class OpponentAIEngine {
         false
       );
 
-      // Speed resolution
+      // Individualized speed resolution grounded in the moose's real biomechanical profile
       let speed: number;
       if (mooseInfo.isAngelica) {
-        speed = isCompanionCleaning ? 0 : 4;
+        speed = isCompanionCleaning ? 0 : individualProfile.baseTrotSpeed;
       } else if (isAlreadyCharging) {
-        speed = 10 + rng.range(0, 6);
+        speed = individualProfile.maxChargeSpeed * (0.72 + rng.range(0, 0.18));
       } else {
-        speed = 5 + rng.range(0, 4);
+        speed = individualProfile.baseTrotSpeed + rng.range(-0.4, 0.8);
       }
 
       // Lane resolution (Angelica sweeps right lane 1 if Amara rides)
@@ -268,23 +310,24 @@ export class OpponentAIEngine {
         mooseType: mooseInfo.mooseType,
         monkeyName: riderInfo.monkeyName,
         mooseName: mooseInfo.mooseName,
-        speed,
+        speed: Number(speed.toFixed(2)),
         isCharging: mooseInfo.isAngelica ? false : isAlreadyCharging,
         hasCharged: mooseInfo.isAngelica,
         width: 2.2,
         height: 2.6,
         isAngelica: mooseInfo.isAngelica,
         isCleaning: isCompanionCleaning,
-        isRiddenByMonkey: mooseInfo.isAngelica && !isCompanionCleaning,
+        isRiddenByMonkey: hasMonkeyRider,
         isWildMoose: mooseInfo.isWildMoose,
         isAiGeneratedMoose: mooseInfo.isAiGeneratedMoose,
         hoofStrideVariance: rng.range(-0.2, 0.2),
         nextVocalTime: 0,
         mooseState: behaviorState.mooseState,
-        monkeyBehavior: behaviorState.monkeyState
+        monkeyBehavior: hasMonkeyRider ? behaviorState.monkeyState : "riding_normally"
       });
     }
 
     return spawnedOpponents;
   }
 }
+

@@ -1,14 +1,16 @@
 /**
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Flattened Scientific Arena Registry Mirror: Cave
  */
 
-import { CaveArenaRegistryDescription } from "./Description";
+import { CAVE_ARENA_DESCRIPTION } from "../../../../Arena/Cave";
 
-/**
- * Cave Arena Registry
- * Handles environmental constants and structural data for the cave world.
- */
+// --- Source: Description/index.ts ---
+export const CaveArenaRegistryDescription = CAVE_ARENA_DESCRIPTION;
+
+// --- Source: index.tsx ---
 export const CaveRegistry = {
   id: "arena_cave",
   metadata: {

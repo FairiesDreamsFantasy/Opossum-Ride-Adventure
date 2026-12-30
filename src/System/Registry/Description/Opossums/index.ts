@@ -3,22 +3,22 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { MELISSA_OPOSSUM_DESCRIPTION } from "../../../../Characters/Opossums/Melissa_Opossum/Description";
-import { ASHLEY_OPOSSUM_DESCRIPTION } from "../../../../Characters/Opossums/Ashley_Opossum/Description";
-import { AMARA_QIN_DESCRIPTION } from "../../../../Characters/Opossums/Amara_Qin/Description";
-import { SAFFRON_ROSE_DESCRIPTION } from "../../../../Characters/Opossums/Saffron_Rose/Description";
-import { JALISSA_CHIN_DESCRIPTION } from "../../../../Characters/Opossums/Jalissa_Chin/Description";
-import { ARDEN_ROSIE_DESCRIPTION } from "../../../../Characters/Opossums/Arden-Rosie_Kone-Reynolds/Description";
-import { JAHMELLA_ROSE_DESCRIPTION } from "../../../../Characters/Opossums/Jahmella_Rose/Description";
-import { DAGMAR_KONE_REYNOLDS_DESCRIPTION } from "../../../../Characters/Opossums/Dagmar_Kone-Reynolds/Description";
-import { AGAPE_ROSE_DESCRIPTION } from "../../../../Characters/Opossums/Agape_Rose/Description";
-import { ROXANNE_KONE_REYNOLDS_DESCRIPTION } from "../../../../Characters/Opossums/Roxanne_Kone-Reynolds/Description";
-import { TIANA_QIN_DESCRIPTION } from "../../../../Characters/Opossums/Tiana_Qin/Description";
-import { WANDA_OPOSSUM_DESCRIPTION } from "../../../../Characters/Opossums/Wanda_Opossum/Description";
-import { OLIVIA_CHIN_DESCRIPTION } from "../../../../Characters/Opossums/Olivia_Chin/Description";
-import { RUTH_KONE_REYNOLDS_DESCRIPTION } from "../../../../Characters/Opossums/Ruth_Kone-Reynolds/Description";
-import { KADY_ROSE_DESCRIPTION } from "../../../../Characters/Opossums/Kady_Rose/Description";
-import { SANDRA_OPOSSUM_DESCRIPTION } from "../../../../Characters/Opossums/Sandra_Opossum/Description";
+import { MELISSA_OPOSSUM_DESCRIPTION } from "../../../../Characters/Opossums/Melissa_Opossum";
+import { ASHLEY_OPOSSUM_DESCRIPTION } from "../../../../Characters/Opossums/Ashley_Opossum";
+import { AMARA_QIN_DESCRIPTION } from "../../../../Characters/Opossums/Amara_Qin";
+import { SAFFRON_ROSE_DESCRIPTION } from "../../../../Characters/Opossums/Saffron_Rose";
+import { JALISSA_CHIN_DESCRIPTION } from "../../../../Characters/Opossums/Jalissa_Chin";
+import { ARDEN_ROSIE_DESCRIPTION } from "../../../../Characters/Opossums/Arden-Rosie_Kone-Reynolds";
+import { JAHMELLA_ROSE_DESCRIPTION } from "../../../../Characters/Opossums/Jahmella_Rose";
+import { DAGMAR_KONE_REYNOLDS_DESCRIPTION } from "../../../../Characters/Opossums/Dagmar_Kone-Reynolds";
+import { AGAPE_ROSE_DESCRIPTION } from "../../../../Characters/Opossums/Agape_Rose";
+import { ROXANNE_KONE_REYNOLDS_DESCRIPTION } from "../../../../Characters/Opossums/Roxanne_Kone-Reynolds";
+import { TIANA_QIN_DESCRIPTION } from "../../../../Characters/Opossums/Tiana_Qin";
+import { WANDA_OPOSSUM_DESCRIPTION } from "../../../../Characters/Opossums/Wanda_Opossum";
+import { OLIVIA_CHIN_DESCRIPTION } from "../../../../Characters/Opossums/Olivia_Chin";
+import { RUTH_KONE_REYNOLDS_DESCRIPTION } from "../../../../Characters/Opossums/Ruth_Kone-Reynolds";
+import { KADY_ROSE_DESCRIPTION } from "../../../../Characters/Opossums/Kady_Rose";
+import { SANDRA_OPOSSUM_DESCRIPTION } from "../../../../Characters/Opossums/Sandra_Opossum";
 
 export const OPOSSUM_DESCRIPTIONS_REGISTRY = {
   melissa: MELISSA_OPOSSUM_DESCRIPTION,

@@ -13,13 +13,19 @@ import opossumRideIllustration from "../../../assets/images/Opossum_Ride_Illustr
 
 import { SystemRegistry } from "../../Registry";
 import { VersionRegistry } from "../../Registry/Version";
+import { isOfflineDistroMode } from "../../Utilities/offlineDistro";
 
 interface LandingPageProps {
   onStartGame: () => void;
   onLearnGameSounds?: () => void;
+  onLearnGameArenas?: () => void;
 }
 
-export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onLearnGameSounds }) => {
+export const LandingPage: React.FC<LandingPageProps> = ({
+  onStartGame,
+  onLearnGameSounds,
+  onLearnGameArenas
+}) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const githubLinkRef = useRef<HTMLAnchorElement | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -28,6 +34,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onLearnGa
   const [showAIModal, setShowAIModal] = useState(false);
   const [saveState, setSaveState] = useState<GameSaveState | null>(null);
   const { isMobilePortraitPhone } = useMobilePortraitPhone();
+  const offlineDistro = isOfflineDistroMode();
 
   const [currentCstDate, setCurrentCstDate] = useState(VersionRegistry.date);
   const [currentCstTime, setCurrentCstTime] = useState(VersionRegistry.time);
@@ -194,58 +201,60 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onLearnGa
         </h1>
       </header>
 
-      {/* NAVIGATION SECTION WITH MENUS */}
-      <nav id="Navigation" className="border-y border-green-800 py-3 mb-6 bg-black">
-        <ul id="Horizontal_Navigation_Bar" className="flex flex-wrap items-center justify-center md:justify-start gap-4 md:gap-8 mb-4">
-          {registry.navigation.links.map((link, idx) => (
-            <li key={idx} className={`list-none ${link.border ? 'border-l border-green-800 pl-4 md:pl-8' : ''}`}>
-              <a
-                href={link.url}
-                className="text-xs md:text-sm hover:text-white transition-colors duration-150 underline decoration-green-700 hover:decoration-green-400"
-              >
-                {link.label}
-              </a>
-            </li>
-          ))}
-        </ul>
+      {/* NAVIGATION SECTION WITH MENUS (Omitted in ad-free/link-free offline distros) */}
+      {!offlineDistro && (
+        <nav id="Navigation" className="border-y border-green-800 py-3 mb-6 bg-black">
+          <ul id="Horizontal_Navigation_Bar" className="flex flex-wrap items-center justify-center md:justify-start gap-4 md:gap-8 mb-4">
+            {registry.navigation.links.map((link, idx) => (
+              <li key={idx} className={`list-none ${link.border ? 'border-l border-green-800 pl-4 md:pl-8' : ''}`}>
+                <a
+                  href={link.url}
+                  className="text-xs md:text-sm hover:text-white transition-colors duration-150 underline decoration-green-700 hover:decoration-green-400"
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
 
-        {/* Search form matching action and buttons */}
-        <form
-          id="Search_Form"
-          action={registry.navigation.search.action}
-          method="get"
-          className="flex flex-wrap items-center gap-2"
-          onSubmit={(e) => {
-            if (!searchQuery.trim()) {
-              e.preventDefault();
-            }
-          }}
-        >
-          <label htmlFor="search_input" className="sr-only">Search Arcade</label>
-          <input
-            id="search_input"
-            type="search"
-            name="q"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={registry.navigation.search.placeholder}
-            className="bg-zinc-950 border border-green-700 rounded px-3 py-1 text-xs text-white focus:outline-none focus:border-green-400 w-full sm:w-auto min-w-[200px]"
-          />
-          <button
-            type="submit"
-            className="cursor-pointer bg-green-900 border border-green-500 hover:bg-green-700 transition duration-150 px-3 py-1 rounded text-xs text-green-200 hover:text-white font-medium min-h-[32px]"
+          {/* Search form matching action and buttons */}
+          <form
+            id="Search_Form"
+            action={registry.navigation.search.action}
+            method="get"
+            className="flex flex-wrap items-center gap-2"
+            onSubmit={(e) => {
+              if (!searchQuery.trim()) {
+                e.preventDefault();
+              }
+            }}
           >
-            Search
-          </button>
-          <button
-            type="reset"
-            onClick={() => setSearchQuery("")}
-            className="cursor-pointer bg-zinc-900 border border-zinc-700 hover:bg-zinc-800 transition duration-150 px-3 py-1 rounded text-xs text-zinc-300 font-medium min-h-[32px]"
-          >
-            Clear
-          </button>
-        </form>
-      </nav>
+            <label htmlFor="search_input" className="sr-only">Search Arcade</label>
+            <input
+              id="search_input"
+              type="search"
+              name="q"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={registry.navigation.search.placeholder}
+              className="bg-zinc-950 border border-green-700 rounded px-3 py-1 text-xs text-white focus:outline-none focus:border-green-400 w-full sm:w-auto min-w-[200px]"
+            />
+            <button
+              type="submit"
+              className="cursor-pointer bg-green-900 border border-green-500 hover:bg-green-700 transition duration-150 px-3 py-1 rounded text-xs text-green-200 hover:text-white font-medium min-h-[32px]"
+            >
+              Search
+            </button>
+            <button
+              type="reset"
+              onClick={() => setSearchQuery("")}
+              className="cursor-pointer bg-zinc-900 border border-zinc-700 hover:bg-zinc-800 transition duration-150 px-3 py-1 rounded text-xs text-zinc-300 font-medium min-h-[32px]"
+            >
+              Clear
+            </button>
+          </form>
+        </nav>
+      )}
 
       {/* MAIN GAME INTRODUTION & STORY */}
       <main className="flex-grow max-w-4xl mx-auto w-full flex flex-col gap-6">
@@ -331,6 +340,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onLearnGa
             <span>🍵</span>
             <span>Learn Game Sounds</span>
           </button>
+
+          <button
+            id="Learn_Game_Arenas_Button"
+            onClick={() => {
+              playProceduralSound("tick");
+              onLearnGameArenas?.();
+            }}
+            className="cursor-pointer bg-indigo-950/85 hover:bg-indigo-900 border-2 border-amber-400 text-amber-200 hover:text-white font-bold uppercase tracking-wider px-8 py-3 rounded-md shadow-[0_0_15px_rgba(251,191,36,0.3)] transform active:scale-95 transition-all text-sm flex items-center justify-center gap-2 min-h-[44px]"
+          >
+            <span>🏰</span>
+            <span>Learn Game Arenas</span>
+          </button>
           
           <button
             id="Keyboard_Commands_Button"
@@ -343,27 +364,31 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onLearnGa
             Keyboard Commands
           </button>
 
-          <a
-            ref={githubLinkRef}
-            href={registry.sourceCodeRepository.url}
-            target={registry.sourceCodeRepository.target}
-            rel={registry.sourceCodeRepository.rel}
-            tabIndex={-1}
-            aria-hidden="true"
-            className="hidden"
-          />
-          <button
-            id={registry.sourceCodeRepository.id}
-            type="button"
-            aria-label={registry.sourceCodeRepository.ariaLabel}
-            onClick={() => {
-              playProceduralSound("tick");
-              githubLinkRef.current?.click();
-            }}
-            className="cursor-pointer bg-zinc-900 hover:bg-zinc-800 border border-green-700 text-green-300 hover:text-white font-bold uppercase tracking-wider px-6 py-2.5 rounded-md transition-all text-sm font-mono"
-          >
-            {registry.sourceCodeRepository.label}
-          </button>
+          {!offlineDistro && (
+            <>
+              <a
+                ref={githubLinkRef}
+                href={registry.sourceCodeRepository.url}
+                target={registry.sourceCodeRepository.target}
+                rel={registry.sourceCodeRepository.rel}
+                tabIndex={-1}
+                aria-hidden="true"
+                className="hidden"
+              />
+              <button
+                id={registry.sourceCodeRepository.id}
+                type="button"
+                aria-label={registry.sourceCodeRepository.ariaLabel}
+                onClick={() => {
+                  playProceduralSound("tick");
+                  githubLinkRef.current?.click();
+                }}
+                className="cursor-pointer bg-zinc-900 hover:bg-zinc-800 border border-green-700 text-green-300 hover:text-white font-bold uppercase tracking-wider px-6 py-2.5 rounded-md transition-all text-sm font-mono"
+              >
+                {registry.sourceCodeRepository.label}
+              </button>
+            </>
+          )}
 
           {/* Touchscreen Commands Button: Exclusive for mobile phones with touchscreens held vertically */}
           {isMobilePortraitPhone && (
@@ -459,20 +484,26 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onLearnGa
         <TouchscreenCommandsModal onClose={() => setShowTouchCommandsModal(false)} />
       )}
 
-      {/* FOOTER USEFUL LINKS */}
+      {/* FOOTER */}
       <footer className="mt-12 pt-6 border-t border-green-900 text-center md:text-left flex flex-col md:flex-row items-center justify-between gap-6 pb-4">
-        <div>
-          <h2 className="text-sm font-bold tracking-wider text-green-300 uppercase mb-2">Useful Links</h2>
-          <ul id="Footer_Links" className="flex flex-wrap gap-x-6 gap-y-2 justify-center md:justify-start">
-            {registry.footer.usefulLinks.map((link, idx) => (
-              <li key={idx} className="list-none">
-                <a href={link.url} className="text-xs text-green-500 hover:text-white underline">
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
+        {!offlineDistro ? (
+          <div>
+            <h2 className="text-sm font-bold tracking-wider text-green-300 uppercase mb-2">Useful Links</h2>
+            <ul id="Footer_Links" className="flex flex-wrap gap-x-6 gap-y-2 justify-center md:justify-start">
+              {registry.footer.usefulLinks.map((link, idx) => (
+                <li key={idx} className="list-none">
+                  <a href={link.url} className="text-xs text-green-500 hover:text-white underline">
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <div className="text-[11px] text-green-500 font-mono">
+            <p>DRM-Free Offline Edition · Press Alt+Shift+F during play to toggle the Menu Bar · Press Ctrl+W to exit.</p>
+          </div>
+        )}
         
         <div className="text-[10px] text-green-700 font-mono text-right">
           <p>{registry.footer.copyright}</p>

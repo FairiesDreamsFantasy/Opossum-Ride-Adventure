@@ -6,7 +6,7 @@
 import { StaceyJasminRegistryGeneral } from "./General";
 import { StaceyJasminRegistryDescription } from "./Description";
 import { StaceyJasminRegistryDimensions } from "./Description/Dimensions";
-import { STACEY_JASMIN_UNITS } from "../../../../../../Characters/Opossums/Stacey_Jasmin/Units";
+import { STACEY_JASMIN_UNITS } from "../../../../../../Characters/Opossums/Stacey_Jasmin";
 
 export const StaceyJasminRegistry = {
   id: "stacey_jasmin",

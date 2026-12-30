@@ -6,7 +6,7 @@
 import { ArdenRosieKoneReynoldsRegistryGeneral } from "./General";
 import { ArdenRosieRegistryDescription } from "./Description";
 import { ArdenRosieRegistryDimensions } from "./Description/Dimensions";
-import { ARDEN_ROSIE_UNITS } from "../../../../../../Characters/Opossums/Arden-Rosie_Kone-Reynolds/Units";
+import { ARDEN_ROSIE_UNITS } from "../../../../../../Characters/Opossums/Arden-Rosie_Kone-Reynolds";
 
 export const ArdenRosieKoneReynoldsRegistry = {
   id: "arden_rosie",

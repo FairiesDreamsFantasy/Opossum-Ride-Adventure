@@ -4,6 +4,7 @@
  */
 
 import { PingGeneralConfig, UpdaterPingStatus } from "./General";
+import { isOfflineDistroMode } from "../../../Utilities/offlineDistro";
 
 export * from "./General";
 
@@ -37,6 +38,14 @@ export class UpdaterPingController {
         return this.status;
       }
 
+      if (isOfflineDistroMode() || window.location?.protocol === "file:") {
+        this.status.isOnline = typeof navigator !== "undefined" ? navigator.onLine !== false : false;
+        this.status.lastPingTime = Date.now();
+        this.status.roundTripTimeMs = 0;
+        this.status.consecutiveFailures = 0;
+        return { ...this.status };
+      }
+
       // Check online status via lightweight HEAD/GET request or navigator.onLine
       if (typeof navigator !== "undefined" && !navigator.onLine) {
         this.status.isOnline = false;
@@ -47,7 +56,7 @@ export class UpdaterPingController {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), PingGeneralConfig.timeoutMs);
 
-      await fetch("/index.html", {
+      await fetch("./index.html", {
         method: "HEAD",
         cache: "no-store",
         signal: controller.signal

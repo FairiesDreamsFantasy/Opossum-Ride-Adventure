@@ -162,6 +162,26 @@ export const SoundService = {
     distance: number = 0,
     lateralOffsetMeters: number = 0
   ) => getSoundSystem().playPigBehaviorVocal(kind, gender, distance, lateralOffsetMeters),
+  setPlaceId: (placeId: string, isAIGenerated: boolean = false) => getSoundSystem().setPlaceId(placeId, isAIGenerated),
+  resolveReverbProfileKey: (placeId?: string) => getSoundSystem().resolveReverbProfileKey(placeId),
+  playAcousticClapProbe: (wetness?: number) => getSoundSystem().playAcousticClapProbe(wetness),
+  playMooseHoofOnSurface: (
+    surface: "grass" | "dirt" | "mud" | "slate" | "gravel" | "stone" | "wood" | "water" | "snow" | "metal",
+    type: "Bull" | "Cow" = "Bull",
+    lateralOffsetMeters: number = 0
+  ) => getSoundSystem().playMooseHoofClick("AcousticProbe", type, 4, surface, lateralOffsetMeters),
+  startArenaAmbience: (placeId: string, withMusic: boolean = false) => {
+    const sys = getSoundSystem();
+    sys.musicEnabled = withMusic;
+    sys.setPlaceId(placeId, false);
+    return sys.playBGM();
+  },
+  stopArenaAudio: () => {
+    const sys = getSoundSystem();
+    sys.musicEnabled = false;
+    sys.stopBGM();
+  },
+  setMusicEnabled: (enabled: boolean) => getSoundSystem().setMusicEnabled(enabled),
   getContext: () => getSoundSystem().getContext(),
   getSharedDestination: (ctx: AudioContext, wetness: number = 0.3675) => getSoundSystem().getSharedDestination(ctx, wetness),
   updateMovementAmbient: (speedRatio: number, isMoving: boolean = true) => getSoundSystem().updateMovementAmbient(speedRatio, isMoving),

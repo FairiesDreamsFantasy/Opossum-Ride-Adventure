@@ -5,6 +5,7 @@
 
 import { DEFAULT_GEMINI_MODEL } from "./Defaults";
 import { QuotaDiagnosticPayload, StructuredUsageRecord } from "./UsageTelemetry";
+import { isOfflineDistroMode, isOnlineConnectivityAvailable } from "../../../Utilities/offlineDistro";
 
 export interface GeminiExecuteResponse {
   text: string;
@@ -32,8 +33,10 @@ export interface GeminiVerificationResult {
 }
 
 export function isManagedFullstackHost(proxyEndpointConfirmed: boolean): boolean {
+  if (isOfflineDistroMode()) return false;
   if (proxyEndpointConfirmed) return true;
   if (typeof window === "undefined") return true;
+  if (window.location?.protocol === "file:") return false;
   const host = (window.location.hostname || "").toLowerCase();
   return (
     host === "localhost" ||
@@ -74,7 +77,8 @@ export interface ExecuteProxyParams {
 }
 
 /**
- * Executes a server-backed Gemini API request via /api/gemini/generate.
+ * Executes a server-backed Gemini API request via /api/gemini/generate,
+ * or directly via Google's Gemini HTTPS REST API in offline/static builds when connected to the internet.
  * Supports NDJSON chunked streaming with liveness heartbeats so active generations are never
  * terminated by arbitrary wall-clock second caps, while detecting true stalled sockets.
  */
@@ -82,6 +86,15 @@ export async function executeGeminiProxyCall(params: ExecuteProxyParams): Promis
   const { apiKey, proxyEndpointConfirmed, onProxyConfirmed, recordUsage } = params;
   if (!apiKey) {
     throw new Error("Missing Gemini API Key. Configure your key in Insert AI.");
+  }
+
+  if (!isOnlineConnectivityAvailable()) {
+    const offlineErr: Error & { statusCode?: number; isTransient?: boolean } = new Error(
+      "Offline mode detected: connect to the internet to use optional Insert AI features. All local worlds and arenas remain playable offline."
+    );
+    offlineErr.statusCode = 0;
+    offlineErr.isTransient = true;
+    throw offlineErr;
   }
 
   if (params.signal?.aborted) {
@@ -141,38 +154,57 @@ export async function executeGeminiProxyCall(params: ExecuteProxyParams): Promis
     let data: any = null;
     let usedStaticFallback = false;
 
-    const proxyRes = await fetch("/api/gemini/generate", {
-      method: "POST",
-      signal: activeSignal,
-      headers: {
-        "Content-Type": "application/json",
-        "x-gemini-api-key": apiKey
-      },
-      body: JSON.stringify({
-        model: targetModel,
-        contents: params.contents,
-        config: params.config,
-        apiVersion: resolvedApiVersion,
-        stream: useStream
-      })
-    });
+    const forceDirectRest =
+      isOfflineDistroMode() ||
+      (typeof window !== "undefined" && window.location?.protocol === "file:");
+
+    let proxyRes: Response | null = null;
+    if (forceDirectRest) {
+      usedStaticFallback = true;
+    } else {
+      try {
+        proxyRes = await fetch("/api/gemini/generate", {
+          method: "POST",
+          signal: activeSignal,
+          headers: {
+            "Content-Type": "application/json",
+            "x-gemini-api-key": apiKey
+          },
+          body: JSON.stringify({
+            model: targetModel,
+            contents: params.contents,
+            config: params.config,
+            apiVersion: resolvedApiVersion,
+            stream: useStream
+          })
+        });
+      } catch (proxyFetchErr: any) {
+        if (didTimeout || activeSignal.aborted) {
+          throw proxyFetchErr;
+        }
+        // Local static server or offline wrapper without /api/gemini/generate backend: fall back cleanly to direct HTTPS REST
+        usedStaticFallback = true;
+      }
+    }
 
     resetWatchdog();
 
-    const contentType = (proxyRes.headers.get("content-type") || "").toLowerCase();
+    const contentType = (proxyRes?.headers.get("content-type") || "").toLowerCase();
     const proxyReturnedNdjson = contentType.includes("application/x-ndjson");
     const proxyReturnedJson = contentType.includes("application/json");
-    if (proxyReturnedNdjson || proxyReturnedJson) {
+    if (proxyRes && (proxyReturnedNdjson || proxyReturnedJson)) {
       onProxyConfirmed();
     }
 
     const isStaticHostFallbackEligible =
-      !isManagedFullstackHost(proxyEndpointConfirmed) &&
-      (proxyRes.status === 404 ||
-        proxyRes.status === 405 ||
-        (proxyRes.ok && !proxyReturnedJson && !proxyReturnedNdjson));
+      usedStaticFallback ||
+      (proxyRes !== null &&
+        !isManagedFullstackHost(proxyEndpointConfirmed) &&
+        (proxyRes.status === 404 ||
+          proxyRes.status === 405 ||
+          (proxyRes.ok && !proxyReturnedJson && !proxyReturnedNdjson)));
 
-    if (isStaticHostFallbackEligible) {
+    if (isStaticHostFallbackEligible || !proxyRes) {
       usedStaticFallback = true;
     } else if (proxyReturnedNdjson && proxyRes.body) {
       const reader = proxyRes.body.getReader();

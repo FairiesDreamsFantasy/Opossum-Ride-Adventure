@@ -97,7 +97,8 @@ export enum GameState {
   PLAYING = "playing",
   PAUSED = "paused",
   GAME_OVER = "game_over",
-  LEARN_GAME_SOUNDS = "learn_game_sounds"
+  LEARN_GAME_SOUNDS = "learn_game_sounds",
+  LEARN_GAME_ARENAS = "learn_game_arenas"
 }
 
 export interface GameLevel {

@@ -1,11 +1,34 @@
 /**
  * @license
  * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Flattened Scientific Rider Module: Femmy
  */
 
-import { FemmyRiderGeneralRegistry } from "./General";
-import { FEMMY_REGISTRY_POV } from "./POV";
+import { FEMMY_COLORS, FEMMY_GENERAL } from "../../../../../Characters/Riders/Femmy";
 
+// --- Source: General/index.tsx ---
+export const FemmyRiderGeneralRegistry = {
+  ...FEMMY_GENERAL,
+  isBabylonFree: true,
+  faith: "Rastafarian",
+  category: "primary"
+};
+
+// --- Source: POV/index.tsx ---
+export const FEMMY_REGISTRY_POV = {
+  view: "POV",
+  characterId: "femmy",
+  cameraHeightOffset: 47,
+  eyeLevelOffset: 3.5,
+  fieldOfView: 95,
+  renderComponent: "FemmyPOV",
+  handsSkinColor: FEMMY_COLORS.skin,
+  sleevesColor: FEMMY_COLORS.outfitBase,
+  sleevePattern: "black_stripes_rainbow_dots"
+};
+
+// --- Source: index.tsx ---
 export const FemmyRiderRegistry = {
   id: "femmy",
   name: "Femmy",
@@ -22,5 +45,4 @@ export const FemmyRiderRegistry = {
   POV: FEMMY_REGISTRY_POV
 };
 
-export { FemmyRiderGeneralRegistry, FEMMY_REGISTRY_POV };
 export default FemmyRiderRegistry;

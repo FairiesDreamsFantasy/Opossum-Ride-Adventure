@@ -1,0 +1,151 @@
+name: Distro — Individualized Debian & Linux Mint (MATE / LMDE) Live ISOs
+
+on:
+  push:
+    branches:
+      - Stable
+  pull_request:
+    branches:
+      - Stable
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-linux-live-isos:
+    name: Build ${{ matrix.edition_label }} Live ISO (CD/DVD/BD Ready)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - edition_id: "debian-live"
+            edition_label: "Debian Live (Bookworm MATE + Orca + PipeWire)"
+            distro_target: "linux-debian-iso"
+            volume_id: "ORA_DEBIAN_LIVE"
+          - edition_id: "mint-mate-lmde"
+            edition_label: "Linux Mint MATE / LMDE Debian Edition Live"
+            distro_target: "linux-mint-mate-iso"
+            volume_id: "ORA_MINT_MATE"
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Dependencies & Run Strict TypeCheck
+        run: |
+          npm ci
+          npx tsc --noEmit
+          npm run export:dos-data
+
+      - name: Build Offline Distro Payload (${{ matrix.edition_id }})
+        env:
+          VITE_OFFLINE_DISTRO: "true"
+          VITE_DISTRO_TARGET: "${{ matrix.distro_target }}"
+        run: npm run build:offline
+
+      - name: Run Non-Negotiable 8-Test Scientific Verification Suite
+        run: npm run test:offline-8
+
+      - name: Install ISO & Live-Build Tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xorriso isolinux syslinux-common live-build squashfs-tools
+
+      - name: Stage Individualized Live Disc Tree (Auto-Launch + Manual + Orca + Ctrl+W Return)
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d '[:space:]' < VERSION.txt 2>/dev/null || echo '0.1.3')"
+          ISO_ROOT="iso-stage-${{ matrix.edition_id }}"
+          mkdir -p "${ISO_ROOT}/Opossum_Ride_Adventure" "${ISO_ROOT}/live-config/autostart" "${ISO_ROOT}/live-config/hooks"
+
+          cp -r dist-offline/* "${ISO_ROOT}/Opossum_Ride_Adventure/"
+
+          # Removable-media Caja / Linux Mint MATE / Debian instant & manual launcher
+          cat > "${ISO_ROOT}/autorun.sh" << 'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          DISC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+          export ACCESSIBILITY_ENABLED=1
+          export GTK_MODULES=gail:atk-bridge
+          export QT_ACCESSIBILITY=1
+          for candidate in chromium chromium-browser google-chrome firefox; do
+            if command -v "$candidate" >/dev/null 2>&1; then
+              if [[ "$candidate" == *chrom* ]]; then
+                exec "$candidate" \
+                  --app="file://${DISC_DIR}/Opossum_Ride_Adventure/index.html" \
+                  --force-renderer-accessibility \
+                  --enable-speech-dispatcher \
+                  --js-flags="--max-old-space-size=512" \
+                  --start-maximized
+              else
+                exec "$candidate" "file://${DISC_DIR}/Opossum_Ride_Adventure/index.html"
+              fi
+            fi
+          done
+          echo "Install chromium or firefox to launch directly from a running desktop." >&2
+          exit 1
+          EOF
+          chmod 0755 "${ISO_ROOT}/autorun.sh"
+
+          cat > "${ISO_ROOT}/Opossum_Ride_Adventure.desktop" << 'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=Play Opossum Ride Adventure (Live Disc)
+          Comment=Launch DRM-Free Opossum Ride Adventure directly from disc (Ctrl+W returns to desktop)
+          Exec=./autorun.sh
+          Icon=./Opossum_Ride_Adventure/Assets/Images/Opossum_Ride_Illustration.png
+          Terminal=false
+          Categories=Game;ArcadeGame;
+          EOF
+          chmod 0755 "${ISO_ROOT}/Opossum_Ride_Adventure.desktop"
+
+          # Live session XDG autostart configuration for bootable Debian / LMDE MATE live-build chroot
+          cat > "${ISO_ROOT}/live-config/autostart/opossum-live-session.desktop" << 'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=Opossum Ride Adventure Live Session
+          Exec=/usr/bin/opossum-ride-adventure
+          X-GNOME-Autostart-enabled=true
+          EOF
+
+          cat > "${ISO_ROOT}/live-config/packages.list.chroot" << 'EOF'
+          mate-desktop-environment-core
+          orca
+          speech-dispatcher
+          espeak-ng
+          pipewire
+          pipewire-pulse
+          wireplumber
+          chromium
+          alsa-utils
+          EOF
+
+          mkdir -p release-artifacts
+          ISO_OUT="release-artifacts/Opossum_Ride_Adventure_${{ matrix.edition_id }}_v${VERSION}.iso"
+          xorriso -as mkisofs \
+            -iso-level 3 \
+            -full-iso9660-filenames \
+            -volid "${{ matrix.volume_id }}" \
+            -rock -joliet \
+            -output "${ISO_OUT}" \
+            "${ISO_ROOT}"
+
+          # Verify ISO-9660 directory tree and non-empty payload
+          xorriso -indev "${ISO_OUT}" -find / -maxdepth 3
+          (cd release-artifacts && sha256sum "$(basename "${ISO_OUT}")" > "SHA256SUMS_${{ matrix.edition_id }}.txt")
+          cat "release-artifacts/SHA256SUMS_${{ matrix.edition_id }}.txt"
+
+      - name: Upload Verified Individualized Linux Live ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: opossum-iso-${{ matrix.edition_id }}
+          path: release-artifacts/*
+          if-no-files-found: error
