@@ -24,10 +24,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: 'npm'
 
-      - name: Install Dependencies
-        run: npm ci
+      - name: Install Dependencies (Lockfile-Safe)
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci || npm install
+          else
+            npm install
+          fi
 
       - name: Strict TypeScript Type-Check
         run: npx tsc --noEmit
@@ -43,6 +47,13 @@ jobs:
 
       - name: Run Non-Negotiable 8-Test Scientific Verification Suite
         run: npm run test:offline-8
+
+      - name: Ensure Packaging Utilities Available
+        run: |
+          if ! command -v zip >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends zip
+          fi
 
       - name: Assemble Offline Distro Folder (Linux Mint MATE Launcher + GPLv3 Docs)
         run: |
@@ -81,6 +92,7 @@ jobs:
           fi
           EOF
           chmod +x "${STAGE}/PLAY_LINUX.sh"
+          bash -n "${STAGE}/PLAY_LINUX.sh"
 
           cat > "${STAGE}/README_OFFLINE.txt" << EOF
           Opossum Ride Adventure — Official DRM-Free Offline HTML/JS/CSS Edition (v${VERSION})

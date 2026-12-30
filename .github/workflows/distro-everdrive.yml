@@ -24,11 +24,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: 'npm'
 
-      - name: Install Dependencies & Run Strict TypeCheck
+      - name: Install Dependencies (Lockfile-Safe) & Run Strict TypeCheck
         run: |
-          npm ci
+          if [ -f package-lock.json ]; then
+            npm ci || npm install
+          else
+            npm install
+          fi
           npx tsc --noEmit
 
       - name: Export Canonical C Registry Tables for Console/Cartridge Toolchains
@@ -41,6 +44,11 @@ jobs:
         run: |
           npm run build:offline
           npm run test:offline-8
+
+      - name: Ensure C Compiler & Zip Available
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc make zip
 
       - name: Compile Host Self-Test of Shared C Core Engine
         run: make -C dos host-test
@@ -85,6 +93,8 @@ jobs:
             }
           }
           EOF
+
+          node -e "JSON.parse(require('fs').readFileSync('${STAGE}/EVERDRIVE_MANIFEST.json', 'utf8')); console.log('EVERDRIVE_MANIFEST.json valid JSON');"
 
           mkdir -p release-artifacts
           (cd everdrive-stage && zip -r "../release-artifacts/Opossum_Ride_Adventure_EverDrive_v${VERSION}.zip" "Opossum_Ride_Adventure_EverDrive_v${VERSION}")

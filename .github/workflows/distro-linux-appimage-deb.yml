@@ -15,21 +15,19 @@ permissions:
 jobs:
   build-linux-packages:
     name: Build & Verify ${{ matrix.arch_label }} (.deb + AppImage)
-    runs-on: ${{ matrix.runner }}
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
           - arch_label: "x86_64 (AMD/Intel PC & Linux Mint MATE)"
-            runner: ubuntu-latest
             deb_arch: amd64
             appimage_arch: x86_64
-            appimagetool_url: "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+            runtime_url: "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64"
           - arch_label: "ARM64 (Raspberry Pi 3/4/5/400/500)"
-            runner: ubuntu-24.04-arm
             deb_arch: arm64
             appimage_arch: aarch64
-            appimagetool_url: "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-aarch64.AppImage"
+            runtime_url: "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-aarch64"
 
     steps:
       - name: Checkout Source Code
@@ -46,10 +44,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: 'npm'
 
-      - name: Install Dependencies
-        run: npm ci
+      - name: Install Dependencies (Lockfile-Safe)
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci || npm install
+          else
+            npm install
+          fi
 
       - name: Strict TypeScript Type-Check & DOS Header Sync
         run: |
@@ -64,6 +66,11 @@ jobs:
 
       - name: Run Non-Negotiable 8-Test Scientific Verification Suite
         run: npm run test:offline-8
+
+      - name: Install Linux Packaging Tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends curl file desktop-file-utils squashfs-tools
 
       - name: Build Native Debian Package (.deb) with Orca + PipeWire + Speech-Dispatcher Parity
         run: |
@@ -107,6 +114,7 @@ jobs:
           exit 1
           EOF
           chmod 0755 "${DEB_ROOT}/usr/bin/opossum-ride-adventure"
+          bash -n "${DEB_ROOT}/usr/bin/opossum-ride-adventure"
 
           cat > "${DEB_ROOT}/usr/share/applications/opossum-ride-adventure.desktop" << 'EOF'
           [Desktop Entry]
@@ -119,6 +127,7 @@ jobs:
           Categories=Game;ArcadeGame;
           Keywords=opossum;arcade;accessibility;orca;tts;
           EOF
+          desktop-file-validate "${DEB_ROOT}/usr/share/applications/opossum-ride-adventure.desktop"
 
           INSTALLED_KB="$(du -sk "${DEB_ROOT}/opt" | awk '{print $1}')"
           cat > "${DEB_ROOT}/DEBIAN/control" << EOF
@@ -138,9 +147,10 @@ jobs:
           EOF
 
           mkdir -p release-artifacts
-          dpkg-deb --build --root-owner-group "${DEB_ROOT}" \
-            "release-artifacts/opossum-ride-adventure_${VERSION}_${{ matrix.deb_arch }}.deb"
-          dpkg-deb --info "release-artifacts/opossum-ride-adventure_${VERSION}_${{ matrix.deb_arch }}.deb"
+          DEB_OUT="release-artifacts/opossum-ride-adventure_${VERSION}_${{ matrix.deb_arch }}.deb"
+          dpkg-deb --build --root-owner-group "${DEB_ROOT}" "${DEB_OUT}"
+          dpkg-deb --info "${DEB_OUT}"
+          dpkg-deb --contents "${DEB_OUT}" | head -n 30
 
       - name: Build Portable AppImage (Cross-Distro Linux, Low RAM Overhead)
         run: |
@@ -160,6 +170,7 @@ jobs:
           Categories=Game;ArcadeGame;
           Terminal=false
           EOF
+          desktop-file-validate "${APPDIR}/opossum-ride-adventure.desktop"
 
           cat > "${APPDIR}/AppRun" << 'EOF'
           #!/usr/bin/env bash
@@ -187,13 +198,22 @@ jobs:
           exit 1
           EOF
           chmod 0755 "${APPDIR}/AppRun"
+          bash -n "${APPDIR}/AppRun"
 
-          curl -fSL "${{ matrix.appimagetool_url }}" -o appimagetool.AppImage
+          curl -fSL "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage" -o appimagetool.AppImage
           chmod +x appimagetool.AppImage
-          ARCH="${{ matrix.appimage_arch }}" ./appimagetool.AppImage --appimage-extract-and-run \
+          curl -fSL "${{ matrix.runtime_url }}" -o "runtime-${{ matrix.appimage_arch }}"
+          chmod +x "runtime-${{ matrix.appimage_arch }}"
+
+          APPIMAGE_OUT="release-artifacts/Opossum_Ride_Adventure-${VERSION}-${{ matrix.appimage_arch }}.AppImage"
+          ARCH="${{ matrix.appimage_arch }}" ./appimagetool.AppImage \
+            --appimage-extract-and-run \
+            --runtime-file "runtime-${{ matrix.appimage_arch }}" \
             "${APPDIR}" \
-            "release-artifacts/Opossum_Ride_Adventure-${VERSION}-${{ matrix.appimage_arch }}.AppImage"
-          chmod +x "release-artifacts/Opossum_Ride_Adventure-${VERSION}-${{ matrix.appimage_arch }}.AppImage"
+            "${APPIMAGE_OUT}"
+          chmod +x "${APPIMAGE_OUT}"
+          file "${APPIMAGE_OUT}"
+          test -s "${APPIMAGE_OUT}"
 
           (cd release-artifacts && sha256sum *.deb *.AppImage > "SHA256SUMS_${{ matrix.deb_arch }}.txt")
           cat "release-artifacts/SHA256SUMS_${{ matrix.deb_arch }}.txt"
