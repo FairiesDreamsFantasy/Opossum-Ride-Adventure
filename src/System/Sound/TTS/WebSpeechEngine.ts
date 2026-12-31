@@ -50,12 +50,30 @@ const RP_BRITISH_HINT_RE =
 const CHROME_NATIVE_VOICE_RE = /\b(google|chrome\s*os)\b/i;
 
 /**
+ * Detects Chrome OS (CrOS user agent or dedicated chromeos distro target).
+ * On Chrome OS, forcing a different language/voice (en-GB) or artificial chunking
+ * causes chrome.tts engine handoff overlaps alongside ChromeVox. Preserving
+ * Chrome OS's native default single-channel utterance path keeps speech clean
+ * whether ChromeVox is ON or OFF.
+ */
+export function isChromeOSRuntime(ctx?: VoiceSelectionContext): boolean {
+  const ua = (
+    ctx?.userAgent ??
+    (typeof navigator !== "undefined" ? navigator.userAgent : "")
+  ).toLowerCase();
+  const target = (ctx?.distroTarget ?? getDistroTarget()).toLowerCase();
+  return ua.includes("cros") || target === "chromeos";
+}
+
+/**
  * Resolves whether the current browser/distro should strictly prioritize
  * English Received Pronunciation (Firefox, Firefox Developer Edition, Linux AppImage,
  * Linux .deb, and Linux Live ISOs) vs. preserving Google Chrome / Chrome OS's
- * built-in female default voice when no UK RP female voice is present.
+ * built-in native default voice.
  */
 export function shouldPrioritizeEnglishRP(ctx?: VoiceSelectionContext): boolean {
+  if (isChromeOSRuntime(ctx)) return false;
+
   const ua = (
     ctx?.userAgent ??
     (typeof navigator !== "undefined" ? navigator.userAgent : "")
@@ -76,16 +94,21 @@ export function shouldPrioritizeEnglishRP(ctx?: VoiceSelectionContext): boolean 
 
 /**
  * Deterministic voice selector:
+ * - Chrome OS (online or offline/PWA): returns null so Chrome OS speaks cleanly
+ *   with its unmodified native default single-channel voice (zero en-GB engine
+ *   switching or ChromeVox overlap).
  * - Firefox, Firefox Developer Edition, AppImage, .deb, and Linux Live ISOs:
  *   strictly prioritizes English RP (en-GB / en-gb-x-rp) Female voices.
- * - Google Chrome on Linux & Chrome OS:
- *   uses UK RP Female when available, otherwise preserves Chrome/Chrome OS's
- *   native default female voice without downgrading to harsh fallback voices.
+ * - Google Chrome on Linux / Desktop:
+ *   uses UK RP Female when available, otherwise preserves Chrome's native default
+ *   female voice without downgrading to harsh fallback voices.
  */
 export function selectPreferredEnglishRPFemaleVoice(
   voices?: readonly SpeechSynthesisVoice[],
   ctx?: VoiceSelectionContext
 ): SpeechSynthesisVoice | null {
+  if (isChromeOSRuntime(ctx)) return null;
+
   const list =
     voices ??
     (typeof window !== "undefined" && window.speechSynthesis
@@ -272,6 +295,57 @@ export function speakWithWebSpeech(words: string, seqId: number): void {
   if (!ttsRuntimeState.speechEnabled || seqId !== ttsRuntimeState.speechSequenceId) return;
   if (typeof window === "undefined" || !window.speechSynthesis) return;
 
+  // Chrome OS native single-channel speech path:
+  // Preserves Chrome OS's clean default system voice with zero en-GB voice/language
+  // override, zero artificial chunking, and a strict single-settlement guard so
+  // utterances never overlap with each other or with ChromeVox.
+  if (isChromeOSRuntime()) {
+    const normalized = words.replace(/\s+/g, " ").trim();
+    if (!normalized) return;
+
+    const utterance = new SpeechSynthesisUtterance(normalized);
+    utterance.rate = 1.0;
+    utterance.pitch = 1.0;
+    utterance.volume = 1.0;
+
+    activeUtteranceRefs.add(utterance);
+
+    let settled = false;
+    const handleEnd = () => {
+      if (settled) return;
+      settled = true;
+      activeUtteranceRefs.delete(utterance);
+      if (seqId === ttsRuntimeState.speechSequenceId) {
+        drainNextQueuedSpeech();
+      }
+    };
+    const handleError = (ev: SpeechSynthesisErrorEvent) => {
+      if (settled) return;
+      settled = true;
+      activeUtteranceRefs.delete(utterance);
+      const errCode = ev?.error || "";
+      if (errCode === "interrupted" || errCode === "canceled") {
+        return;
+      }
+      if (seqId === ttsRuntimeState.speechSequenceId) {
+        drainNextQueuedSpeech();
+      }
+    };
+
+    utterance.onend = handleEnd;
+    utterance.onerror = handleError;
+
+    try {
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      activeUtteranceRefs.delete(utterance);
+    }
+    return;
+  }
+
   const dispatchChunks = (voices: SpeechSynthesisVoice[]) => {
     if (!ttsRuntimeState.speechEnabled || seqId !== ttsRuntimeState.speechSequenceId) return;
 
@@ -309,15 +383,30 @@ export function speakWithWebSpeech(words: string, seqId: number): void {
 
       activeUtteranceRefs.add(utterance);
 
-      const advance = () => {
+      let settled = false;
+      const handleEnd = () => {
+        if (settled) return;
+        settled = true;
         activeUtteranceRefs.delete(utterance);
         if (seqId === ttsRuntimeState.speechSequenceId) {
           speakChunkAt(index + 1);
         }
       };
+      const handleError = (ev: SpeechSynthesisErrorEvent) => {
+        if (settled) return;
+        settled = true;
+        activeUtteranceRefs.delete(utterance);
+        const errCode = ev?.error || "";
+        if (errCode === "interrupted" || errCode === "canceled") {
+          return;
+        }
+        if (seqId === ttsRuntimeState.speechSequenceId) {
+          speakChunkAt(index + 1);
+        }
+      };
 
-      utterance.onend = advance;
-      utterance.onerror = advance;
+      utterance.onend = handleEnd;
+      utterance.onerror = handleError;
 
       try {
         if (window.speechSynthesis.paused) {
@@ -472,6 +561,7 @@ export function speakWords(words: string, interrupt = true, options?: SpeakWords
   }
 
   try {
+    const hadPreviousSpeech = ttsRuntimeState.lastSpokenTime > 0;
     ttsRuntimeState.recentUtterances[words] = now;
     ttsRuntimeState.lastSpokenTime = now;
 
@@ -479,8 +569,11 @@ export function speakWords(words: string, interrupt = true, options?: SpeakWords
     let didCancel = false;
     if (interrupt) {
       cancelPendingSpeechPipeline(true);
+      const hadActiveUtterance = activeUtteranceRefs.size > 0;
       activeUtteranceRefs.clear();
-      if (isWebSpeechBusy) {
+      const shouldFlushWebSpeech =
+        isWebSpeechBusy || hadActiveUtterance || (isChromeOSRuntime() && hadPreviousSpeech);
+      if (shouldFlushWebSpeech) {
         if (isPriority || now - ttsRuntimeState.lastCancelTime > CANCEL_THRASH_GUARD_MS) {
           window.speechSynthesis.cancel();
           ttsRuntimeState.lastCancelTime = now;

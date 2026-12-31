@@ -22,6 +22,7 @@ import {
   isOfflineDistroMode
 } from "../src/System/Utilities/offlineDistro";
 import {
+  isChromeOSRuntime,
   selectPreferredEnglishRPFemaleVoice,
   shouldPrioritizeEnglishRP,
   splitSpeechIntoChunks
@@ -184,6 +185,14 @@ try {
   assert(webSpeechSrc.includes('e.key === "Control"'), "Global Ctrl speech-stop missing in WebSpeechEngine.");
   assert(ttsStateSrc.includes("MAX_ACTIVE_TTS_VOICES") && ttsStateSrc.includes("UTTERANCE_CACHE_MAX_SIZE"), "Bounded TTS audio/cache caps missing.");
   assert(playAreaSrc.includes("speakWords(welcomeMessage, true, { priority: true })"), "Level 0 Welcome message must use priority TTS delivery so it is never skipped.");
+  assert(
+    playAreaSrc.includes('aria-label="Opossum Ride Adventure Play Area"'),
+    'Official #Game_Canvas aria-label MUST always be exactly "Opossum Ride Adventure Play Area".'
+  );
+  assert(
+    !playAreaSrc.includes("aria-roledescription") && !playAreaSrc.includes("Play Area Canvas."),
+    "#Game_Canvas must NEVER carry arbitrary aria-roledescription or extra keyboard-shortcut text in its aria-label."
+  );
 
   // Verify .github/workflows/actions.lock exists and covers every workflow file
   const actionsLockPath = path.resolve(".github/workflows/actions.lock");
@@ -236,11 +245,18 @@ try {
     "Linux AppImage must strictly prioritize English RP."
   );
   assert(
+    isChromeOSRuntime({
+      userAgent: "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+      distroTarget: "online"
+    }) === true,
+    "Chrome OS user agent must be detected on both online web and Chrome OS offline distros."
+  );
+  assert(
     shouldPrioritizeEnglishRP({
       userAgent: "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
       distroTarget: "chromeos"
     }) === false,
-    "Chrome OS should preserve native Google Chrome default female voice when no UK RP female voice is present."
+    "Chrome OS must never force English RP overrides."
   );
 
   // Verify Firefox / AppImage / Linux ISO selects English RP Female
@@ -256,18 +272,28 @@ try {
   });
   assert(chosenRPVoice?.voiceURI === "en-gb-x-rp+f2", `Expected English RP Female voice, got: ${chosenRPVoice?.name}`);
 
-  // Verify Google Chrome on Linux / Chrome OS preserves native default female voice when no UK RP female is installed
+  // Verify Chrome OS returns null so it uses its unmodified native default single-channel voice without overlap
+  const chosenChromeOSVoice = selectPreferredEnglishRPFemaleVoice(mockVoices, {
+    userAgent: "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+    distroTarget: "chromeos"
+  });
+  assert(
+    chosenChromeOSVoice === null,
+    `Expected Chrome OS to preserve native unmodified system voice (null override), got: ${chosenChromeOSVoice?.name}`
+  );
+
+  // Verify Google Chrome on Linux preserves native default female voice when no UK RP female is installed
   const chromeDefaultVoices = [
     { name: "Google US English", lang: "en-US", voiceURI: "Google US English", localService: false, default: true },
     { name: "English (Great Britain) Male", lang: "en-GB", voiceURI: "en-gb-x-rp+m1", localService: true, default: false }
   ] as unknown as SpeechSynthesisVoice[];
   const chosenChromeVoice = selectPreferredEnglishRPFemaleVoice(chromeDefaultVoices, {
     userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
-    distroTarget: "chromeos"
+    distroTarget: "offline-html"
   });
   assert(
     chosenChromeVoice?.voiceURI === "Google US English",
-    `Expected Chrome native default female voice, got: ${chosenChromeVoice?.name}`
+    `Expected Linux Chrome native default female voice, got: ${chosenChromeVoice?.name}`
   );
 
   // Verify long Welcome message splits cleanly into sentence chunks for Linux speech-dispatcher
@@ -278,9 +304,9 @@ try {
 
   record(
     4,
-    "Audio, English RP Female TTS, Linux ISO Speech Hook & Zero Deprecated Flags",
+    "Audio, Official Canvas Label, Chrome OS Anti-Overlap & English RP Female TTS",
     true,
-    `Zero --enable-speech-dispatcher flags, Linux ISO RP hook verified, Firefox/AppImage RP Female (${chosenRPVoice?.name}) & Chrome/ChromeOS native female (${chosenChromeVoice?.name}) verified, ${chunks.length}-chunk Welcome delivery, Shift-Z-Z & Ctrl verified, Insert untouched for Orca.`
+    `Official #Game_Canvas aria-label verified, Chrome OS native single-channel speech preserved (no en-GB/chunk overlap), zero --enable-speech-dispatcher flags, Linux ISO RP hook verified, Firefox/AppImage RP Female (${chosenRPVoice?.name}) & Linux Chrome native (${chosenChromeVoice?.name}) verified, Shift-Z-Z & Ctrl verified, Insert untouched for Orca.`
   );
 } catch (err: any) {
   record(4, "Audio, English RP Female TTS & Screen-Reader Separation", false, err.message);

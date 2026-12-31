@@ -1207,6 +1207,17 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 - **Node.js 24 Native Actions & Synced Lockfile (`.github/workflows/*.yml`, `actions.lock`)**:
   - Upgraded all 8 workflows to `actions/checkout@v7.0.1`, `actions/setup-node@v7.2.0` (`package-manager-cache: false`), `actions/upload-artifact@v7.0.2`, and `stefanzweifel/git-auto-commit-action@v7.3.1`, resynchronized `.github/workflows/actions.lock`, and verified zero warnings with `gh-actions-lock v0.5.1 --verify-local`.
 
+---
+
+## 90. Chrome OS Single-Channel Anti-Overlap TTS & Official Play Area Canvas Label (`v0.1.3.1`)
+
+- **Official `#Game_Canvas` `aria-label` Invariant (`src/System/UI/Play_Area/index.tsx`)**:
+  - Restored `#Game_Canvas` strictly to `aria-label="Opossum Ride Adventure Play Area"` and removed `aria-roledescription="interactive game canvas"` across ALL offline distros and the online web server version (mobile/tablet portrait canvases retain their existing `"Opossum Ride Adventure Game View"` / `"Opossum Ride Adventure Sky View"` labels).
+- **Chrome OS Anti-Overlap TTS (`src/System/Sound/TTS/WebSpeechEngine.ts`, `src/System/Sound/TTS/index.tsx`)**:
+  - Added `isChromeOSRuntime()` (`CrOS` UA or `chromeos` target) so Chrome OS speaks cleanly on its unmodified native default single-channel system voice (no forced `en-GB` language/voice switching, no pitch override, no 210-char chunking) whether ChromeVox is ON or OFF.
+  - Added strict single-settlement (`settled`) guards on `utterance.onend`/`utterance.onerror`, stopped advancing on `"interrupted"`/`"canceled"` errors, and ensured interrupting `speakWords()` flushes `window.speechSynthesis.cancel()` reliably even when Chrome OS's async `speaking`/`pending` flags lag, while keeping English RP (`en-GB`) Female strictly scoped to Firefox, Firefox Developer Edition, Linux `.AppImage`, Linux `.deb`, and Linux Live ISOs.
+  - Locked both invariants in `scripts/verify-offline-8-tests.ts`.
+
 
 
 

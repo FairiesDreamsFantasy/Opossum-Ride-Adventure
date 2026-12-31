@@ -1975,8 +1975,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
           filter: isAiGenerating ? "blur(4px) grayscale(50%)" : "none"
         }}
         className="outline-none focus:ring-2 focus:ring-green-500/70"
-        aria-label="Opossum Ride Adventure Play Area Canvas. Use keyboard controls to ride, Shift-Z-Z to toggle speech, Alt+Shift+F for menu bar."
-        aria-roledescription="interactive game canvas"
+        aria-label="Opossum Ride Adventure Play Area"
         role="application"
       />
 

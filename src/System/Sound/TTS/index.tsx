@@ -23,6 +23,7 @@ export {
   isCloudChannelBusy
 } from "./CloudAudioPipeline";
 export {
+  isChromeOSRuntime,
   shouldPrioritizeEnglishRP,
   selectPreferredEnglishRPFemaleVoice,
   splitSpeechIntoChunks,
