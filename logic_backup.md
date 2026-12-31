@@ -1190,6 +1190,25 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 - **Stale Lockfile Root-Cause Fix (`package-lock.json`)**:
   - Previous lockfile was missing `resolved` URLs and SHA-512 `integrity` hashes on 262 packages; regenerated `package-lock.json` cleanly against `registry.npmjs.org` (`0` missing `resolved`/`integrity` entries across all non-bundled packages, `npm ci --dry-run` passing cleanly).
 
+---
+
+## 88. GitHub Actions Dependency Lockfile (`.github/workflows/actions.lock`, `v0.1.3.1`)
+
+- **Official `gh-actions-lock` (`v0.0.3` Schema) Lockfile (`.github/workflows/actions.lock`)**:
+  - Covers all 8 workflows under `.github/workflows/` and pins all 4 direct actions (`actions/checkout@v4`, `actions/setup-node@v4`, `actions/upload-artifact@v4`, `stefanzweifel/git-auto-commit-action@v5`) to verified `sha1-` commit SHAs, `owner_id`, and `repo_id` (zero transitive dependencies).
+  - Validated directly with official `github/gh-actions-lock v0.5.1 --verify-local` (`All 8 workflows have complete lockfile coverage`) and guarded in `scripts/verify-offline-8-tests.ts`.
+
+---
+
+## 89. GNU Make ARM64 Cross-Compiler Fix & Node.js 24 Actions Upgrade (`v0.1.3.1`)
+
+- **ARM64 Cross-Compilation Fix (`linux/Makefile`)**:
+  - Replaced `CC ?=` / `CXX ?=` (shadowed by GNU Make's implicit built-in `CC=cc` / `CXX=g++` defaults) with explicit `ORA_CC :=` / `ORA_CXX :=`, guaranteeing `ARCH=arm64` invokes `aarch64-linux-gnu-gcc` and `aarch64-linux-gnu-g++` cleanly.
+- **Node.js 24 Native Actions & Synced Lockfile (`.github/workflows/*.yml`, `actions.lock`)**:
+  - Upgraded all 8 workflows to `actions/checkout@v7.0.1`, `actions/setup-node@v7.2.0` (`package-manager-cache: false`), `actions/upload-artifact@v7.0.2`, and `stefanzweifel/git-auto-commit-action@v7.3.1`, resynchronized `.github/workflows/actions.lock`, and verified zero warnings with `gh-actions-lock v0.5.1 --verify-local`.
+
+
+
 
 
 

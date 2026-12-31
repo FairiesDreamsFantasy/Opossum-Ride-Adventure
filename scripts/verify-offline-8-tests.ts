@@ -185,10 +185,26 @@ try {
   assert(ttsStateSrc.includes("MAX_ACTIVE_TTS_VOICES") && ttsStateSrc.includes("UTTERANCE_CACHE_MAX_SIZE"), "Bounded TTS audio/cache caps missing.");
   assert(playAreaSrc.includes("speakWords(welcomeMessage, true, { priority: true })"), "Level 0 Welcome message must use priority TTS delivery so it is never skipped.");
 
-  // Verify ZERO deprecated --enable-speech-dispatcher flags remain in any distro workflow
-  const workflowFiles = fs
+  // Verify .github/workflows/actions.lock exists and covers every workflow file
+  const actionsLockPath = path.resolve(".github/workflows/actions.lock");
+  assert(fs.existsSync(actionsLockPath), "Missing .github/workflows/actions.lock GitHub Actions lockfile.");
+  const actionsLockSrc = readUtf8(".github/workflows/actions.lock");
+  const allWorkflowFiles = fs
     .readdirSync(path.resolve(".github/workflows"))
-    .filter((f) => f.startsWith("distro-") && f.endsWith(".yml"));
+    .filter((f) => f.endsWith(".yml"));
+  for (const wf of allWorkflowFiles) {
+    assert(
+      actionsLockSrc.includes(`'.github/workflows/${wf}':`),
+      `Workflow .github/workflows/${wf} is missing from .github/workflows/actions.lock`
+    );
+  }
+  assert(
+    actionsLockSrc.includes("commit: 'sha1-") && actionsLockSrc.includes("owner_id:") && actionsLockSrc.includes("repo_id:"),
+    ".github/workflows/actions.lock missing sha1 commit/owner_id/repo_id pins."
+  );
+
+  // Verify ZERO deprecated --enable-speech-dispatcher flags remain in any distro workflow
+  const workflowFiles = allWorkflowFiles.filter((f) => f.startsWith("distro-"));
   for (const wf of workflowFiles) {
     const wfContent = readUtf8(path.join(".github/workflows", wf));
     assert(
@@ -330,7 +346,14 @@ try {
   assert(!linuxCppSrc.includes('"--enable-speech-dispatcher"'), "Deprecated --enable-speech-dispatcher flag forbidden in native Linux C++ host.");
   assert(linuxHwSrc.includes("/proc/meminfo") && linuxHwSrc.includes("safeHeapCapMB"), "Native Linux hardware anti-spike RAM guard missing.");
   assert(linuxSpeechSrc.includes("libspeechd.so.2") && linuxSpeechSrc.includes("en-gb-x-rp"), "Native Linux Speech-Dispatcher English RP dlopen bridge missing.");
-  assert(linuxMakefileSrc.includes("aarch64-linux-gnu-g++") && linuxMakefileSrc.includes("-static-libstdc++"), "Native Linux Makefile ARM64 cross-build or static libstdc++ linkage missing.");
+  assert(
+    linuxMakefileSrc.includes("ORA_CC  := aarch64-linux-gnu-gcc") &&
+      linuxMakefileSrc.includes("ORA_CXX := aarch64-linux-gnu-g++") &&
+      !linuxMakefileSrc.includes("CC  ?=") &&
+      !linuxMakefileSrc.includes("CXX ?=") &&
+      linuxMakefileSrc.includes("-static-libstdc++"),
+    "Native Linux Makefile must use explicit ORA_CC/ORA_CXX := assignment for ARM64 cross-build and static libstdc++."
+  );
   assert(cartSrc.includes("EVERDRIVE_N64") && cartSrc.includes("MEGA_EVERDRIVE"), "EverDrive cartridge definitions missing.");
   assert(fs.existsSync(dosHeaderPath), "dos/src/ora_data.h missing; run `npm run export:dos-data`.");
 

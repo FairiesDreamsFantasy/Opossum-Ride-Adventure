@@ -33,7 +33,7 @@ jobs:
 
     steps:
       - name: Checkout Source Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
       - name: Enforce Strictly Zero-Snap Packaging Policy
         run: |
@@ -43,9 +43,10 @@ jobs:
           fi
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: 22
+          package-manager-cache: false
 
       - name: Install Dependencies (Lockfile-Safe)
         run: |
@@ -209,7 +210,7 @@ jobs:
           cat "release-artifacts/SHA256SUMS_${{ matrix.deb_arch }}.txt"
 
       - name: Upload Verified Linux .deb & AppImage Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: opossum-linux-${{ matrix.deb_arch }}-deb-appimage
           path: release-artifacts/*
