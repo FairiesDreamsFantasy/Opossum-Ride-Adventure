@@ -1181,6 +1181,16 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 - **Distro Integration (`.github/workflows/distro-{linux-appimage-deb,debian-and-mint-iso,offline-web}.yml`)**:
   - Replaces bash launchers with the compiled native ELF binary as `/usr/bin/opossum-ride-adventure` (`.deb`, `amd64` + `arm64`), `AppDir/AppRun` (`.AppImage`, `x86_64` + `arm64`), and `bin/opossum-ride-adventure` inside Debian Live, Linux Mint MATE/LMDE Live ISOs, and `Opossum_Ride_Adventure.zip`.
 
+---
+
+## 87. Version Bump to `0.1.3.1` & Clean Registry-Resolved `package-lock.json` (`v0.1.3.1`)
+
+- **Canonical Release Version (`0.1.3.1`)**:
+  - Synchronized `0.1.3.1` across `VERSION.txt`, `public/VERSION.txt`, `package.json`, `package-lock.json`, `VersionRegistry`, `AppRegistry`, `public/Assets/JS/System/Registry/index.js`, `dos/src/ora_main.c`, `linux/src/ora_linux_launcher.cpp`, `sync-build-assets.js`, and all 6 distro workflows.
+- **Stale Lockfile Root-Cause Fix (`package-lock.json`)**:
+  - Previous lockfile was missing `resolved` URLs and SHA-512 `integrity` hashes on 262 packages; regenerated `package-lock.json` cleanly against `registry.npmjs.org` (`0` missing `resolved`/`integrity` entries across all non-bundled packages, `npm ci --dry-run` passing cleanly).
+
+
 
 
 

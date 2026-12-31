@@ -59,7 +59,7 @@ namespace fs = std::filesystem;
 
 namespace {
 
-constexpr const char *ORA_NATIVE_VERSION = "0.1.3";
+constexpr const char *ORA_NATIVE_VERSION = "0.1.3.1";
 volatile sig_atomic_t g_childPid = -1;
 
 void handleTerminationSignal(int sig) {

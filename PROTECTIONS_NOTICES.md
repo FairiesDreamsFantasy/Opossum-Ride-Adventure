@@ -174,6 +174,10 @@
    - Engineered a self-relocating, warning-free (`-std=c++17 -O2 -Wall -Wextra -Werror -static-libstdc++ -static-libgcc`) native Linux ELF host binary supporting both `x86_64` (`g++`) and Raspberry Pi `arm64` (`aarch64-linux-gnu-g++`) cross-compilation.
    - Directly links the authentic 64-bit C Compute Engine (`public/Assets/C/index.c`) and canonical Rider/Opossum/Arena registry (`dos/src/ora_data.h`), verifies GPL-3.0-or-later `LICENSE` & offline payload integrity before launch, computes a `/proc/meminfo`-bounded V8 heap cap (`[256, 512]` MB) to prevent RAM spikes, dynamically loads `libspeechd.so.2` via POSIX `dlopen()` to prime English RP (`en-gb-x-rp`) Female (`FEMALE1`) on `espeak-ng`, and supervises gameplay via safe `fork()`/`execvp()`/`waitpid()` with zero `system()` shell injection and zero deprecated `--enable-speech-dispatcher` flags.
    - Packaged the compiled native ELF binary directly as `/usr/bin/opossum-ride-adventure` in `.deb` (`amd64` + `arm64`), `AppDir/AppRun` in `.AppImage` (`x86_64` + `arm64`), `Opossum_Ride_Adventure/bin/opossum-ride-adventure` in Debian/Mint Live ISOs, and `bin/opossum-ride-adventure` in `Opossum_Ride_Adventure.zip`.
+36. **Version Bump to `0.1.3.1` & Clean Registry-Resolved `package-lock.json` Regeneration (`VERSION.txt`, `public/VERSION.txt`, `package.json`, `package-lock.json`, `VersionRegistry`, `AppRegistry`, `dos/src/ora_main.c`, `linux/src/ora_linux_launcher.cpp`, `.github/workflows/distro-*.yml`)**:
+   - Incremented the canonical release version to **`0.1.3.1`** across `VERSION.txt`, `public/VERSION.txt`, `package.json`, `VersionRegistry`, `AppRegistry`, `public/Assets/JS/System/Registry/index.js`, `dos/src/ora_main.c`, `linux/src/ora_linux_launcher.cpp`, `sync-build-assets.js`, and all 6 distro workflow fallback strings.
+   - Regenerated `package-lock.json` (`lockfileVersion: 3`, `version: 0.1.3.1`) cleanly against `registry.npmjs.org` with zero missing `resolved` URLs or SHA-512 `integrity` hashes across all 346 non-bundled packages (fixing the stale lockfile missing 262 integrity/resolved entries) and verified `npm ci --dry-run` passes cleanly.
+
 
 
 
