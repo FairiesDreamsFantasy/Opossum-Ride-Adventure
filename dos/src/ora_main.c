@@ -39,7 +39,7 @@
 
 #include "ora_data.h"
 
-#define ORA_VERSION "0.1.3"
+#define ORA_VERSION "0.1.3.1"
 #define ORA_CTRL_W 23
 #define ORA_ALT_SHIFT_F_EXT 0x21
 
