@@ -180,6 +180,10 @@
 37. **GitHub Actions Supply-Chain Dependency Lockfile (`.github/workflows/actions.lock`)**:
    - Generated `.github/workflows/actions.lock` (`version: 'v0.0.3'`) covering all 8 workflows under `.github/workflows/` (`build-and-deploy.yml`, `typecheck-and-build.yml`, `distro-offline-web.yml`, `distro-chromeos.yml`, `distro-linux-appimage-deb.yml`, `distro-debian-and-mint-iso.yml`, `distro-freedos-iso.yml`, `distro-everdrive.yml`) with live GitHub API-resolved `sha1-` commit SHAs, `owner_id`, and `repo_id` pins for all 4 direct actions (`actions/checkout@v4`, `actions/setup-node@v4`, `actions/upload-artifact@v4`, `stefanzweifel/git-auto-commit-action@v5`).
    - Verified directly with the official `github/gh-actions-lock` (`v0.5.1`) binary (`--verify-local` -> `"All 8 workflows have complete lockfile coverage"`, exit code `0`) and added lockfile coverage enforcement to `scripts/verify-offline-8-tests.ts`.
+38. **GNU Make ARM64 Cross-Compiler Override Fix & Node.js 24 GitHub Actions Upgrade (`linux/Makefile`, `.github/workflows/*.yml`, `.github/workflows/actions.lock`)**:
+   - Fixed the root cause of the `ARM64` `.deb`/`.AppImage` build failure: GNU `make` pre-defines implicit built-in `CC = cc` and `CXX = g++`, causing `CC ?= aarch64-linux-gnu-gcc` / `CXX ?= aarch64-linux-gnu-g++` in `linux/Makefile` to silently keep the host `x86_64` compiler. Replaced them with explicit `ORA_CC :=` / `ORA_CXX :=` assignments and verified `make -C linux -n ARCH=arm64 all` invokes `aarch64-linux-gnu-gcc` and `aarch64-linux-gnu-g++`.
+   - Eliminated GitHub Actions Node.js 20 deprecation warnings across all 8 workflows by upgrading to verified Node.js 24-native actions (`actions/checkout@v7.0.1`, `actions/setup-node@v7.2.0` with `package-manager-cache: false`, `actions/upload-artifact@v7.0.2`, `stefanzweifel/git-auto-commit-action@v7.3.1`), synchronized `.github/workflows/actions.lock`, and verified directly with `github/gh-actions-lock v0.5.1 --verify-local`.
+
 
 
 

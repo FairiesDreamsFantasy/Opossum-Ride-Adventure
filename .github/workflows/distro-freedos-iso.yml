@@ -18,12 +18,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Source Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: 22
+          package-manager-cache: false
 
       - name: Install Dependencies (Lockfile-Safe) & Export Canonical C Data Header
         run: |
@@ -146,7 +147,7 @@ jobs:
           cat release-artifacts/SHA256SUMS_FREEDOS.txt
 
       - name: Upload Verified Official FreeDOS Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: opossum-freedos-iso-floppy-exe
           path: release-artifacts/*
