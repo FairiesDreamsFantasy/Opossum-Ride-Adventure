@@ -177,6 +177,10 @@
 36. **Version Bump to `0.1.3.1` & Clean Registry-Resolved `package-lock.json` Regeneration (`VERSION.txt`, `public/VERSION.txt`, `package.json`, `package-lock.json`, `VersionRegistry`, `AppRegistry`, `dos/src/ora_main.c`, `linux/src/ora_linux_launcher.cpp`, `.github/workflows/distro-*.yml`)**:
    - Incremented the canonical release version to **`0.1.3.1`** across `VERSION.txt`, `public/VERSION.txt`, `package.json`, `VersionRegistry`, `AppRegistry`, `public/Assets/JS/System/Registry/index.js`, `dos/src/ora_main.c`, `linux/src/ora_linux_launcher.cpp`, `sync-build-assets.js`, and all 6 distro workflow fallback strings.
    - Regenerated `package-lock.json` (`lockfileVersion: 3`, `version: 0.1.3.1`) cleanly against `registry.npmjs.org` with zero missing `resolved` URLs or SHA-512 `integrity` hashes across all 346 non-bundled packages (fixing the stale lockfile missing 262 integrity/resolved entries) and verified `npm ci --dry-run` passes cleanly.
+37. **GitHub Actions Supply-Chain Dependency Lockfile (`.github/workflows/actions.lock`)**:
+   - Generated `.github/workflows/actions.lock` (`version: 'v0.0.3'`) covering all 8 workflows under `.github/workflows/` (`build-and-deploy.yml`, `typecheck-and-build.yml`, `distro-offline-web.yml`, `distro-chromeos.yml`, `distro-linux-appimage-deb.yml`, `distro-debian-and-mint-iso.yml`, `distro-freedos-iso.yml`, `distro-everdrive.yml`) with live GitHub API-resolved `sha1-` commit SHAs, `owner_id`, and `repo_id` pins for all 4 direct actions (`actions/checkout@v4`, `actions/setup-node@v4`, `actions/upload-artifact@v4`, `stefanzweifel/git-auto-commit-action@v5`).
+   - Verified directly with the official `github/gh-actions-lock` (`v0.5.1`) binary (`--verify-local` -> `"All 8 workflows have complete lockfile coverage"`, exit code `0`) and added lockfile coverage enforcement to `scripts/verify-offline-8-tests.ts`.
+
 
 
 

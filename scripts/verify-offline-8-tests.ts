@@ -185,10 +185,26 @@ try {
   assert(ttsStateSrc.includes("MAX_ACTIVE_TTS_VOICES") && ttsStateSrc.includes("UTTERANCE_CACHE_MAX_SIZE"), "Bounded TTS audio/cache caps missing.");
   assert(playAreaSrc.includes("speakWords(welcomeMessage, true, { priority: true })"), "Level 0 Welcome message must use priority TTS delivery so it is never skipped.");
 
-  // Verify ZERO deprecated --enable-speech-dispatcher flags remain in any distro workflow
-  const workflowFiles = fs
+  // Verify .github/workflows/actions.lock exists and covers every workflow file
+  const actionsLockPath = path.resolve(".github/workflows/actions.lock");
+  assert(fs.existsSync(actionsLockPath), "Missing .github/workflows/actions.lock GitHub Actions lockfile.");
+  const actionsLockSrc = readUtf8(".github/workflows/actions.lock");
+  const allWorkflowFiles = fs
     .readdirSync(path.resolve(".github/workflows"))
-    .filter((f) => f.startsWith("distro-") && f.endsWith(".yml"));
+    .filter((f) => f.endsWith(".yml"));
+  for (const wf of allWorkflowFiles) {
+    assert(
+      actionsLockSrc.includes(`'.github/workflows/${wf}':`),
+      `Workflow .github/workflows/${wf} is missing from .github/workflows/actions.lock`
+    );
+  }
+  assert(
+    actionsLockSrc.includes("commit: 'sha1-") && actionsLockSrc.includes("owner_id:") && actionsLockSrc.includes("repo_id:"),
+    ".github/workflows/actions.lock missing sha1 commit/owner_id/repo_id pins."
+  );
+
+  // Verify ZERO deprecated --enable-speech-dispatcher flags remain in any distro workflow
+  const workflowFiles = allWorkflowFiles.filter((f) => f.startsWith("distro-"));
   for (const wf of workflowFiles) {
     const wfContent = readUtf8(path.join(".github/workflows", wf));
     assert(
