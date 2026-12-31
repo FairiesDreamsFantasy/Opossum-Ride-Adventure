@@ -13,7 +13,7 @@
  *   3. Verifies GPL-3.0-or-later LICENSE and offline payload integrity before launch.
  *   4. Computes an anti-spike V8 heap ceiling from /proc/meminfo so RAM is never overtaken.
  *   5. Configures AT-SPI2/Orca accessibility environment (Insert+S 100% untouched) and
- *      dynamically primes libspeechd.so.2 for English RP (en-gb-x-rp) FEMALE1 speech.
+ *      dynamically primes libspeechd.so.2 for English RP (en-gb-x-rp) FEMALE3 speech.
  *   6. Supervises the full-window native play session via POSIX fork()/execvp()/waitpid()
  *      with ZERO shell injection, ZERO deprecated --enable-speech-dispatcher flags, and
  *      clean SIGINT/SIGTERM/Ctrl+W exit with zero orphan processes.

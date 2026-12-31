@@ -152,8 +152,8 @@ jobs:
           alsa-utils
           EOF
 
-          # Special Linux Live ISO English RP Female speech-dispatcher configuration hook
-          # Ensures Debian Live & Linux Mint MATE/LMDE Live ISOs speak English RP (en-gb-x-rp) Female
+          # Special Linux Live ISO English RP Female 3 speech-dispatcher configuration hook
+          # Ensures Debian Live & Linux Mint MATE/LMDE Live ISOs speak English RP (en-gb-x-rp) Female 3
           # cleanly over PipeWire/PulseAudio without deprecated Chromium flags.
           cat > "${ISO_ROOT}/live-config/hooks/0100-opossum-english-rp-speech.hook.chroot" << 'EOF'
           #!/usr/bin/env bash
@@ -163,22 +163,22 @@ jobs:
           if [ -f "${SPEECHD_CONF}" ]; then
             sed -i \
               -e 's/^[#[:space:]]*DefaultLanguage.*/DefaultLanguage "en-gb-x-rp"/' \
-              -e 's/^[#[:space:]]*DefaultVoiceType.*/DefaultVoiceType "FEMALE1"/' \
+              -e 's/^[#[:space:]]*DefaultVoiceType.*/DefaultVoiceType "FEMALE3"/' \
               -e 's/^[#[:space:]]*DefaultModule.*/DefaultModule espeak-ng/' \
               -e 's/^[#[:space:]]*AudioOutputMethod.*/AudioOutputMethod "pulse"/' \
               "${SPEECHD_CONF}"
           else
             cat > "${SPEECHD_CONF}" << 'CONFEOF'
-          # Opossum Ride Adventure Live ISO — English RP Female Speech Configuration
+          # Opossum Ride Adventure Live ISO — English RP Female 3 Speech Configuration
           DefaultLanguage "en-gb-x-rp"
-          DefaultVoiceType "FEMALE1"
+          DefaultVoiceType "FEMALE3"
           DefaultModule espeak-ng
           AudioOutputMethod "pulse"
           AddModule "espeak-ng" "sd_espeak-ng" "espeak-ng.conf"
           CONFEOF
           fi
           grep -q '^DefaultLanguage "en-gb-x-rp"' "${SPEECHD_CONF}" || echo 'DefaultLanguage "en-gb-x-rp"' >> "${SPEECHD_CONF}"
-          grep -q '^DefaultVoiceType "FEMALE1"' "${SPEECHD_CONF}" || echo 'DefaultVoiceType "FEMALE1"' >> "${SPEECHD_CONF}"
+          grep -q '^DefaultVoiceType "FEMALE3"' "${SPEECHD_CONF}" || echo 'DefaultVoiceType "FEMALE3"' >> "${SPEECHD_CONF}"
           grep -q '^DefaultModule espeak-ng' "${SPEECHD_CONF}" || echo 'DefaultModule espeak-ng' >> "${SPEECHD_CONF}"
           grep -q '^AudioOutputMethod "pulse"' "${SPEECHD_CONF}" || echo 'AudioOutputMethod "pulse"' >> "${SPEECHD_CONF}"
           EOF
