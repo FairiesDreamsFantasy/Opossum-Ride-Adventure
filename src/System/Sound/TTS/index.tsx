@@ -23,6 +23,11 @@ export {
   isCloudChannelBusy
 } from "./CloudAudioPipeline";
 export {
+  NEUTRAL_SPEECH_PITCH,
+  NEUTRAL_SPEECH_RATE,
+  NEUTRAL_SPEECH_VOLUME,
+  FEMALE_VOICE_VARIANT_TIERS,
+  matchFemaleVoiceVariant,
   isChromeOSRuntime,
   shouldPrioritizeEnglishRP,
   selectPreferredEnglishRPFemaleVoice,
@@ -35,7 +40,11 @@ export {
   stopSpeaking,
   registerSpeechInterruptShortcut
 } from "./WebSpeechEngine";
-export type { SpeakWordsOptions, VoiceSelectionContext } from "./WebSpeechEngine";
+export type {
+  FemaleVoiceVariantRule,
+  SpeakWordsOptions,
+  VoiceSelectionContext
+} from "./WebSpeechEngine";
 export {
   canSpeakAnimalNarrative,
   recordAnimalNarrativeSpoken,

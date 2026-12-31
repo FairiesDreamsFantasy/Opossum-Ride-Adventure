@@ -1218,6 +1218,30 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - Added strict single-settlement (`settled`) guards on `utterance.onend`/`utterance.onerror`, stopped advancing on `"interrupted"`/`"canceled"` errors, and ensured interrupting `speakWords()` flushes `window.speechSynthesis.cancel()` reliably even when Chrome OS's async `speaking`/`pending` flags lag, while keeping English RP (`en-GB`) Female strictly scoped to Firefox, Firefox Developer Edition, Linux `.AppImage`, Linux `.deb`, and Linux Live ISOs.
   - Locked both invariants in `scripts/verify-offline-8-tests.ts`.
 
+---
+
+## 91. Neutral Speech Pitch/Rate, Female 3/2/4 Variant Matching & Linux/ISO `FEMALE3` Default (`v0.1.3.1`)
+
+- **Zero Hardcoded Pitch/Rate Shifts (`WebSpeechEngine.ts`, `TTS/General/index.tsx`)**:
+  - Replaced all arbitrary pitch (`1.02`, `1.05`, `1.14`) and rate (`1.04`) lifts with `NEUTRAL_SPEECH_PITCH = 1.0`, `NEUTRAL_SPEECH_RATE = 1.0`, and `NEUTRAL_SPEECH_VOLUME = 1.0` across Firefox, Google Chrome, Chrome OS, and all offline distros.
+- **Data-Driven Female Voice Variant Matcher (`FEMALE_VOICE_VARIANT_TIERS`, `matchFemaleVoiceVariant`)**:
+  - Fixed the `\bfemale\b` word-boundary failure on unspaced speech-dispatcher/espeak-ng voice names (`+Female3`, `Female2`, `Female4`, `+f3`/`+f2`/`+f4`) and established ordered variant preference: **`Female 3` → `Female 2` → `Female 4` → `Female 1` → `Female 5` → named female voices**.
+- **Linux Distros & Live ISO Disk Images Defaulting to `FEMALE3`**:
+  - Updated `linux/src/ora_speech_bridge.h` (`.deb`, `.AppImage`, Live ISOs, Offline HTML) to prime `ORA_SPD_FEMALE3` with ordered fallback (`FEMALE3` → `FEMALE2` → `FEMALE1`) and updated `.github/workflows/distro-debian-and-mint-iso.yml` to set `DefaultVoiceType "FEMALE3"`.
+
+---
+
+## 92. AI-Driven TTS Voice Catalog (`English/`, `Firefox/Variants/`, `Chrome/`, `AIVoiceDirector/`) & Female 5 Priority (`v0.1.3.1`)
+
+- **Structured English Language Catalog (`src/System/AI/In-Game/Category/TTS/English/index.tsx`)**:
+  - Catalogs **English RP** (`en-gb-x-rp`) and **English UK** (`en-gb`/`en-uk`) as primary tier alongside international English variants (**US, Australia, Canada, New Zealand, Ireland, India, South Africa, Singapore, Philippines, Caribbean, Generic English**).
+  - Explicitly classifies and blocks regional sub-dialect language shifts (**English West Midlands / `wmids` / `English WM` / `en-gb-x-gbcwmd`**, Lancaster `en-gb-x-gbclan`, Scotland `en-gb-scotland`) before standard UK matching.
+- **Browser-Isolated Voice Variants (`Firefox/Variants/index.tsx`, `Firefox/index.tsx`, `Chrome/index.tsx`)**:
+  - Isolates sorted voice variant modules inside `Firefox/Variants/` with **`Female 5`** swapped in as #1 primary (**`Female 5` → `Female 4` → `Female 3` → `Female 2` → `Female 1`**) so Firefox never collides with Chrome or Chrome OS.
+- **AI Voice Director & Native Linux Alignment (`AIVoiceDirector/index.tsx`, `WebSpeechEngine.ts`, `linux/src/ora_speech_bridge.h`)**:
+  - `InGameAIVoiceDirector` routes browser engines (`chromeos | firefox | chrome | other`), enforces neutral `1.0` pitch/rate, memoizes decisions in $O(1)$, and eliminates hardcoded voice lists from `WebSpeechEngine.ts`.
+  - `ora_speech_bridge.h` requests `Female5` / `en-gb-x-rp+f5` → `Female4` via `spd_set_synthesis_voice()` first, keeping valid `ORA_SPD_FEMALE3` / `DefaultVoiceType "FEMALE3"` as the safe `speech-dispatcher` fallback.
+
 
 
 

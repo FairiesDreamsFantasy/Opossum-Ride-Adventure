@@ -18,7 +18,30 @@ import {
   cleanupActiveCloudAudio,
   isCloudChannelBusy
 } from "./CloudAudioPipeline";
-import { getDistroTarget } from "../../Utilities/offlineDistro";
+import {
+  FIREFOX_FEMALE_VOICE_VARIANTS,
+  InGameAIVoiceDirector,
+  NEUTRAL_SPEECH_PITCH,
+  NEUTRAL_SPEECH_RATE,
+  NEUTRAL_SPEECH_VOLUME,
+  isChromeOSVoiceRuntime,
+  matchFirefoxFemaleVariant,
+  shouldUseFirefoxRPVoicePipeline
+} from "../../AI/In-Game/Category/TTS";
+import type {
+  AIVoiceSelectionContext,
+  FirefoxVoiceVariantRule
+} from "../../AI/In-Game/Category/TTS";
+
+export {
+  NEUTRAL_SPEECH_PITCH,
+  NEUTRAL_SPEECH_RATE,
+  NEUTRAL_SPEECH_VOLUME
+};
+export type VoiceSelectionContext = AIVoiceSelectionContext;
+export type FemaleVoiceVariantRule = FirefoxVoiceVariantRule;
+export const FEMALE_VOICE_VARIANT_TIERS = FIREFOX_FEMALE_VOICE_VARIANTS;
+export const matchFemaleVoiceVariant = matchFirefoxFemaleVariant;
 
 export interface SpeakWordsOptions {
   /** Bypasses short spacing/duplicate cooldowns for critical announcements such as Level 0 Welcome. */
@@ -33,146 +56,24 @@ const activeUtteranceRefs = new Set<SpeechSynthesisUtterance>();
 let cachedVoices: SpeechSynthesisVoice[] = [];
 let voiceListenerRegistered = false;
 
-export interface VoiceSelectionContext {
-  userAgent?: string;
-  distroTarget?: string;
-}
-
-const FEMALE_VOICE_HINT_RE =
-  /\b(female|woman|serena|martha|kate|stephanie|amy|libby|sonia|emma|hazel|susan|fiona|victoria|samantha|karen|moira|aria|jenny|zira|sara|mia|maisie|bella|chloe)\b|\+f[1-5]\b/i;
-
-const MALE_VOICE_HINT_RE =
-  /(?<!fe)\b(male|man|daniel|george|arthur|oliver|ryan|brian|david|mark|alex|fred|thomas|graham|alan|jamie|peter)\b|\+m[1-5]\b/i;
-
-const RP_BRITISH_HINT_RE =
-  /\b(rp|received pronunciation|great britain|united kingdom|uk english|british|england|gb)\b|en[-_]gb[-_]x[-_]rp/i;
-
-const CHROME_NATIVE_VOICE_RE = /\b(google|chrome\s*os)\b/i;
-
-/**
- * Detects Chrome OS (CrOS user agent or dedicated chromeos distro target).
- * On Chrome OS, forcing a different language/voice (en-GB) or artificial chunking
- * causes chrome.tts engine handoff overlaps alongside ChromeVox. Preserving
- * Chrome OS's native default single-channel utterance path keeps speech clean
- * whether ChromeVox is ON or OFF.
- */
 export function isChromeOSRuntime(ctx?: VoiceSelectionContext): boolean {
-  const ua = (
-    ctx?.userAgent ??
-    (typeof navigator !== "undefined" ? navigator.userAgent : "")
-  ).toLowerCase();
-  const target = (ctx?.distroTarget ?? getDistroTarget()).toLowerCase();
-  return ua.includes("cros") || target === "chromeos";
+  return isChromeOSVoiceRuntime(ctx);
 }
 
-/**
- * Resolves whether the current browser/distro should strictly prioritize
- * English Received Pronunciation (Firefox, Firefox Developer Edition, Linux AppImage,
- * Linux .deb, and Linux Live ISOs) vs. preserving Google Chrome / Chrome OS's
- * built-in native default voice.
- */
 export function shouldPrioritizeEnglishRP(ctx?: VoiceSelectionContext): boolean {
-  if (isChromeOSRuntime(ctx)) return false;
-
-  const ua = (
-    ctx?.userAgent ??
-    (typeof navigator !== "undefined" ? navigator.userAgent : "")
-  ).toLowerCase();
-  const target = (ctx?.distroTarget ?? getDistroTarget()).toLowerCase();
-
-  if (ua.includes("firefox")) return true;
-  if (
-    target === "linux-appimage" ||
-    target === "linux-deb" ||
-    target === "linux-debian-iso" ||
-    target === "linux-mint-mate-iso"
-  ) {
-    return true;
-  }
-  return false;
+  return shouldUseFirefoxRPVoicePipeline(ctx);
 }
 
 /**
- * Deterministic voice selector:
- * - Chrome OS (online or offline/PWA): returns null so Chrome OS speaks cleanly
- *   with its unmodified native default single-channel voice (zero en-GB engine
- *   switching or ChromeVox overlap).
- * - Firefox, Firefox Developer Edition, AppImage, .deb, and Linux Live ISOs:
- *   strictly prioritizes English RP (en-GB / en-gb-x-rp) Female voices.
- * - Google Chrome on Linux / Desktop:
- *   uses UK RP Female when available, otherwise preserves Chrome's native default
- *   female voice without downgrading to harsh fallback voices.
+ * Delegates voice resolution to the AI-driven System/AI/In-Game/Category/TTS/
+ * Voice Director (English/ dialect catalog + Firefox/Variants/ Female 5->4->3->2->1
+ * + Chrome/ browser isolation), keeping zero hardcoded voice lists here.
  */
 export function selectPreferredEnglishRPFemaleVoice(
   voices?: readonly SpeechSynthesisVoice[],
   ctx?: VoiceSelectionContext
 ): SpeechSynthesisVoice | null {
-  if (isChromeOSRuntime(ctx)) return null;
-
-  const list =
-    voices ??
-    (typeof window !== "undefined" && window.speechSynthesis
-      ? window.speechSynthesis.getVoices()
-      : []);
-
-  if (!list || list.length === 0) return null;
-
-  const strictRP = shouldPrioritizeEnglishRP(ctx);
-  let bestVoice: SpeechSynthesisVoice | null = null;
-  let bestScore = -Infinity;
-
-  for (const voice of list) {
-    const lang = (voice.lang || "").toLowerCase().replace(/_/g, "-");
-    const descriptor = `${voice.name || ""} ${voice.voiceURI || ""}`;
-    const isEnglishGB = lang === "en-gb" || lang.startsWith("en-gb-") || lang === "en-uk";
-    const isEnglishAny = lang.startsWith("en");
-    const isRP = RP_BRITISH_HINT_RE.test(descriptor);
-    const isFemale = FEMALE_VOICE_HINT_RE.test(descriptor);
-    const isMale = !isFemale && MALE_VOICE_HINT_RE.test(descriptor);
-    const isChromeNative = CHROME_NATIVE_VOICE_RE.test(descriptor);
-
-    let score = 0;
-
-    if (!isEnglishAny) {
-      score -= 1000;
-    } else if (strictRP) {
-      // Strict English RP Female hierarchy for Firefox / Dev Edition / AppImage / Linux ISOs
-      if (isEnglishGB) score += 150;
-      else score += 20;
-
-      if (isRP) score += 65;
-      if (isFemale) score += 85;
-      else if (isMale) score -= 70;
-      if (voice.localService) score += 15;
-    } else {
-      // Google Chrome (Linux) & Chrome OS: prefer UK RP Female if installed,
-      // otherwise keep Chrome/Chrome OS's clean native default female voice.
-      if (isEnglishGB && isFemale) {
-        score += 220;
-      } else if (voice.default && !isMale) {
-        score += 195;
-      } else if (isChromeNative && isFemale) {
-        score += 185;
-      } else if (isEnglishGB && isRP && !isMale) {
-        score += 150;
-      } else if (isFemale) {
-        score += 120;
-      } else if (isEnglishGB) {
-        score += 90;
-      } else {
-        score += 25;
-      }
-
-      if (isMale) score -= 80;
-    }
-
-    if (score > bestScore) {
-      bestScore = score;
-      bestVoice = voice;
-    }
-  }
-
-  return bestScore > -500 ? bestVoice : list[0];
+  return InGameAIVoiceDirector.resolveDecision(voices, ctx).voice;
 }
 
 /**
@@ -241,6 +142,7 @@ function primeSpeechVoices(): void {
           const updated = window.speechSynthesis.getVoices();
           if (updated && updated.length > 0) {
             cachedVoices = updated;
+            InGameAIVoiceDirector.clearCache();
           }
         } catch {
           // Ignore voice list read errors
@@ -304,9 +206,9 @@ export function speakWithWebSpeech(words: string, seqId: number): void {
     if (!normalized) return;
 
     const utterance = new SpeechSynthesisUtterance(normalized);
-    utterance.rate = 1.0;
-    utterance.pitch = 1.0;
-    utterance.volume = 1.0;
+    utterance.rate = NEUTRAL_SPEECH_RATE;
+    utterance.pitch = NEUTRAL_SPEECH_PITCH;
+    utterance.volume = NEUTRAL_SPEECH_VOLUME;
 
     activeUtteranceRefs.add(utterance);
 
@@ -350,8 +252,6 @@ export function speakWithWebSpeech(words: string, seqId: number): void {
     if (!ttsRuntimeState.speechEnabled || seqId !== ttsRuntimeState.speechSequenceId) return;
 
     const preferredVoice = selectPreferredEnglishRPFemaleVoice(voices);
-    const descriptor = preferredVoice ? `${preferredVoice.name} ${preferredVoice.voiceURI}` : "";
-    const isExplicitFemale = FEMALE_VOICE_HINT_RE.test(descriptor);
     const chunks = splitSpeechIntoChunks(words, 210);
     if (chunks.length === 0) return;
 
@@ -376,10 +276,9 @@ export function speakWithWebSpeech(words: string, seqId: number): void {
       if (preferredVoice) {
         utterance.voice = preferredVoice;
       }
-      utterance.rate = 1.04;
-      // Gently lift pitch on neutral system voices (e.g. generic espeak-ng en-gb) so female timbre remains clear
-      utterance.pitch = isExplicitFemale ? 1.02 : 1.14;
-      utterance.volume = 1.0;
+      utterance.rate = NEUTRAL_SPEECH_RATE;
+      utterance.pitch = NEUTRAL_SPEECH_PITCH;
+      utterance.volume = NEUTRAL_SPEECH_VOLUME;
 
       activeUtteranceRefs.add(utterance);
 

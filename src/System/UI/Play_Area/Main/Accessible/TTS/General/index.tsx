@@ -3,7 +3,12 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { selectPreferredEnglishRPFemaleVoice } from "../../../../../../Sound/TTS/WebSpeechEngine";
+import {
+  NEUTRAL_SPEECH_PITCH,
+  NEUTRAL_SPEECH_RATE,
+  isChromeOSRuntime,
+  selectPreferredEnglishRPFemaleVoice
+} from "../../../../../../Sound/TTS/WebSpeechEngine";
 
 export interface SpeechOptions {
   interrupt?: boolean;
@@ -17,13 +22,14 @@ export interface SpeechOptions {
  */
 export const TTSGeneral = {
   /**
-   * Speak a string of words using Web Speech Synthesis with English RP Female default.
+   * Speak a string of words using Web Speech Synthesis with neutral pitch/rate
+   * and browser-appropriate voice selection (preserving native Chrome OS voice).
    */
   speakWords: (text: string, options: SpeechOptions = {}) => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
       return;
     }
-    
+
     const synth = window.speechSynthesis;
     if (options.interrupt !== false) {
       synth.cancel();
@@ -31,14 +37,16 @@ export const TTSGeneral = {
 
     if (!text.trim()) return;
 
-    const preferredVoice = selectPreferredEnglishRPFemaleVoice(synth.getVoices());
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = preferredVoice?.lang || "en-GB";
-    if (preferredVoice) {
-      utterance.voice = preferredVoice;
+    if (!isChromeOSRuntime()) {
+      const preferredVoice = selectPreferredEnglishRPFemaleVoice(synth.getVoices());
+      utterance.lang = preferredVoice?.lang || "en-GB";
+      if (preferredVoice) {
+        utterance.voice = preferredVoice;
+      }
     }
-    utterance.rate = options.rate !== undefined ? options.rate : 1.04;
-    utterance.pitch = options.pitch !== undefined ? options.pitch : 1.05;
+    utterance.rate = options.rate !== undefined ? options.rate : NEUTRAL_SPEECH_RATE;
+    utterance.pitch = options.pitch !== undefined ? options.pitch : NEUTRAL_SPEECH_PITCH;
     if (options.volume !== undefined) utterance.volume = options.volume;
 
     if (synth.paused) {

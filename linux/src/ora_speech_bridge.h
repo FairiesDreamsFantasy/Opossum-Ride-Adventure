@@ -7,7 +7,9 @@
  * Arch without fragile link-time shared-library failures.
  *
  * Configures Speech-Dispatcher for English Received Pronunciation (en-gb-x-rp)
- * Female (FEMALE1) on espeak-ng while keeping Orca's Insert+S 100% untouched.
+ * and English UK (en-GB) targeting Female 5 -> Female 4 synthesis voices on
+ * espeak-ng, with valid SPDVoiceType fallback (FEMALE3 -> FEMALE2 -> FEMALE1),
+ * while keeping Orca's Insert+S 100% untouched.
  */
 
 #ifndef ORA_SPEECH_BRIDGE_H
@@ -72,6 +74,7 @@ class NativeSpeechBridge {
     auto fnOpen = reinterpret_cast<FnOpen>(dlsym(handle_, "spd_open"));
     auto fnSetModule = reinterpret_cast<FnSetStr>(dlsym(handle_, "spd_set_output_module"));
     auto fnSetLang = reinterpret_cast<FnSetStr>(dlsym(handle_, "spd_set_language"));
+    auto fnSetSynthVoice = reinterpret_cast<FnSetStr>(dlsym(handle_, "spd_set_synthesis_voice"));
     auto fnSetVoice = reinterpret_cast<FnSetVoice>(dlsym(handle_, "spd_set_voice_type"));
     fnCancel_ = reinterpret_cast<FnCancel>(dlsym(handle_, "spd_cancel"));
     fnClose_ = reinterpret_cast<FnClose>(dlsym(handle_, "spd_close"));
@@ -99,13 +102,52 @@ class NativeSpeechBridge {
         configured = (fnSetLang(conn_, "en-GB") == 0);
       }
     }
-    if (fnSetVoice) {
-      fnSetVoice(conn_, ORA_SPD_FEMALE1);
+
+    const char *selectedVoiceLabel = "FEMALE5";
+    bool synthVoiceMatched = false;
+    if (fnSetSynthVoice) {
+      constexpr const char *kPreferredSynthVoices[] = {
+        "English (Received Pronunciation)+Female5",
+        "en-gb-x-rp+f5",
+        "English (Received Pronunciation)+Female4",
+        "en-gb-x-rp+f4",
+        "English (Great Britain)+Female5",
+        "en-gb+f5",
+        "English (Great Britain)+Female4",
+        "en-gb+f4"
+      };
+      for (const char *voiceName : kPreferredSynthVoices) {
+        if (fnSetSynthVoice(conn_, voiceName) == 0) {
+          selectedVoiceLabel = voiceName;
+          synthVoiceMatched = true;
+          break;
+        }
+      }
+    }
+
+    if (!synthVoiceMatched && fnSetVoice) {
+      constexpr OraSpdVoiceType kPreferredFemaleVoices[] = {
+        ORA_SPD_FEMALE3,
+        ORA_SPD_FEMALE2,
+        ORA_SPD_FEMALE1
+      };
+      constexpr const char *kPreferredFemaleLabels[] = {
+        "FEMALE3",
+        "FEMALE2",
+        "FEMALE1"
+      };
+      for (size_t i = 0; i < 3; ++i) {
+        if (fnSetVoice(conn_, kPreferredFemaleVoices[i]) == 0) {
+          selectedVoiceLabel = kPreferredFemaleLabels[i];
+          break;
+        }
+      }
     }
 
     st.englishRpConfigured = configured;
     st.detail = configured
-        ? "libspeechd connected & primed for English RP (en-gb-x-rp) FEMALE1 via espeak-ng"
+        ? (std::string("libspeechd connected & primed for English RP/UK (") +
+           selectedVoiceLabel + ") via espeak-ng")
         : "libspeechd connected (default voice active)";
     return st;
   }

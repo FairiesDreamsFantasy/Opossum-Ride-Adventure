@@ -22,11 +22,20 @@ import {
   isOfflineDistroMode
 } from "../src/System/Utilities/offlineDistro";
 import {
+  NEUTRAL_SPEECH_PITCH,
+  NEUTRAL_SPEECH_RATE,
   isChromeOSRuntime,
+  matchFemaleVoiceVariant,
   selectPreferredEnglishRPFemaleVoice,
   shouldPrioritizeEnglishRP,
   splitSpeechIntoChunks
 } from "../src/System/Sound/TTS/WebSpeechEngine";
+import {
+  ENGLISH_LANGUAGE_CATALOG,
+  FIREFOX_FEMALE_VOICE_VARIANTS,
+  InGameAIVoiceDirector,
+  classifyEnglishLanguage
+} from "../src/System/AI/In-Game/Category/TTS";
 
 interface TestResult {
   id: number;
@@ -225,8 +234,16 @@ try {
   assert(
     isoWorkflowSrc.includes("0100-opossum-english-rp-speech.hook.chroot") &&
       isoWorkflowSrc.includes('DefaultLanguage "en-gb-x-rp"') &&
-      isoWorkflowSrc.includes('DefaultVoiceType "FEMALE1"'),
-    "Special Linux Live ISO English RP Female speech-dispatcher hook missing in distro-debian-and-mint-iso.yml."
+      isoWorkflowSrc.includes('DefaultVoiceType "FEMALE3"'),
+    "Special Linux Live ISO English RP Female 3 speech-dispatcher hook missing in distro-debian-and-mint-iso.yml."
+  );
+
+  // Verify zero arbitrary hardcoded pitch shifts across WebSpeechEngine & TTSGeneral
+  const ttsGeneralSrc = readUtf8("src/System/UI/Play_Area/Main/Accessible/TTS/General/index.tsx");
+  assert(NEUTRAL_SPEECH_PITCH === 1.0 && NEUTRAL_SPEECH_RATE === 1.0, "Neutral speech pitch and rate constants must be strictly 1.0.");
+  assert(
+    !webSpeechSrc.includes("1.14") && !webSpeechSrc.includes("1.02") && !ttsGeneralSrc.includes("1.05"),
+    "Arbitrary hardcoded TTS pitch lifts (1.02 / 1.05 / 1.14) must NEVER appear in WebSpeechEngine or TTSGeneral."
   );
 
   // Verify browser/distro-specific TTS prioritization policy
@@ -259,18 +276,82 @@ try {
     "Chrome OS must never force English RP overrides."
   );
 
-  // Verify Firefox / AppImage / Linux ISO selects English RP Female
+  // Verify AI English/ language catalog includes RP, UK, US, AU, CA, and excludes wmids / regional shifts
+  const catalogIds = new Set(ENGLISH_LANGUAGE_CATALOG.map((p) => p.id));
+  for (const requiredId of ["en-gb-x-rp", "en-gb", "en-us", "en-au", "en-ca", "en-nz", "en-ie"]) {
+    assert(catalogIds.has(requiredId), `English language catalog missing required dialect: ${requiredId}`);
+  }
+  assert(
+    classifyEnglishLanguage("en-GB-x-gbcwmd", "English (West Midlands)+Female5").isExcludedRegional === true,
+    "English West Midlands (en-gb-x-gbcwmd) must be classified as excluded regional sub-dialect."
+  );
+  assert(
+    classifyEnglishLanguage("en-GB", "English wmids Female 5").isExcludedRegional === true,
+    "English wmids descriptor must be classified as excluded regional sub-dialect."
+  );
+  assert(
+    classifyEnglishLanguage("en-GB", "English WM Female 5").isExcludedRegional === true,
+    "English WM descriptor must be classified as excluded regional sub-dialect."
+  );
+  assert(
+    classifyEnglishLanguage("en-GB", "English (UK) Female 5").isPrimaryUKOrRP === true,
+    "Standard English UK must rank in the primary UK/RP tier."
+  );
+
+  // Verify Firefox/Variants/ sorted priority: Female 5 -> Female 4 -> Female 3 -> Female 2 -> Female 1
+  assert(FIREFOX_FEMALE_VOICE_VARIANTS[0].id === "female5", "Firefox/Variants primary female variant must be Female 5.");
+  assert(FIREFOX_FEMALE_VOICE_VARIANTS[1].id === "female4", "Firefox/Variants secondary female variant must be Female 4.");
+  assert(matchFemaleVoiceVariant("English (Received Pronunciation)+Female5")?.id === "female5", "Unspaced +Female5 variant failed to match.");
+  assert(matchFemaleVoiceVariant("English (Received Pronunciation) Female 4")?.id === "female4", "Spaced Female 4 variant failed to match.");
+  assert(matchFemaleVoiceVariant("English (Received Pronunciation)+Female3")?.id === "female3", "Unspaced +Female3 variant failed to match.");
+  assert(matchFemaleVoiceVariant("English (Received Pronunciation) Female 2")?.id === "female2", "Spaced Female 2 variant failed to match.");
+
   const mockVoices = [
+    { name: "English (West Midlands)+Female5", lang: "en-GB-x-gbcwmd", voiceURI: "en-gb-x-gbcwmd+f5", localService: true, default: false },
+    { name: "English wmids Female 5", lang: "en-GB", voiceURI: "en-wmids+f5", localService: true, default: false },
     { name: "English (America) Male", lang: "en-US", voiceURI: "en-us+m1", localService: true, default: true },
     { name: "Google US English Female", lang: "en-US", voiceURI: "Google US English Female", localService: false, default: false },
     { name: "English (Great Britain) Male", lang: "en-GB", voiceURI: "en-gb-x-rp+m1", localService: true, default: false },
-    { name: "English (Received Pronunciation) Female", lang: "en-GB", voiceURI: "en-gb-x-rp+f2", localService: true, default: false }
+    { name: "English (Great Britain) Female 5", lang: "en-GB", voiceURI: "en-gb+f5", localService: true, default: false },
+    { name: "English (Received Pronunciation) Female 2", lang: "en-GB", voiceURI: "en-gb-x-rp+f2", localService: true, default: false },
+    { name: "English (Received Pronunciation)+Female3", lang: "en-GB", voiceURI: "en-gb-x-rp+f3", localService: true, default: false },
+    { name: "English (Received Pronunciation) Female 4", lang: "en-GB", voiceURI: "en-gb-x-rp+f4", localService: true, default: false },
+    { name: "English (Received Pronunciation)+Female5", lang: "en-GB-x-rp", voiceURI: "en-gb-x-rp+f5", localService: true, default: false }
   ] as unknown as SpeechSynthesisVoice[];
-  const chosenRPVoice = selectPreferredEnglishRPFemaleVoice(mockVoices, {
+
+  const ffDecision = InGameAIVoiceDirector.resolveDecision(mockVoices, {
     userAgent: "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
     distroTarget: "linux-appimage"
   });
-  assert(chosenRPVoice?.voiceURI === "en-gb-x-rp+f2", `Expected English RP Female voice, got: ${chosenRPVoice?.name}`);
+  assert(ffDecision.browserEngine === "firefox", "Expected Firefox AI voice engine routing.");
+  assert(ffDecision.rejectedRegionalShiftCount >= 2, "Expected AI Voice Director to detect & reject wmids regional shifts.");
+  assert(ffDecision.voice?.voiceURI === "en-gb-x-rp+f5", `Expected English RP Female 5 voice first (never wmids), got: ${ffDecision.voice?.name}`);
+
+  // Verify English UK Female 5 works alongside English RP when RP Female 5 is absent
+  const withoutRPF5 = mockVoices.filter((v) => v.voiceURI !== "en-gb-x-rp+f5");
+  const chosenUK5 = selectPreferredEnglishRPFemaleVoice(withoutRPF5, {
+    userAgent: "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
+    distroTarget: "offline-html"
+  });
+  assert(
+    chosenUK5?.voiceURI === "en-gb+f5" || chosenUK5?.voiceURI === "en-gb-x-rp+f4",
+    `Expected English UK Female 5 or English RP Female 4 (never wmids), got: ${chosenUK5?.name}`
+  );
+
+  // Verify RP Female 4 -> Female 3 fallback when Female 5 voices are absent
+  const withoutF5 = mockVoices.filter((v) => !v.voiceURI.endsWith("+f5"));
+  const chosenRP4 = selectPreferredEnglishRPFemaleVoice(withoutF5, {
+    userAgent: "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
+    distroTarget: "offline-html"
+  });
+  assert(chosenRP4?.voiceURI === "en-gb-x-rp+f4", `Expected English RP Female 4 fallback, got: ${chosenRP4?.name}`);
+
+  const withoutF5F4 = withoutF5.filter((v) => v.voiceURI !== "en-gb-x-rp+f4");
+  const chosenRP3 = selectPreferredEnglishRPFemaleVoice(withoutF5F4, {
+    userAgent: "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
+    distroTarget: "offline-html"
+  });
+  assert(chosenRP3?.voiceURI === "en-gb-x-rp+f3", `Expected English RP Female 3 fallback, got: ${chosenRP3?.name}`);
 
   // Verify Chrome OS returns null so it uses its unmodified native default single-channel voice without overlap
   const chosenChromeOSVoice = selectPreferredEnglishRPFemaleVoice(mockVoices, {
@@ -282,8 +363,9 @@ try {
     `Expected Chrome OS to preserve native unmodified system voice (null override), got: ${chosenChromeOSVoice?.name}`
   );
 
-  // Verify Google Chrome on Linux preserves native default female voice when no UK RP female is installed
+  // Verify Google Chrome on Linux ignores wmids & preserves native default female voice when no UK RP female is installed
   const chromeDefaultVoices = [
+    { name: "English (West Midlands)+Female5", lang: "en-GB-x-gbcwmd", voiceURI: "en-gb-x-gbcwmd+f5", localService: true, default: false },
     { name: "Google US English", lang: "en-US", voiceURI: "Google US English", localService: false, default: true },
     { name: "English (Great Britain) Male", lang: "en-GB", voiceURI: "en-gb-x-rp+m1", localService: true, default: false }
   ] as unknown as SpeechSynthesisVoice[];
@@ -293,7 +375,7 @@ try {
   });
   assert(
     chosenChromeVoice?.voiceURI === "Google US English",
-    `Expected Linux Chrome native default female voice, got: ${chosenChromeVoice?.name}`
+    `Expected Linux Chrome native default female voice (ignoring wmids), got: ${chosenChromeVoice?.name}`
   );
 
   // Verify long Welcome message splits cleanly into sentence chunks for Linux speech-dispatcher
@@ -304,9 +386,9 @@ try {
 
   record(
     4,
-    "Audio, Official Canvas Label, Chrome OS Anti-Overlap & English RP Female TTS",
+    "Audio, Official Canvas Label, AI Voice Catalog (English/ + Firefox/Variants Female 5), Anti-wmids & Chrome OS",
     true,
-    `Official #Game_Canvas aria-label verified, Chrome OS native single-channel speech preserved (no en-GB/chunk overlap), zero --enable-speech-dispatcher flags, Linux ISO RP hook verified, Firefox/AppImage RP Female (${chosenRPVoice?.name}) & Linux Chrome native (${chosenChromeVoice?.name}) verified, Shift-Z-Z & Ctrl verified, Insert untouched for Orca.`
+    `Official #Game_Canvas aria-label verified, neutral pitch=1.0, AI Voice Director rejected ${ffDecision.rejectedRegionalShiftCount} wmids regional shifts, Firefox/Variants Female 5->4->3 (${ffDecision.voice?.voiceURI}->${chosenRP4?.voiceURI}->${chosenRP3?.voiceURI}) & English UK (${chosenUK5?.voiceURI}) verified, Chrome OS single-channel native preserved, Linux Chrome (${chosenChromeVoice?.name}) verified, Shift-Z-Z & Ctrl verified, Insert untouched for Orca.`
   );
 } catch (err: any) {
   record(4, "Audio, English RP Female TTS & Screen-Reader Separation", false, err.message);
@@ -371,7 +453,14 @@ try {
   assert(linuxCppSrc.includes("execvp(") && !/\bsystem\s*\(/.test(linuxCppSrc), "Native Linux C++ host must use safe fork()/execvp() with zero system() shell injection.");
   assert(!linuxCppSrc.includes('"--enable-speech-dispatcher"'), "Deprecated --enable-speech-dispatcher flag forbidden in native Linux C++ host.");
   assert(linuxHwSrc.includes("/proc/meminfo") && linuxHwSrc.includes("safeHeapCapMB"), "Native Linux hardware anti-spike RAM guard missing.");
-  assert(linuxSpeechSrc.includes("libspeechd.so.2") && linuxSpeechSrc.includes("en-gb-x-rp"), "Native Linux Speech-Dispatcher English RP dlopen bridge missing.");
+  assert(
+    linuxSpeechSrc.includes("libspeechd.so.2") &&
+      linuxSpeechSrc.includes("en-gb-x-rp") &&
+      linuxSpeechSrc.includes("spd_set_synthesis_voice") &&
+      linuxSpeechSrc.includes("en-gb-x-rp+f5") &&
+      linuxSpeechSrc.includes("ORA_SPD_FEMALE3"),
+    "Native Linux Speech-Dispatcher English RP/UK Female 5 synthesis voice + ORA_SPD_FEMALE3 fallback bridge missing."
+  );
   assert(
     linuxMakefileSrc.includes("ORA_CC  := aarch64-linux-gnu-gcc") &&
       linuxMakefileSrc.includes("ORA_CXX := aarch64-linux-gnu-g++") &&
