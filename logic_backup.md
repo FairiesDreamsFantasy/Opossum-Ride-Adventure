@@ -1242,6 +1242,15 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - `InGameAIVoiceDirector` routes browser engines (`chromeos | firefox | chrome | other`), enforces neutral `1.0` pitch/rate, memoizes decisions in $O(1)$, and eliminates hardcoded voice lists from `WebSpeechEngine.ts`.
   - `ora_speech_bridge.h` requests `Female5` / `en-gb-x-rp+f5` → `Female4` via `spd_set_synthesis_voice()` first, keeping valid `ORA_SPD_FEMALE3` / `DefaultVoiceType "FEMALE3"` as the safe `speech-dispatcher` fallback.
 
+---
+
+## 93. Textbook-Grade `.github/` & `.github/workflows/` Standardization Reference (`v0.1.3.1`)
+
+- **Master Control-Plane Manual (`.github/README.md`)**:
+  - Documents `.github/` topology, all 7 `CODEOWNERS` protected infrastructure paths, branch-to-pipeline routing (`main`, `development`, `Stable`, `stable-cpanel-deployment`), `actions.lock` (`v0.0.3`) SHA-1 supply-chain pins, and a cross-game adoption checklist for future Fairies Dreams & Fantasy titles.
+- **Complete Workflow Engineering Reference (`.github/workflows/README.md`)**:
+  - Records exact triggers, runners, matrices, build environments, native toolchains, validation assertions, canonical Option A output artifacts, SHA-256 manifests, and template porting parameters for all 8 YAML workflows plus `actions.lock`.
+
 
 
 
